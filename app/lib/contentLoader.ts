@@ -33,6 +33,7 @@ const RESERVED_SLUGS = new Set([
   'studio',
   'robots.txt',
   'sitemap.xml',
+  'llms.txt',
   '__placeholder__',
 ]);
 

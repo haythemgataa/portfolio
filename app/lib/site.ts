@@ -14,6 +14,17 @@
 export const SITE_URL = 'https://haythem.cv';
 
 /**
+ * This person's entry on portfolios.here: an introduction written by someone else, in a
+ * hand-picked directory of people with their own sites.
+ *
+ * Linked from `<head>` as `rel="me"`, which says in markup that that page and this site are about
+ * the same person, so an agent that lands on one can find the other. It draws nothing. Found by
+ * looking up the entry whose "Own site" is `SITE_URL` in https://portfolios.here/llms.txt — the
+ * place to check again if the link ever stops resolving.
+ */
+export const PORTFOLIOS_HERE_URL = 'https://portfolios.here/haythem-gataa';
+
+/**
  * The social card, as a served path.
  *
  * The artwork itself is `app/opengraph-image.png`, a Next file convention: the root layout gets

@@ -15,7 +15,7 @@ import { faviconIcons } from "../lib/chromeAsset";
 import { loadProfileData } from "../lib/contentLoader";
 import { hasGalleryItems } from "../lib/galleryLoader";
 import { ogImages } from "../lib/ogImage";
-import { IS_PRODUCTION_DEPLOY, SITE_URL, pageTitle } from "../lib/site";
+import { IS_PRODUCTION_DEPLOY, PORTFOLIOS_HERE_URL, SITE_URL, pageTitle } from "../lib/site";
 import { THEME_SWITCH_ENABLED } from "../lib/theme";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -125,6 +125,11 @@ export default async function RootLayout({
         {/* Production only, and a component rather than the tag inline because the 404 bypasses
             this layout and has to emit the same thing — see Analytics.tsx. */}
         <Analytics />
+        {/* An introduction of this person on another site — see `PORTFOLIOS_HERE_URL`. Written
+            here because `<head>` is, and the Metadata API has no field for an arbitrary `<link>`;
+            it is in the HTML the server sends and it draws nothing. On `/` and `/gallery` both,
+            since both are this person's site. */}
+        <link rel="me" href={PORTFOLIOS_HERE_URL} />
       </head>
       <body>
         <div className={styles.page}>

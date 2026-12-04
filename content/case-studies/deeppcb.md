@@ -1,5 +1,54 @@
 # DeepPCB — Case Study
 
+> **This case study is still in progress.** Below is how it started; the rest is being written. The app as it is today is at the end, to try for yourself.
+
+This is the ^[in progress] story of how I accompanied DeepPCB from a project with no users to near 200k boards from unique and returning users.
+
+It was a joint effort, and credit goes to the PMs, AI, and software teams. My work wouldn’t matter if not for them. Thank you 🧡
+
+## Intro
+
+When I joined InstaDeep, one of the first tasks I received was to migrate an old project they had from Adobe XD to Figma, simple enough.
+
+January 12, 2023, I got access to the file, looked at it, and immediately reached back with a question:
+
+```chat
+Haythem G. | avatar-haythem.webp
+While I’m at it, can I improve the design?
+
+Aliou K. | avatar-aliou.webp
+oui
++ 🙌 1
+```
+
+This is how the project looked like when it was given to me:
+
+![My Boards in beta 0.8.0: a marketing navigation bar across the top with About DeepPCB, How it Works, FAQ, Legal and Contact; a dark sidebar over a circuit-board texture; three dark grey stat cards; and a table of boards with coloured status dots and star ratings.](deeppcb-legacy-boards.webp "My Boards")
+
+![The board viewer in beta 0.8.0: the same marketing bar and sidebar, a routed board in orange and blue taking up the middle of the frame, a Result panel of connected pairs, vias and circuit length, and layer chips along the bottom.](deeppcb-legacy-board-viewer.webp "The board viewer")
+
+![Orders in beta 0.8.0: two operation totals in large orange figures, a table of orders, and a dark Details panel listing the operation, the board and the payment.](deeppcb-legacy-orders.webp "Orders")
+
+Very outdated by ’23 standards. A project still in beta with nearly no active users at that time, even though the solution it came with was impressive and way ahead of the competition: an AI (reinforcement learning) that will route your PCB in minutes instead of days. DeepPCB.
+
+## The Redesign
+
+I started simple, with mostly UI work: a new font, new color tokens, a new design system based on Untitled UI, auto-layout, organized components, and sometimes even named layers. The structure and logic stayed as they were, and I only fixed what was flagrant, since a redesign that also needed work from the backend and engine teams would have been much harder to get approved than a frontend-only one.
+
+But tweak after tweak, the app became unrecognizable from the original, in a good way, with our own design system and icon library.
+
+I won’t bore you with every detail, but here are a few iterations through the years. You can try the latest one yourself in the demo at the end of this page, a prototype I built and call baby DeepPCB.
+
+![Board viewer v1: the marketing bar is gone, a vertical toolbar of layer tools sits beside the canvas, the Result panel gains a solutions graph, and the board is framed in its own card.](deeppcb-board-viewer-v1.webp "v1 — the workspace separates from the site")
+
+![Board viewer v2: the canvas runs edge to edge with no card around it, a narrow icon rail appears beside the right panel, and Display Settings becomes a per-layer list of eye toggles with a planes-opacity slider.](deeppcb-board-viewer-v2.webp "v2 — the canvas takes the whole frame")
+
+![Board viewer v3: rulers along two edges, the right panel now a nested tree of layers, planes, geometry, keepouts and design elements, and a floating toolbar under the board carrying the solution stepper, timings and anomaly counts.](deeppcb-board-viewer-v3.webp "v3 — more control, and the right panel filling up")
+
+![The v4 Board Viewer: a single compact top bar, a left panel with Solutions, Graph and Anomalies, and a right panel with an Explorer tree of every board object.](deeppcb-board-viewer-v4.webp "v4 — the current workspace")
+
+<!-- draft -->
+
 ## Overview
 
 DeepPCB is an EDA (electronic design automation) tool for PCB layout. I've been the product designer on it since 2023, owning UI, interaction design, motion, and — increasingly — the design system underneath it. Below is the arc of the product through one screen that changed the most, one feature that changed the product's shape, and the systems work that made both possible.

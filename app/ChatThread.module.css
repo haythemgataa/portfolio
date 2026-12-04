@@ -1,0 +1,131 @@
+/* A quoted conversation in a case study. See `ChatThread.tsx`.
+
+   **Every list rule here is written `.thread .x`, and that is load-bearing.** The thread renders
+   inside a case study's `.body`, whose `.body ol`, `.body ul` and `.body li` give prose lists a
+   20px indent, a flex column and the paragraph gap. Those are (0,1,1) and a lone class is (0,1,0),
+   so a bare `.messages` lost to them and the thread came out indented like a bulleted list. */
+
+/* The surface is a prose figure's (`ProseImage.module.css` `.frame`): the same 12px radius, the
+   same two-layer lift, the same `--border` hairline, and the full column width the figures around
+   it take. It sits on the page's own ground rather than the muted fill, because a chat client's
+   message pane is the plain ground, and the in-progress callout above already wears the muted card.
+
+   **The padding is the difference between two radii, so the corners are concentric.** The first
+   avatar sits in the card's top-left corner, and a rounded square inside a rounded square only looks
+   nested when inner radius + inset = outer radius: 6px (`.avatar`) + 6px = the card's 12px. With
+   the 16px inset it started with, the avatar's corner and the card's ran on unrelated curves. The
+   right side takes more, since text rather than a corner lives there. If either radius changes,
+   this padding has to follow it. */
+.thread {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 6px 16px 6px 6px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background-color: var(--background-primary);
+  box-shadow:
+    0 0 0 0.5px rgba(2, 6, 23, 0.08),
+    0 2px 8px 0 rgba(2, 6, 23, 0.04);
+}
+
+.thread .messages {
+  display: flex;
+  flex-direction: column;
+  row-gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.thread .message {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: start;
+  text-wrap: wrap;
+}
+
+/* A rounded square, the shape every chat client gives an avatar. 6px rather than the 8px chat
+   clients converge on, because it is the radius that makes the card's 6px inset concentric with its
+   12px corner (see `.thread`). Fixed in both axes so a missing file cannot collapse the row. */
+.avatar {
+  display: block;
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  object-fit: cover;
+  -webkit-user-drag: none;
+}
+
+/* The stand-in for a sender with no avatar file: their initial on the muted fill. */
+.initial {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--background-muted);
+  color: var(--foreground-secondary);
+  font-weight: var(--weight-emphasis);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* The name and the message are both the page's ink, not the prose's secondary grey: this is a
+   quotation of someone else's words, and a chat client draws both at full strength. The leading is
+   tighter than the page's 1.6 for the label reason `CaseStudies.module.css` gives — the name and
+   its message are one unit taken in at once. */
+.thread .name,
+.text {
+  color: var(--foreground-primary);
+  font-size: var(--type-size);
+  line-height: 1.45;
+}
+
+.thread .name {
+  font-weight: var(--weight-emphasis);
+}
+
+.text {
+  margin: 0;
+  font-weight: var(--weight-base);
+}
+
+/* `flex-direction: row` is stated, not defaulted, for the reason at the top of this file: `.body ul`
+   sets `column`, and a column of pills stretches each one across the whole message. */
+.thread .reactions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The pill wears the "you reacted" treatment — a blue hairline over a blue wash — because that is
+   what the original screenshot shows. `--blue` mixed against transparent rather than a second
+   token, so it holds on both grounds. */
+.thread .reaction {
+  display: inline-flex;
+  align-items: center;
+  column-gap: 4px;
+  height: 24px;
+  box-sizing: border-box;
+  padding: 0 8px;
+  border: 1px solid color-mix(in srgb, var(--blue) 70%, transparent);
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--blue) 10%, transparent);
+  color: var(--blue);
+  font-size: var(--secondary-type-size);
+  font-weight: var(--weight-emphasis);
+  line-height: 1;
+  text-wrap: nowrap;
+}
+
+.emoji {
+  font-size: 14px;
+}

@@ -1,0 +1,90 @@
+/* Caveat, SemiBold, for the insertion mark only (`Insertion.tsx`).
+
+   Declared here rather than through `lib/font.ts`, because `localFont()` emits its @font-face and
+   variable class into the CSS every page shares, and preloads the file on every route that imports
+   it. This declaration ships beside `RichText`, but a face is only downloaded when something is
+   drawn in it, so the 40 KB is fetched on a page that actually carries an insertion and on no other.
+
+   Subset with pyftsubset to printable ASCII plus curly quotes, dashes, the ellipsis and the no-break
+   space, keeping `kern`, `liga` and `calt`. `calt` is most of the weight (17 KB without it) and it
+   is kept on purpose: it is Caveat's contextual alternates, which is what draws the second `s` of
+   "progress" differently from the first. Without it a doubled letter is two identical stamps, the
+   one thing a reader recognises as a font rather than a hand. OFL 1.1, licence beside the file.
+
+   `block` rather than `swap`: these words sit in a fixed spot above the line, and swapping would
+   flash them in Switzer first, an orange caption that then turns into handwriting. A blank beat on
+   the first visit is the better failure for an ornament. */
+@font-face {
+  font-family: "Caveat Insert";
+  src: url("./fonts/Caveat-SemiBold-Subset.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: block;
+}
+
+/* A plain inline box at the insertion point, positioned so the caret can hang off it. It is the
+   sentence's own line box that the caret measures from: an inline element's containing block is
+   its content area, the 14px face's ascent to its descent around the baseline, whatever it holds.
+
+   It was a zero-size inline-block first, and that broke the moment `.words` became an in-flow
+   inline-block inside it: an inline-block's baseline is its last line's, so the box moved to the
+   *handwriting's* baseline and the caret, measured from it, rose 16px into the words and vanished.
+
+   The authored spaces on either side of `^[...]` both survive white-space collapsing, because
+   `.words` is an atomic inline between them, so the gap comes out two spaces wide and the caret
+   lands in its middle. */
+.insertion {
+  position: relative;
+  text-decoration: none;
+  /* The pen. The study's own colour where the page sets one (`--study-color`, on CaseStudy's
+     wrapper), and the section numeral's orange otherwise. */
+  color: var(--study-color, #fb4107);
+}
+
+/* The caret's point sits just above the x-height, in the gap between the two words, and it rises
+   from there to meet the writing. Centred on the insertion point. `bottom` counts from the bottom of
+   the content area, which is the face's descent (0.25em) below the baseline, so 0.85em puts the
+   point 0.6em above the baseline. */
+.caret {
+  position: absolute;
+  left: 0;
+  bottom: 0.85em;
+  width: 13px;
+  height: 9px;
+  overflow: visible;
+  transform: translateX(-50%);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The words, written above the caret and a little off true: the caret is drawn from near the end
+   of the word, the way a hand finishes writing and then points, so the word hangs mostly to the
+   left of it.
+
+   **Not absolutely positioned, and that is the copy-paste fix.** An absolutely positioned element is
+   blockified, and text extraction (`innerText`, and the clipboard, which follows the same rules) puts
+   a block on a line of its own — so the sentence copied as "This is the⏎in progress⏎story". A
+   zero-size inline-block stays inline-level; the words overflow it and the transform on `.ink` moves
+   them up, and a transform never affects layout. Measured: the paragraph's height is unchanged. */
+.words {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  font-family: "Caveat Insert", "Bradley Hand", "Segoe Print", cursive;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+/* 24px up puts the words' baseline about 6px over the caret's top, so the descenders of "progress"
+   come down to meet it, the way a hand runs a word into the mark it then draws. */
+.ink {
+  display: inline-block;
+  transform: translate(-62%, -24px) rotate(-4deg);
+  transform-origin: 62% 100%;
+}

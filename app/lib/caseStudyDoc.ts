@@ -8,8 +8,20 @@
  *
  * The shape it expects is the shape a case study is already written in: an `h1` for the title,
  * then one `h2` per section. Nothing else about the markdown is interpreted; each section's body
- * is handed to `RichText` verbatim.
+ * is handed to `RichText` verbatim — with one exception, the draft marker below.
+ *
+ * **A line reading `<!-- draft -->` ends the published document.** Everything after it stays in the
+ * file and is not rendered, which is how a study can show a short version while the full write-up
+ * is still being drafted beneath it. An HTML comment because that is invisible in every markdown
+ * preview an author might write in, so the file reads the same there as on the page.
+ *
+ * Its images still count. `caseStudyImageFiles` scans the raw file, marker and all, so a picture
+ * the draft names stays referenced and the Studio's orphan sweep cannot offer to delete it while it
+ * is waiting to be published — which is the reason the draft stays in this file rather than moving
+ * somewhere the counter does not look.
  */
+
+import { chatAvatarFiles } from './chatBlock';
 
 export type CaseStudySection = {
   /** The `h2`'s text, with any authored ordinal stripped. */
@@ -74,6 +86,8 @@ export function parseCaseStudy(markdown: string): CaseStudyDoc {
     }
 
     if (!inFence) {
+      // The draft marker: nothing after it is published (see the module comment).
+      if (/^\s*<!--\s*draft\s*-->\s*$/i.test(line)) break;
       const h2 = /^##\s+(.*)$/.exec(line);
       if (h2) {
         sections.push({ label: cleanLabel(h2[1]), lines: [] });
@@ -101,7 +115,9 @@ export function parseCaseStudy(markdown: string): CaseStudyDoc {
 }
 
 /**
- * Every pool filename a case study's markdown names with `![alt](file)`.
+ * Every pool filename a case study's markdown names: each `![alt](file)`, and each avatar in a
+ * ```` ```chat ```` fence (`chatAvatarFiles`). The page resolves the lot into one map, which is how
+ * a chat's avatars reach `RichText` the same way the prose's images do.
  *
  * **This is a pool reference living inside free text, so it has to be counted**, exactly as a
  * heading's `[filename]` token is via `headingIconFiles()`. CONTENT-SCHEMA.md states the rule:
@@ -127,5 +143,5 @@ export function caseStudyImageFiles(markdown: string): string[] {
     if (/^[a-z][a-z0-9+.-]*:/i.test(src) || src.startsWith('//') || src.startsWith('/')) continue;
     files.push(src);
   }
-  return files;
+  return [...files, ...chatAvatarFiles(markdown)];
 }

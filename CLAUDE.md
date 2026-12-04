@@ -2454,6 +2454,34 @@ makes it read as this site rather than as a detached page, at the cost of no req
   card the reader pressed. The `h1` is parsed out so it can be *removed* rather than rendered twice,
   and is used only as the fallback for a markdown file with no entry pointing at it — which is
   possible, since the route is derived from the directory and the cards from the document.
+- **DeepPCB is published as a short version while its write-up is drafted, and three pieces make
+  that work.** All three are general rather than DeepPCB-specific:
+  - **`<!-- draft -->` in the markdown ends what `parseCaseStudy` returns.** The full draft stays in
+    the same file below it, deliberately: `caseStudyImageFiles()` scans the raw file, so the
+    draft's pictures stay referenced and the Studio's sweep cannot offer to delete them while they
+    wait. Moving the draft to a file the counter does not read would have made every one of them an
+    orphan. What shows today is the opening of the Notion write-up ("DeepPCB Deep Dive"): a callout,
+    the Intro — the Slack exchange that started it and the three inherited beta 0.8.0 screens
+    (`deeppcb-legacy-*.webp`, cut from one 11840px strip into three 2560x1440 encodes) — and The
+    Redesign's opening with the four board-viewer iterations. Those are the draft's own
+    `deeppcb-board-viewer-v1`–`v4.webp`, referenced twice rather than re-encoded: the PNGs supplied
+    for them measured as the same captures (no full-resolution pixel off by more than 40 in luma).
+  - **A blockquote is a callout** (`.body blockquote` / `.intro blockquote`): the case study card's
+    surface — muted fill, `--border` hairline, 12px radius — with the body's own ink and rhythm
+    inside. `margin: 0` matters: the UA indents a blockquote 40px either side.
+  - **`cv.json`'s `demo` is rendered by the page as its last numbered section**, "Try the demo",
+    after whatever the markdown says, so it closes the document whether the draft marker is there or
+    not. The link *is* the CV's case study card, imported from `CaseStudies.module.css` along with
+    `EdgeGlow`'s ring, and shows the study's badge, the URL's host with the CV's ↗, and `demo.note`
+    (DeepPCB's says "Desktop only for now"). It sits in `.demo` rather than `.body` because
+    `.body a` is more specific than `.card` and would paint the card blue.
+
+  **The demo is the page's, never the card's.** The card briefly opened `deeppcb.haythem.cv`
+  directly, with the in-progress note on a third line, and was reverted: a card under "Case
+  Studies" promises a write-up, so the write-up's page is where the explanation and the demo belong.
+  The demo itself, "baby DeepPCB", is a separate static project (`~/Developer/deeppcb-demo`,
+  deployed to the Cloudflare Pages project `baby-deeppcb` with its own `npm run deploy`),
+  noindexed by its own `_headers` and counted by the same Umami as this site.
 - **The title takes `ProfileHeader`'s exact settings** — 20px, `--weight-emphasis`, `-0.04em`,
   `line-height: 1.2` — transcribed rather than shared, because a CSS module cannot export a
   selector. The same trade `.srOnly` and the gallery's Clear button make: if that one changes, this
@@ -2570,6 +2598,78 @@ the orphan report — the mechanism, not just the absence of the symptom.
 `Doc.caseStudyImages` is deliberately **not** part of the write hash: that hash guards the three
 JSON files the Studio writes, and a case study is edited by hand in an editor. Including it would
 make an unrelated markdown save reject a pending Studio edit.
+
+#### Conversations in a case study
+
+**A ```` ```chat ```` fence is drawn as the conversation, not pasted as a screenshot.** DeepPCB's
+story opens on a Slack exchange that was a 668x260 PNG: text nobody could select, search or have
+read aloud, in Slack's typeface, white on a dark page. `lib/chatBlock.ts` parses the fence (one
+message per paragraph: `Name | avatar.webp`, the message lines, `+ 🙌 1` for a reaction) and
+`ChatThread.tsx` draws it — server-rendered markup, so the page still ships no JavaScript for it.
+Four things:
+
+- **`RichText` overrides `pre`, never `code`.** A fence is `<pre><code>`; a `<figure>` in place of
+  the `code` would sit inside a `<pre>`, the `<p><figure>` hydration failure in a new place. The
+  fence is recognised from the hast `node` react-markdown passes, not from the rendered children,
+  whose element type is whichever override happens to be registered — the trap `isLoneImage`
+  documents. Elsewhere `RichText` renders a `chat` fence as plain code, which is also what any other
+  markdown viewer shows: a readable transcript.
+- **The avatars are pool references inside free text**, so `caseStudyImageFiles()` returns them too
+  (via `chatAvatarFiles()`), which is the one change that reaches all four counting sites above.
+  It also means the page's single `images` map already holds them; `ChatThread` needs no lookup of
+  its own. They go through `cloudflareImageUrl` at the 36px box.
+- **Every rule in `ChatThread.module.css` that touches a list is `.thread .x`.** The thread sits in
+  a study's `.body`, whose `.body ol`/`ul`/`li` (0,1,1) give prose lists an indent, a flex column
+  and a gap, and outrank a lone class. `.reactions` states `flex-direction: row` for the same
+  reason: inherited `column` stretched the 🙌 pill across the whole message, which is how this was
+  found.
+- **It borrows a chat client's anatomy and none of its branding** — 36px rounded-square avatars, a
+  bold name over the message at full ink, a reaction pill in the "you reacted" blue the original
+  showed — in Switzer, on a prose figure's frame and lift, full column width like the figures around
+  it. Hence `aria-label="Chat"` rather than "Slack". The avatars are the two people's own Slack
+  photos at 192px, no larger than the smaller source, so neither was upscaled.
+- **Its inset is the difference of two radii.** The first avatar sits in the card's corner, and
+  nested rounded squares only read as nested when inner radius + inset = outer radius: the avatar is
+  6px (not a chat client's usual 8) so a 6px inset meets the card's 12px. It began at 16px of
+  padding, where the two corners ran on unrelated curves. Change either radius and the padding has
+  to follow.
+
+#### Insertion marks
+
+**`^[words]` draws an editor's insertion**: the words handwritten above the line, a caret drawn down
+into the gap. DeepPCB's opening uses it — "This is the ^[in progress] story" — so the in-progress
+status is said by the prose itself, the way a reviewer marks up a draft. `lib/remarkInsertions.ts`
+turns the syntax into an `<ins>` (case studies only, via `RichText`'s `remarkPlugins`), and
+`Insertion.tsx` draws it. Five things, most found by measuring:
+
+- **It is a real `<ins>`, and the words stay inline.** An absolutely positioned element is
+  blockified, and text extraction gives a block its own line, so the first version copied as "This
+  is the⏎in progress⏎story". The words are a zero-size *inline-block* instead, moved up by a
+  transform on the inner `.ink`, which never affects layout. Verified: a selection of the paragraph
+  copies as one sentence, and the paragraph's height is 45px with or without the mark.
+- **The `<ins>` is a plain inline, not an inline-block**, because the caret measures from it. As a
+  zero-size inline-block it took on the baseline of the inline-block inside it — the handwriting's —
+  and the caret rose 16px into the words and disappeared. An inline's containing block is the
+  sentence's own content area, so `bottom: 0.85em` (descent plus 0.6em) puts the point just above
+  the x-height. Measured: point 8px over the baseline, and the caret's top meeting the bottom of the
+  words exactly.
+- **The emitted mdast node is an `emphasis` with `data.hName: 'ins'`.** mdast-util-to-hast applies
+  `hName` to a node type it already converts; an unknown type would become a `div`. Only `text`
+  nodes are rewritten, so a `^[` inside code stays literal.
+- **The face is Caveat SemiBold, subset and committed** (`app/fonts/Caveat-SemiBold-Subset.woff2`,
+  OFL, licence beside it), declared in `Insertion.module.css` rather than through `lib/font.ts`,
+  whose `localFont()` would preload it on every route. The declaration itself still rides in the
+  stylesheet `RichText` shares with every page — a few hundred bytes — but a face is fetched only
+  when something is drawn in it. Measured: on `/` the face reports `unloaded` with zero requests for
+  the file; on `/deeppcb` it is requested once and loads. Contextual alternates
+  (`calt`) are kept although they are 23 of those KB: they are what draw the second `s` of "progress"
+  differently from the first, the tell between a hand and a font. `font-display: block`, so the words
+  never flash in Switzer in a spot built for handwriting.
+- **The pen is `--study-color`**, handed down by a `display: contents` wrapper in `CaseStudy.tsx`
+  (no box, so neither layout nor the sticky sections notice it), falling back to the numeral's
+  `#fb4107`. The handwriting rises into the space above its line, which is part of why the callout
+  now carries `margin: 16px 0 32px`: 40px above the note, 43px from it to the prose, and 17px between
+  it and the handwriting.
 
 **The social card had to be re-plumbed, and the bug was silent.** `app/opengraph-image.png` is a
 file convention, and a convention attaches to the *segment* it sits in. It used to share a segment
@@ -3082,6 +3182,10 @@ an `fs` import would follow it into the browser bundle.
 - Third face, and the reason for the scare quotes: **The Prestige Signature is not shipped as a
   font at all.** See **The signature** below — it is traced to SVG paths at author time, so there
   is no `@font-face`, no woff2, and nothing in `app/fonts/` for it.
+- Fourth face: **Caveat SemiBold**, a 40 KB subset committed with its OFL licence, for the case
+  study's handwritten insertion marks alone. Its `@font-face` lives in `Insertion.module.css`, not
+  `lib/font.ts`, so it is never preloaded and the file downloads only on a page that draws an
+  insertion — see **Insertion marks**.
 - No UI component library — all custom components
 - **Every paragraph of running prose is `text-wrap: pretty`**, declared once on `p` in
   `globals.css` rather than per surface — `RichText` emits classless `<p>`s, so the element is the

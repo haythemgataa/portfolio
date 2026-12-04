@@ -1,6 +1,11 @@
 import { Children, isValidElement, memo } from "react";
 import Markdown from 'react-markdown';
+import type { Element } from 'hast';
+import ChatThread from "./ChatThread";
+import Insertion from "./Insertion";
 import ProseImage from "./ProseImage";
+import { parseChat } from "./lib/chatBlock";
+import remarkInsertions from "./lib/remarkInsertions";
 import type { ResolvedMedia } from "./lib/contentTypes";
 
 type Components = Partial<{
@@ -32,6 +37,9 @@ const baseComponents: Components = {
   a: Link,
 };
 
+/** Syntax only a case study's prose takes — `^[words]` (`lib/remarkInsertions.ts`). */
+const caseStudyPlugins = [remarkInsertions];
+
 const RichText: React.FC<RichTextProps> = ({
   text,
   images,
@@ -60,11 +68,26 @@ const RichText: React.FC<RichTextProps> = ({
       p: ({ children }) =>
         isLoneImage(children, Image!) ? <>{children}</> : <p>{children}</p>,
       img: Image,
+      // A ```chat fence becomes a drawn conversation (`lib/chatBlock.ts`). The override is on
+      // `pre`, not `code`: a fence is `<pre><code>`, and a `<figure>` swapped in for the `code`
+      // would sit inside a `<pre>` it cannot legally live in — the `<p><figure>` hydration failure
+      // `isLoneImage` documents, in a new place. Read off the syntax tree (`node`), never off the
+      // rendered children, whose element type is whatever override happens to be registered.
+      pre: (props) => {
+        const source = chatSource((props as { node?: Element }).node);
+        return source === null
+          ? <pre>{props.children}</pre>
+          : <ChatThread messages={parseChat(source)} images={images} />;
+      },
+      // `^[words]`, which `remarkInsertions` turned into an `<ins>`.
+      ins: ({ children }) => <Insertion>{children}</Insertion>,
     };
   }
 
   return (
-    <Markdown components={components as any}>{text}</Markdown>
+    <Markdown components={components as any} remarkPlugins={images ? caseStudyPlugins : undefined}>
+      {text}
+    </Markdown>
   )
 }
 
@@ -94,6 +117,15 @@ function isLoneImage(children: React.ReactNode, imageComponent: React.ElementTyp
   // element whose `type` *is* the function below — never the component it happens to return.
   // Getting that wrong is silent: the test simply never matches and the nesting stays broken.
   return isValidElement(only) && only.type === imageComponent;
+}
+
+/** The text of a `<pre>` whose code block is tagged `chat`, or null for any other `<pre>`. */
+function chatSource(pre: Element | undefined): string | null {
+  const code = pre?.children.find((child): child is Element => child.type === 'element');
+  if (!code || code.tagName !== 'code') return null;
+  const classes = code.properties?.className;
+  if (!Array.isArray(classes) || !classes.includes('language-chat')) return null;
+  return code.children.map((child) => (child.type === 'text' ? child.value : '')).join('');
 }
 
 export default RichText;

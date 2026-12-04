@@ -193,3 +193,43 @@
   color: var(--blue);
   text-decoration-color: color-mix(in srgb, currentColor 22%, transparent);
 }
+
+/* Hands `--study-color` to the prose without generating a box (see the wrapper in CaseStudy.tsx). */
+.study {
+  display: contents;
+}
+
+/* A blockquote is a callout: a note about the document rather than a line of it — today "this case
+   study is still being written". It wears the card's surface (the muted fill, the hairline, the
+   12px radius), so it reads as a thing set on the page rather than as indented prose, and it keeps
+   the body's own ink and rhythm inside.
+
+   Its margins replace the UA's 40px side indent, which in a 540px column is most of a line, with
+   air above and below: a note *about* the document should stand apart from the title and from the
+   prose it introduces, not sit in their rhythm. Flex items' margins do not collapse, so these add
+   to `.intro`'s 24px and to the column's half-line gap. The bottom one is the larger because the
+   first paragraph under the DeepPCB note carries an insertion mark, whose handwriting rises above
+   that line and needs the room. */
+.body blockquote,
+.intro blockquote {
+  display: flex;
+  flex-direction: column;
+  row-gap: calc((var(--type-size) * var(--line-height)) / 2);
+  margin: 16px 0 32px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background-color: var(--background-muted);
+}
+
+.body blockquote p,
+.intro blockquote p {
+  margin: 0;
+}
+
+/* The demo's card under its section title, at the same distance `.body` keeps. */
+.demo {
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--section-content-gap);
+}

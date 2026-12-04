@@ -5,6 +5,14 @@
       "width": 2000,
       "height": 1500
     },
+    "avatar-aliou.webp": {
+      "width": 192,
+      "height": 192
+    },
+    "avatar-haythem.webp": {
+      "width": 192,
+      "height": 192
+    },
     "award-ceremony-poster.webp": {
       "width": 1254,
       "height": 704
@@ -97,6 +105,18 @@
       "height": 1440
     },
     "deeppcb-board-viewer-v4.webp": {
+      "width": 2560,
+      "height": 1440
+    },
+    "deeppcb-legacy-board-viewer.webp": {
+      "width": 2560,
+      "height": 1440
+    },
+    "deeppcb-legacy-boards.webp": {
+      "width": 2560,
+      "height": 1440
+    },
+    "deeppcb-legacy-orders.webp": {
       "width": 2560,
       "height": 1440
     },

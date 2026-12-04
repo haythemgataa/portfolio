@@ -263,8 +263,9 @@ nothing like a timeline row.
 | `color` | yes | The folder's fill, as a hex literal |
 | `logo` | no | Pool filename for the mark on the front flap |
 | `cover` | no | Pool filename for the page peeking out |
+| `demo` | no | `{ "url": "https://…", "note": "…" }`: a live build, offered as the study page's last section |
 
-Six things worth knowing:
+Seven things worth knowing:
 
 - **`slug` is the identity; there is no `id`.** It already has to be unique (it
   names a file in a flat directory) and stable (it is the URL), so it is the
@@ -290,6 +291,12 @@ Six things worth knowing:
 - **The logo is painted as a white CSS mask**, so the file's own colours are
   discarded and any logo works on any folder. It needs no `-dark` sibling: the
   folder is a brand colour on both themes, and white holds on it either way.
+- **`demo` belongs to the page, never the card.** The page appends it as a final
+  numbered section, "Try the demo", whose card shows the study's mark, the URL's
+  host and `note` (what to know before opening it: "Desktop only for now"). The
+  card under Case Studies always opens `/<slug>`. It briefly opened the demo
+  instead, which made a card that promises a write-up land on an app. A `url`
+  that is not an absolute `https:` URL warns and the section is not rendered.
 
 **The Studio renders this block read-only.** It is edited in `content/cv.json` by
 hand. The canvas also cannot apply the missing-markdown filter above — that check
@@ -311,6 +318,37 @@ sections the CV uses. What that expects of the file:
 - **Do not number your own headings.** The ordinal is derived from position, the
   same as a CV section's. A leading `1. ` is stripped from the label, so an older
   draft still reads correctly, but there is no reason to write one.
+- **A line reading `<!-- draft -->` ends what is published.** Everything below it
+  stays in the file and is not rendered, which is how a study shows a short
+  version while the full write-up is drafted underneath. Its images still count
+  as referenced, because `caseStudyImageFiles()` scans the whole file, so the
+  sweep cannot delete a picture waiting to be published. Keep the draft in this
+  file for that reason, not in a copy elsewhere. Delete the marker to publish.
+- **A blockquote renders as a callout**: the card's muted surface and hairline,
+  for a note *about* the document ("this case study is still in progress")
+  rather than a line of it.
+- **A ```` ```chat ```` fence renders as a conversation**, in place of a
+  screenshot of one. One message per paragraph; its first line is the sender,
+  optionally `| avatar-file.webp` (a pool filename); then the message; then any
+  `+ 🙌 1` reaction lines:
+
+  ````
+  ```chat
+  Haythem G. | avatar-haythem.webp
+  While I’m at it, can I improve the design?
+
+  Aliou K. | avatar-aliou.webp
+  oui
+  + 🙌 1
+  ```
+  ````
+
+  The avatars count as pool references, exactly like `![alt](file)`. A sender
+  with no avatar gets their initial on a tile.
+- **`^[words]` is a handwritten insertion**: the words written above the line in
+  the study's colour, with a caret drawn down into the gap where they go —
+  `This is the ^[in progress] story of how…`. It is an `<ins>`, so copying the
+  sentence gives it whole. Use it sparingly; it is an editor's mark, not a style.
 - **`---` between sections is dropped.** The section headers are the dividers; a
   rule left at the top or bottom of a body would draw a line right under the title
   that already separates them. A `---` *inside* a section survives.

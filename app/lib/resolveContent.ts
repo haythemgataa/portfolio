@@ -258,6 +258,10 @@ export const FALLBACK_FOLDER_COLOR = 'var(--foreground-primary)';
  *
  * A video cover is rejected. The sheet peeking out of the folder is a page, and nothing on this
  * card would ever play it.
+ *
+ * A `demo` whose `url` is not an absolute `https:` URL is dropped with a warning. It lands in an
+ * `href`, where a typo fails nothing — it ships a link to a relative path on this site, or a
+ * `javascript:` URL from a bad paste.
  */
 export function resolveCaseStudy(
   entry: CaseStudy,
@@ -265,7 +269,7 @@ export function resolveCaseStudy(
   urlFor: AssetUrlFn,
   warn: WarnFn = console.warn
 ): ResolvedCaseStudy {
-  const { logo, cover, ...rest } = entry;
+  const { logo, cover, demo, ...rest } = entry;
   const referrer = `cv.json caseStudies/${entry.slug}`;
 
   const logoMedia = logo ? resolveMedia(logo, assets, urlFor, referrer, warn) : null;
@@ -282,7 +286,27 @@ export function resolveCaseStudy(
     color = FALLBACK_FOLDER_COLOR;
   }
 
-  return { ...rest, color, logoUrl: logoMedia?.url ?? null, cover: coverMedia };
+  const demoOk = demo !== undefined && isHttpsUrl(demo.url);
+  if (demo !== undefined && !demoOk) {
+    warn(`${referrer}: demo url "${demo.url}" is not an absolute https URL — skipping the demo`);
+  }
+
+  return {
+    ...rest,
+    ...(demoOk ? { demo } : {}),
+    color,
+    logoUrl: logoMedia?.url ?? null,
+    cover: coverMedia,
+  };
+}
+
+function isHttpsUrl(value: unknown): boolean {
+  if (typeof value !== 'string') return false;
+  try {
+    return new URL(value).protocol === 'https:';
+  } catch {
+    return false;
+  }
 }
 
 /** Contact rows carry no media and no tokens, so they pass through untouched. */

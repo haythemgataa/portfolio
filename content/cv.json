@@ -13,6 +13,23 @@
       "ios-app-icon.webp"
     ]
   },
+  "caseStudies": {
+    "label": "Case Studies",
+    "items": [
+      {
+        "slug": "deeppcb",
+        "title": "DeepPCB (AI EDA Tool for PCB layout)",
+        "subtitle": "Full Product Ownership / UI / Motion / AI-assisted Dev",
+        "color": "#F4741B",
+        "logo": "deeppcb-logo.svg",
+        "cover": "board-viewer-evolution-2023-2026-poster.webp",
+        "demo": {
+          "url": "https://deeppcb.haythem.cv",
+          "note": "Desktop only for now"
+        }
+      }
+    ]
+  },
   "sections": [
     {
       "key": "workExperience",

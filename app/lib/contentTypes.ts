@@ -216,6 +216,23 @@ export type CaseStudy = {
   logo?: string;
   /** Pool filename for the page peeking out of the folder. */
   cover?: string;
+  /** A live build of the product, offered at the end of the study page. Never on the card. */
+  demo?: CaseStudyDemo;
+};
+
+/**
+ * A study's live demo. The page renders it as its own last section, after whatever the markdown
+ * says, so it closes the document whether that is a finished write-up or the short version a
+ * `<!-- draft -->` marker leaves showing.
+ *
+ * It is the page's to offer and not the card's: the card under "Case Studies" promises a write-up,
+ * and a card that landed on an app instead was tried and reverted.
+ */
+export type CaseStudyDemo = {
+  /** An absolute `https://` URL. Anything else warns and the section is not rendered. */
+  url: string;
+  /** One line under the link — what a visitor should know before opening it ("Desktop only for now"). */
+  note?: string;
 };
 
 /** Pinned above `sections[]`. Its items are orderable; its position is not. */

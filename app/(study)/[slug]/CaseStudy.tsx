@@ -1,8 +1,11 @@
 import Link from "next/link";
+import Arrow12 from "../../Arrow12";
 import ArrowRight12 from "../../ArrowRight12";
 import { ProseImageViewer } from "../../ProseImage";
 import RichText from "../../RichText";
 import SectionNumber from "../../SectionNumber";
+import cards from "../../CaseStudies.module.css";
+import glow from "../../EdgeGlow.module.css";
 import layout from "../../layout.module.css";
 import profile from "../../Profile.module.css";
 import styles from "./CaseStudy.module.css";
@@ -35,6 +38,15 @@ const CaseStudy: React.FC<CaseStudyProps> = ({ study, doc, images }) => (
   /* The viewer is a client boundary wrapping server-rendered children — the supported shape, and
      what keeps `RichText` and this component on the server. See `ProseImage.tsx`. */
   <ProseImageViewer>
+    {/* `display: contents`, so it adds no box and nothing about the layout or the sticky sections
+        changes; it exists to hand `--study-color` down to the prose, where an insertion mark
+        (`Insertion.tsx`) draws in it. A custom property inherits through the DOM, boxes or not. */}
+    <div
+      className={styles.study}
+      style={study.color !== FALLBACK_FOLDER_COLOR
+        ? { '--study-color': study.color } as React.CSSProperties
+        : undefined}
+    >
     {/* The page glow, in the study's colour, fading in from the site's own on load. It is here
         rather than in `(study)/layout.tsx` because a layout is not told which study it wraps.
         The brand layer is skipped for a study with no valid colour of its own: the fallback is the
@@ -67,16 +79,7 @@ const CaseStudy: React.FC<CaseStudyProps> = ({ study, doc, images }) => (
       <div className={styles.titleRow}>
         {/* The study's mark, in the study's own colour. Only rendered when there is one — the
             title takes the whole row otherwise, rather than leaving an empty square. */}
-        {study.logoUrl ? (
-          <span
-            className={styles.badge}
-            aria-hidden="true"
-            style={{
-              '--badge-color': study.color,
-              '--logo-url': `url("${study.logoUrl}")`,
-            } as React.CSSProperties}
-          />
-        ) : null}
+        {study.logoUrl ? <Badge study={study} /> : null}
         {/* The title and the subtitle as one block beside the mark: the arrangement the CV's
             item icon and the folder card both use, so the card the reader pressed and the page
             it opens name the study the same way. */}
@@ -118,7 +121,66 @@ const CaseStudy: React.FC<CaseStudyProps> = ({ study, doc, images }) => (
         </div>
       </section>
     ))}
+
+    {study.demo ? <DemoSection study={study} demo={study.demo} index={doc.sections.length} /> : null}
+    </div>
   </ProseImageViewer>
+);
+
+/** The study's mark on a tile of its own colour. See `.badge` for why it is two boxes. */
+const Badge: React.FC<{ study: ResolvedCaseStudy }> = ({ study }) => (
+  <span
+    className={styles.badge}
+    aria-hidden="true"
+    style={{
+      '--badge-color': study.color,
+      '--logo-url': `url("${study.logoUrl}")`,
+    } as React.CSSProperties}
+  />
+);
+
+/**
+ * The live demo, as the document's last numbered section — after the full write-up, or after the
+ * short version a `<!-- draft -->` marker leaves showing, so it closes the page either way and its
+ * ordinal simply continues the markdown's.
+ *
+ * The link is the CV's case study card, imported from `CaseStudies.module.css` rather than
+ * restated: a raised control on the page's ground, the same object a reader pressed to get here,
+ * lit at the edge like every other hairline. It reads as a link preview — the study's mark, the
+ * host it opens, the CV's ↗ — and `demo.note` underneath, which is where "desktop only" goes so it
+ * is read before the press rather than discovered after it.
+ *
+ * The section's label is chrome, like "Back": it names what the section is for, and the authored
+ * part is the note.
+ */
+const DemoSection: React.FC<{
+  study: ResolvedCaseStudy,
+  demo: NonNullable<ResolvedCaseStudy['demo']>,
+  index: number,
+}> = ({ study, demo, index }) => (
+  <section className={profile.profileSection}>
+    <div className={profile.sectionHeader}>
+      <SectionNumber
+        index={index}
+        color={study.color !== FALLBACK_FOLDER_COLOR ? study.color : undefined}
+      />
+      <h2>Try the demo</h2>
+    </div>
+    {/* `.demo`, not `.body`: `.body a` paints prose links blue and would win over the card's own
+        ink, being the more specific rule. */}
+    <div className={styles.demo}>
+      <a className={`${cards.card} ${glow.ring} ${glow.onBorder}`} href={demo.url} target="_blank">
+        {study.logoUrl ? <Badge study={study} /> : null}
+        <span className={cards.text}>
+          <span className={cards.title}>
+            {new URL(demo.url).host}
+            <span className={profile.linkArrow}>&#xfeff;<Arrow12 /></span>
+          </span>
+          {demo.note ? <span className={cards.subtitle}>{demo.note}</span> : null}
+        </span>
+      </a>
+    </div>
+  </section>
 );
 
 export default CaseStudy;

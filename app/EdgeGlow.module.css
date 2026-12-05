@@ -58,8 +58,8 @@
     transition: opacity 200ms linear;
     background-attachment: fixed;
     /* `--edge-glow-at` is a seam, not a knob: it lets one host override *where* the light is
-       without restating the ramp. `Attachments`' hovered thumbnail is the only caller — see the
-       note there — and the nested fallback is what keeps every other ring on the viewport's
+       without restating the ramp. `Attachments`' hovered thumbnail and the profile photo, which is
+       tilted at rest, are the callers — see `.media:hover` and `.profilePhoto` — and the nested fallback is what keeps every other ring on the viewport's
        coordinates. */
     background-image: radial-gradient(
       circle var(--edge-glow-radius)

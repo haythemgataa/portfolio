@@ -270,7 +270,7 @@
 /* ---- node toolbars ---- */
 
 /* Absolute, so appearing costs nothing. Anchored to the node's top-right corner, outside the
-   content column's 540px so it never covers a word. */
+   content column so it never covers a word. */
 .tools {
   position: absolute;
   top: -14px;
@@ -425,28 +425,35 @@
    the page. The UA's button background is already overridden by that rule, so there is nothing
    left to reset.
 
-   **And deliberately no `border` reset now, for exactly the same reason.** `.profilePhoto` grew a
-   `1px solid var(--border)` hairline, and a `border: 0` here took it off the canvas while the
-   page kept it — the one divergence an edit-in-place editor must not have. As with the
+   **And deliberately no `border` reset now, for exactly the same reason.** `.profilePhoto`'s
+   border is its light rim (it was a `1px solid var(--border)` hairline when this was written), and
+   a `border: 0` here took it off the canvas while the page kept it — the one divergence an edit-in-place editor must not have. As with the
    background, the rule that would need resetting is already overridden by the site's own, so
    there is nothing to reset; and the two classes are single-class selectors in *different*
    modules, so which won would have come down to import order, which is not a thing to leave a
    visible difference resting on. */
-/* `border-radius: inherit`, never a literal. The well was a disc and is now a 6px-rounded
-   square; a second copy of that shape here is a copy that drifts, and it did — the canvas kept
-   drawing a circle for a press target and a focus ring the site rounds as a square. Inheriting
-   takes whatever `.profilePhoto` is wearing, on both boxes. */
+/* No radius of its own, never a literal. The well was a disc and is now a rounded square; a
+   second copy of that shape here is a copy that drifts, and it did — the canvas kept drawing a
+   circle for a press target and a focus ring the site rounds as a square.
+
+   **And not `inherit` on the button either**, which is what this said for a while. `inherit`
+   takes the *parent's* value, and the parent is the header, at 0 — so whenever this rule beat
+   `.profilePhoto` on import order (two single-class selectors, two modules), the canvas drew the
+   photo square-cornered. Declaring nothing lets `.profilePhoto`'s radius stand, and the ring
+   below inherits from this button, which is then the photo's own curve. */
 .photoButton {
   position: relative;
   padding: 0;
-  border-radius: inherit;
   cursor: pointer;
 }
 
+/* Pulled out by the rim so the press ring lies on the print's outer edge, over the white, rather
+   than inside it on the picture with the outer radius on an inner box. `--photo-rim` is declared
+   on `.profilePhoto`, the same element. */
 .photoButton::after {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: calc(var(--photo-rim, 0px) * -1);
   border-radius: inherit;
   box-shadow: inset 0 0 0 2px var(--blue);
   opacity: 0;

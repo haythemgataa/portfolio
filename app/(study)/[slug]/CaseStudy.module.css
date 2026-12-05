@@ -204,7 +204,7 @@
    12px radius), so it reads as a thing set on the page rather than as indented prose, and it keeps
    the body's own ink and rhythm inside.
 
-   Its margins replace the UA's 40px side indent, which in a 540px column is most of a line, with
+   Its margins replace the UA's 40px side indent, which in a 600px column is most of a line, with
    air above and below: a note *about* the document should stand apart from the title and from the
    prose it introduces, not sit in their rhythm. Flex items' margins do not collapse, so these add
    to `.intro`'s 24px and to the column's half-line gap. The bottom one is the larger because the
@@ -227,9 +227,145 @@
   margin: 0;
 }
 
-/* The demo's card under its section title, at the same distance `.body` keeps. */
-.demo {
+/* A section that is only its title: "More coming soon…", when the draft marker cut the document
+   short. No bottom padding, because what follows it is the docked demo button, which supplies its
+   own gap — a section's usual 60px would leave the button stranded far below the line it answers. */
+.comingSoon {
+  padding-bottom: 0;
+}
+
+/* The demo, floating at the bottom of the window — see `DemoButton` in CaseStudy.tsx for why it is
+   sticky rather than fixed, and why it lives on the column rather than in a section.
+
+   Its face is the mockup's: the study's mark, the title, the note beside it, in one row, 48px
+   tall — 11px of padding around a 24px line and the two hairlines. The mark sits 14px from the
+   top, the bottom and the left (13px of padding plus the hairline), so the one corner it occupies
+   is even; the right side keeps 16px for the text.
+
+   **White, not the muted fill the cards wear**, because this floats over the page rather than
+   sitting in it: on the prose's white ground a muted card read as a grey patch. It is
+   `--background-primary` in light and steps to `--background-muted` on hover; in dark it stays the
+   raised `--background-muted`, since the ground's own colour would be indistinguishable from the
+   page it floats over. The shadow is the lift — without one it read as a stray card laid on top
+   of a paragraph — and is darker in dark, where the light theme's alphas vanish.
+
+   `width: fit-content` and auto margins, so it is as wide as what it says and centred under the
+   column, which is how a floating action reads. `z-index: 14` clears the prose and its images and
+   stays under the section titles' 15 — the two never meet, one pinning to the top and this to the
+   bottom — and far under the lightbox. */
+.demoButton {
+  position: sticky;
+  bottom: 24px;
+  z-index: 14;
   display: flex;
-  flex-direction: column;
-  margin-top: var(--section-content-gap);
+  align-items: center;
+  column-gap: 10px;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  margin: var(--section-content-gap) auto 0;
+  padding: 11px 16px 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background-color: var(--background-primary);
+  background-color: light-dark(var(--background-primary), var(--background-muted));
+  box-shadow:
+    0 1px 2px rgba(2, 6, 23, 0.06),
+    0 8px 24px rgba(2, 6, 23, 0.12);
+  box-shadow:
+    0 1px 2px light-dark(rgba(2, 6, 23, 0.06), rgba(0, 0, 0, 0.3)),
+    0 8px 24px light-dark(rgba(2, 6, 23, 0.12), rgba(0, 0, 0, 0.5));
+  color: var(--foreground-secondary);
+  font-size: var(--type-size);
+  line-height: var(--line-height);
+  text-decoration: none;
+  transition: background-color 150ms ease;
+}
+
+@media (hover: hover) {
+  .demoButton:hover {
+    background-color: var(--background-muted);
+    background-color: light-dark(var(--background-muted), var(--background-hover));
+  }
+}
+
+/* **Not pinned on a phone or a touch screen**, where it simply sits at the end of the page under
+   "More coming soon…". The demo is desktop-only for now, so a button floating over the whole read
+   on a device it does not work on would be a permanent obstruction advertising something the
+   reader cannot use there. Width catches a phone; `hover: none` with a coarse pointer catches a
+   tablet, which is just as unsupported at any width. A touchscreen laptop answers `hover: hover`
+   and keeps the float. */
+@media (max-width: 480px), (hover: none) and (pointer: coarse) {
+  .demoButton {
+    position: static;
+  }
+}
+
+.demoButton:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* The study's mark on its own, in its own colour — the badge's mask without the tile. */
+.demoMark {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  background-color: var(--badge-color);
+  -webkit-mask-image: var(--logo-url);
+  mask-image: var(--logo-url);
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+}
+
+/* The title and the note in one row 40px apart, wrapping the note under the title when the row
+   does not fit — at 375px it does not — so a phone gets two short lines rather than a squeezed
+   note. Left-aligned either way, under the title's first letter. */
+.demoText {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 40px;
+  min-width: 0;
+}
+
+/* The section title's tint, in the study's colour instead of Figma's: a short ramp of the colour
+   laid over the ink and clipped to the glyphs, at the same `--section-title-tint-strength`. See
+   `.sectionHeader:has(.sectionIcon) h2` in Profile.module.css for the mechanism and the strength.
+
+   Behind `@supports` because it is built with relative colour syntax: in an engine without it the
+   whole `background-image` is invalid, and the `color: transparent` that goes with it would leave
+   the title invisible rather than untinted. Outside the block it is plain ink. */
+.demoTitle {
+  color: var(--foreground-primary);
+  font-weight: var(--weight-emphasis);
+  letter-spacing: -0.02em;
+}
+
+@supports (color: rgb(from red r g b)) {
+  .demoTitle {
+    background-image:
+      linear-gradient(
+        90deg,
+        rgb(from var(--badge-color) r g b / var(--section-title-tint-strength)) 0,
+        rgb(from var(--badge-color) r g b / 0) var(--section-title-tint-width)
+      ),
+      linear-gradient(var(--foreground-primary), var(--foreground-primary));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+.demoNote {
+  color: var(--foreground-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demoButton {
+    transition: none;
+  }
 }

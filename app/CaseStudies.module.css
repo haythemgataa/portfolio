@@ -25,15 +25,17 @@
   align-items: center;
   column-gap: 16px;
   box-sizing: border-box;
-  /* 64px on the nose, and the arithmetic is worth stating because every term is load-bearing:
-     two 14px lines at the `.title`/`.subtitle` leading below (42px), 10px of padding either side,
-     and the two 1px hairlines. Change any one of them and the card is no longer 64.
+  /* 67px at the 15px type size, and the arithmetic is worth stating because every term is
+     load-bearing: two `--type-size` lines at the `.title`/`.subtitle` leading below (45px), 10px of
+     padding either side, and the two 1px hairlines. It is written as that sum rather than as a
+     number, because it was a literal 64 — right at 14px — and the type size moving would have left
+     the floor below the two lines it exists to hold.
 
      `min-height` rather than `height`, because the height has to be a floor and not a promise. A
      card whose title wraps — which "DeepPCB (AI EDA Tool for PCB layout)" does below ~600px — is
      three lines, not two, and a fixed height would clip it. It also keeps a card with no subtitle
      from coming out shorter than the rest of the column. */
-  min-height: 64px;
+  min-height: calc(var(--type-size) * 1.5 * 2 + 22px);
   padding: 10px 16px;
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -125,9 +127,9 @@
    across; a two-line label is a block you take in at once, and at 1.6 with a gap the two lines
    drifted apart enough to read as two separate things rather than as a name and its subtitle.
 
-   It is also what makes the card 64px: 2 × 14 × 1.5 = 42, which is the content box exactly. The
-   leading still clears the face — a 21px line box around 14px type leaves 3.5px between the
-   descender of one line and the cap of the next — so the gap has nothing left to do. */
+   It is also what makes the card 67px: 2 × 15 × 1.5 = 45, which is the content box exactly. The
+   leading still clears the face — a 22.5px line box around 15px type leaves the descender of one
+   line well clear of the cap of the next — so the gap has nothing left to do. */
 .title,
 .subtitle {
   line-height: 1.5;

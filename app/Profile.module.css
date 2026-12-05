@@ -126,11 +126,11 @@
 
 /* The section's mark, in place of the ordinal that used to stand behind the title.
 
-   **It adds nothing to the header's height, and that figure is load-bearing**: 39.59375px is what
+   **It adds nothing to the header's height, and that figure is load-bearing**: 42px is what
    the tab bar parks every pinned title against and what the Studio's canvas is measured to match
    `/` on exactly. The box is 6px + the h2's line box + half of it again, so any child shorter
-   than that line box is free — at `--type-size` 14 and `--line-height` 1.6 the line box is 22.4px
-   against this 16px. Verified after the swap: the header measures 39.59375px on all nine and the
+   than that line box is free — at `--type-size` 15 and `--line-height` 1.6 the line box is 24px
+   against this 16px. Verified after the swap: the header measured 39.59375px on all nine at the then 14px type (42px at 15) and the
    h2's top still sits exactly on the 6px padding edge, so neither the box nor the title moved.
    `.sectionTitle` measures 22.3984px — the h2's own height — which is what says the wrapper is
    contributing nothing of its own.
@@ -160,36 +160,6 @@
   font-size: var(--type-size);
   font-weight: var(--weight-emphasis);
   letter-spacing: -0.02em;
-}
-
-/* Tertiary: no fill and no border, just muted label text that comes forward on hover. It
-   sits in the sticky header, so it stays reachable for the whole section rather than only
-   at its top — which is also why it stays quiet: a filled pill parked under the tab bar for
-   the length of a section competes with the section title next to it. */
-.detailsToggle {
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
-  padding: 2px 0;
-  border: 0;
-  border-radius: 4px;
-  background: none;
-  color: var(--foreground-tertiary);
-  font: inherit;
-  font-size: var(--secondary-type-size);
-  line-height: 1;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color 150ms ease;
-}
-
-.detailsToggle:hover {
-  color: var(--foreground-primary);
-}
-
-.detailsToggle:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 2px;
 }
 
 /* 0fr -> 1fr is the one way to transition to a height the content decides. */
@@ -236,8 +206,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .details,
-  .detailsToggle {
+  .details {
     transition: none;
   }
 
@@ -262,7 +231,7 @@
    precisely so reordering it is safe; contact is pinned outside that array, so a treatment of
    its own costs the reorderable set nothing.
 
-   It wraps rather than scrolling. A row that outgrows the 540px column is not the attachment
+   It wraps rather than scrolling. A row that outgrows the column is not the attachment
    carousel — there is no dragging here and nothing to discover past an edge, so a second line
    is the honest answer and needs no fades, no arrows and no measurement.
 

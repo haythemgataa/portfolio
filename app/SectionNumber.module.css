@@ -5,7 +5,7 @@
    Absolutely positioned, and that is the whole reason this can exist at all. `.sectionHeader` is
    already `position: sticky`, so it is the containing block here without being given anything —
    and out of flow the numeral adds nothing to the header's height. That figure is not incidental:
-   it is 39.59375px, the tab bar parks every section title against it, and the Studio's canvas is
+   it is 42px, the tab bar parks every section title against it, and the Studio's canvas is
    measured to match `/` on it exactly. A numeral in flow would have grown all three. Verified
    unchanged after moving the numeral down onto the baseline and widening its box for the slant.
 

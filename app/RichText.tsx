@@ -3,7 +3,7 @@ import Markdown from 'react-markdown';
 import type { Element } from 'hast';
 import ChatThread from "./ChatThread";
 import Insertion from "./Insertion";
-import ProseImage from "./ProseImage";
+import ProseImage, { ProseImageGroup } from "./ProseImage";
 import { parseChat } from "./lib/chatBlock";
 import remarkInsertions from "./lib/remarkInsertions";
 import type { ResolvedMedia } from "./lib/contentTypes";
@@ -62,11 +62,24 @@ const RichText: React.FC<RichTextProps> = ({
 
     components = {
       ...baseComponents,
-      // A paragraph that is only an image is unwrapped, so the figure is not nested inside a `<p>`
-      // it cannot legally live in — see `isLoneImage`. Every other paragraph is untouched, which
-      // is what keeps an image used *inline* in a sentence working.
-      p: ({ children }) =>
-        isLoneImage(children, Image!) ? <>{children}</> : <p>{children}</p>,
+      // A paragraph that is only images is unwrapped, so no figure is nested inside a `<p>` it
+      // cannot legally live in — see `imageRun`. Two or more become one group, which is the
+      // authoring syntax for one: consecutive `![…]()` lines with no blank line between them.
+      // Every other paragraph is untouched, which keeps an image used *inline* in a sentence
+      // working.
+      p: ({ children }) => {
+        const run = imageRun(children, Image!);
+        if (run === null) return <p>{children}</p>;
+        const items = run.map(({ src, alt, title }) => ({
+          media: typeof src === 'string' ? images[src] : undefined,
+          alt: alt ?? '',
+          title,
+        }));
+        // A group with an unresolved reference falls back to the pictures one by one, so the bad
+        // one still shows as the author's own broken `<img>` rather than vanishing from a set.
+        if (items.length < 2 || items.some((item) => !item.media)) return <>{children}</>;
+        return <ProseImageGroup items={items as React.ComponentProps<typeof ProseImageGroup>['items']} />;
+      },
       img: Image,
       // A ```chat fence becomes a drawn conversation (`lib/chatBlock.ts`). The override is on
       // `pre`, not `code`: a fence is `<pre><code>`, and a `<figure>` swapped in for the `code`
@@ -91,8 +104,10 @@ const RichText: React.FC<RichTextProps> = ({
   )
 }
 
+type ImageProps = { src?: unknown, alt?: string, title?: string };
+
 /**
- * Whether a paragraph holds nothing but one image.
+ * The images a paragraph holds, if it holds nothing else — or null for any paragraph with text.
  *
  * **A markdown image on its own line is still a paragraph**, so react-markdown emits
  * `<p><img></p>` — and a `<figure>` is flow content, which cannot legally be a descendant of `<p>`.
@@ -104,19 +119,27 @@ const RichText: React.FC<RichTextProps> = ({
  * the browser's recovery happens to put the figure in a sensible place.
  *
  * Whitespace-only text nodes are ignored: markdown leaves them around an image inside a paragraph
- * and they would otherwise make a lone image look like mixed content.
+ * and they would otherwise make a lone image look like mixed content — or, between the images of a
+ * group, the line breaks that separate them.
  */
-function isLoneImage(children: React.ReactNode, imageComponent: React.ElementType): boolean {
+function imageRun(
+  children: React.ReactNode,
+  imageComponent: React.ElementType,
+): ImageProps[] | null {
   const real = Children.toArray(children).filter(
     (child) => typeof child !== 'string' || child.trim() !== ''
   );
-  if (real.length !== 1) return false;
-  const [only] = real;
+  if (real.length === 0) return null;
   // Compared against the override itself, not against `ProseImage` or the string `'img'`.
   // react-markdown builds the tree from the `components` map, so the child of a `<p>` is an
   // element whose `type` *is* the function below — never the component it happens to return.
   // Getting that wrong is silent: the test simply never matches and the nesting stays broken.
-  return isValidElement(only) && only.type === imageComponent;
+  const props: ImageProps[] = [];
+  for (const child of real) {
+    if (!isValidElement(child) || child.type !== imageComponent) return null;
+    props.push(child.props as ImageProps);
+  }
+  return props;
 }
 
 /** The text of a `<pre>` whose code block is tagged `chat`, or null for any other `<pre>`. */

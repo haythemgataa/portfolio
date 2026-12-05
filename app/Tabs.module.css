@@ -93,21 +93,199 @@
    The track itself is transparent, so at rest nothing here paints except the tabs. That also
    means the decorative glow behind the bar is uninterrupted by a full-width band.
 
-   `--tab-inner-gap` is the horizontal gap between pills, distinct from `--tab-bar-gap-top` and
-   `--tab-bar-gap-bottom`, which are the vertical space around the whole bar. The pill's
-   geometry below is derived from it, so the two cannot drift. */
-.tabs {
-  --tab-inner-gap: 6px;
+   `--tab-inner-gap` is declared on `.bar` above and read here — see the note there.
 
+   **The tabs no longer span the bar: each is `--tab-pill-width` wide, and the row sits at the
+   column's left edge with the actions at its right.** The `<nav>` is sized to exactly its pills —
+   `--tab-count` of them plus the gaps between — and may still shrink (`min-width: 0`) if a phone
+   ever had less room than that. The pill's geometry is untouched, and that is the reason the
+   actions are a *sibling* of this `<nav>` rather than children of it: every percentage in
+   `.pillLayer` and below resolves against this box, and `.pillLayer` is `inset: 0` on it — so as
+   long as nothing but tabs is inside, "the row" still means the tabs, and `flex: 1 1 0` on each
+   tab still divides it evenly. What did need adjusting is the glow reflection; see
+   `.pillFill::after`. */
+.tabs {
   position: relative;
   display: flex;
+  flex: 0 1 calc(
+    var(--tab-count) * var(--tab-pill-width) + (var(--tab-count) - 1) * var(--tab-inner-gap)
+  );
+  min-width: 0;
   align-items: center;
   justify-content: center;
   gap: var(--tab-inner-gap);
-  width: 100%;
   height: var(--tab-bar-height);
   background-color: transparent;
   color: var(--foreground-secondary);
+}
+
+/* Above the site's 480px phone breakpoint the pair takes at least half the column — 300px at the
+   full 600, so each tab is 147px rather than 112. A percentage `min-width` on a flex item resolves
+   against the row, which is the column, and it wins over the basis above, so the pills grow with
+   the column and nothing else needs to know. Under 480px half the column would leave each tab
+   about 80px, narrower than the 112px floor, so phones keep the fixed pills. */
+@media (min-width: 481px) {
+  .tabs {
+    min-width: 50%;
+  }
+}
+
+/* The bar's row: the tabs on the left, the two round actions on the right.
+
+   `--tab-inner-gap` lives here rather than on `.tabs`, which is where it was, because both groups
+   read it now — the pills are 6px apart and so are the two actions, which is what makes them read
+   as the same family of raised controls. The gap *between* the groups is twice that, so the row
+   reads as navigation and then actions rather than as four controls of one kind. Restated by the
+   Studio's canvas, which wraps its own tabs in this class for exactly that reason: without it the
+   variable is undefined there and the pill's geometry collapses. */
+.bar {
+  --tab-inner-gap: 6px;
+  /* One tab's width. Fixed rather than a share of the row, so the two places read as two labelled
+     pills rather than as a segmented control stretched across the column. 112px leaves "Gallery",
+     the longer label, about 30px of air either side. */
+  --tab-pill-width: 112px;
+  /* The column's width, as CSS can state it without measuring: `.column` is `100%` of a page
+     padded by `--page-gutter`, capped at `--column-width`. `100vw` counts a classic scrollbar the
+     page does not have, so under 648px on a desktop with one this runs ~15px wide — inside the
+     reflection's own softness, and exact on phones, whose scrollbars overlay. */
+  --bar-span: min(var(--column-width), 100vw - 2 * var(--page-gutter));
+
+  display: flex;
+  align-items: center;
+  gap: calc(var(--tab-inner-gap) * 2);
+  height: var(--tab-bar-height);
+}
+
+/* `margin-left: auto` takes all the free space the fixed-width tabs leave, which is what puts the
+   actions on the column's right edge; the bar's own gap is then only the minimum between groups. */
+.actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--tab-inner-gap);
+  margin-left: auto;
+}
+
+/* A round action: a tab pill at its own height, so a circle. Same fill, hairline, ink and hover as
+   `.tab` — it is the same object, a raised control on the page's ground — and the same box as a
+   compact contact pill, at the bar's 36px rather than the row's 40.
+
+   `font: inherit` because one of these is a `<button>`, which inherits no font — the trap `.tab`
+   documents for the Studio's twin. It matters here for the tooltip inside, the only text either
+   button draws. `position: relative` is the lit edge's containing block and the tooltip's both. */
+.action {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: var(--tab-bar-height);
+  height: var(--tab-bar-height);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background-color: var(--background-muted);
+  color: var(--foreground-secondary);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* 16px in a 36px circle, the contact row's 18-in-40 at this size. The press compresses the glyph
+   rather than the button, the lightbox's rule: the fill is already spent on hover. */
+.actionIcon {
+  width: 16px;
+  height: 16px;
+  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.action:active .actionIcon {
+  transform: scale(0.86);
+}
+
+.action:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* The label, the contact row's `.contactTip` turned upside down — and transcribed, since a CSS
+   module cannot share a class. Same inverted chip (`--foreground-primary` filled,
+   `--background-primary` lettered), same element-not-pseudo-element reason, same
+   `pointer-events: none`.
+
+   **Below the button, where the contact row's sits above**, because of where this one lives. Once
+   the bar is pinned there is 8px between it and the top of the window, and at rest the line above
+   is About's text; below is the fade and the page, which the bar's `z-index: 20` paints over.
+
+   **The horizontal and vertical offsets are separate variables**, which is the fix for the trap
+   `.contactTip` documents: there the centring and the rise share one `translate()`, so every state
+   has to restate the `-50%` or the label jumps half its width. Here a state only ever sets
+   `--tip-y`, and the last action — whose label would otherwise hang past the column's right edge,
+   and on a phone past the viewport's — swaps its anchor once, below, without any state having to
+   know. */
+.actionTip {
+  --tip-x: -50%;
+  --tip-y: -4px;
+
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  z-index: 1;
+  transform: translate(var(--tip-x), var(--tip-y));
+  padding: 4px 8px;
+  border-radius: 6px;
+  background-color: var(--foreground-primary);
+  color: var(--background-primary);
+  font-size: var(--secondary-type-size);
+  font-weight: var(--weight-base);
+  line-height: var(--line-height);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+
+.action:last-child .actionTip {
+  --tip-x: 0%;
+  left: auto;
+  right: 0;
+}
+
+/* Hover is gated, focus is not — the contact row's split. On touch `:hover` sticks after a tap,
+   which would leave a filled button and a label up behind the dialog it just opened;
+   `:focus-visible` never matches a tap, so the keyboard half has nothing to get stuck on. */
+@media (hover: hover) {
+  .action:hover {
+    background-color: var(--background-hover);
+    color: var(--foreground-primary);
+  }
+
+  .action:hover .actionTip {
+    --tip-y: 0px;
+    opacity: 1;
+  }
+}
+
+.action:focus-visible .actionTip {
+  --tip-y: 0px;
+  opacity: 1;
+}
+
+/* A round button's spoken half — real text rather than `aria-label`, the contact pills' rule. The
+   same nine lines four other modules carry, because a CSS module cannot share a class. */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* Each tab is its own fully rounded pill wearing what used to be the track's surface: the
@@ -293,8 +471,9 @@
 
    Drawn with the same sweep at the same scale as `.topGradient`: that element is the column's
    width over `--glow-fraction`, centred, so the column sees the middle slice of the sweep.
-   This box is the column's width too, so `100% / --glow-fraction` centred samples the hue
-   that is genuinely above it — the warm end under the left tab, the cool end under the right.
+   This box is sized to the column too (`--bar-span`, below), so `100% / --glow-fraction`
+   centred samples the hue that is genuinely above it — with the tabs now at the column's left
+   edge, the warm end of the sweep.
 
    Fixed in the bar's coordinates, not the pill's, so it behaves like a reflection of
    something stationary: the pill travels *through* it rather than carrying it along.
@@ -312,7 +491,13 @@
 .pillFill::after {
   content: '';
   position: absolute;
-  inset: 0;
+  /* **The column's width, not the row's.** The two used to be the same box, which is what let
+     `100%` below stand for the column; with fixed-width tabs the row is about two fifths of it, and
+     `100%` would have squeezed the column's whole slice of the sweep into two pills. Anchored at
+     the row's left edge, which is the column's, and `--bar-span` wide, it samples the hue that is
+     really overhead again. Anything past the row is clipped by the pill shapes as before. */
+  inset: 0 auto 0 0;
+  width: var(--bar-span);
   background-image: var(--glow-sweep);
   background-size: calc(100% / var(--glow-fraction)) 100%;
   background-position: center;
@@ -357,7 +542,15 @@
   .tab,
   .pillWindow,
   .pillTravel,
-  .pillFill::after {
+  .pillFill::after,
+  .action,
+  .actionIcon,
+  .actionTip {
     transition: none;
+  }
+
+  /* The drop is the motion; the label still has to arrive where it rests. */
+  .actionTip {
+    --tip-y: 0px;
   }
 }

@@ -42,6 +42,11 @@ export type CaseStudyDoc = {
   /** Anything between the `h1` and the first `h2`. Usually empty. */
   intro: string;
   sections: CaseStudySection[];
+  /**
+   * Whether a `<!-- draft -->` marker cut the document short — the page's cue to close on a "More
+   * coming soon" section rather than end as though it were finished.
+   */
+  unfinished: boolean;
 };
 
 /**
@@ -79,6 +84,7 @@ export function parseCaseStudy(markdown: string): CaseStudyDoc {
 
   // Fenced code blocks are tracked so a `#` or `##` inside one is never read as a heading.
   let inFence = false;
+  let unfinished = false;
 
   for (const line of lines) {
     if (/^\s*(?:```|~~~)/.test(line)) {
@@ -87,7 +93,10 @@ export function parseCaseStudy(markdown: string): CaseStudyDoc {
 
     if (!inFence) {
       // The draft marker: nothing after it is published (see the module comment).
-      if (/^\s*<!--\s*draft\s*-->\s*$/i.test(line)) break;
+      if (/^\s*<!--\s*draft\s*-->\s*$/i.test(line)) {
+        unfinished = true;
+        break;
+      }
       const h2 = /^##\s+(.*)$/.exec(line);
       if (h2) {
         sections.push({ label: cleanLabel(h2[1]), lines: [] });
@@ -106,6 +115,7 @@ export function parseCaseStudy(markdown: string): CaseStudyDoc {
 
   return {
     heading,
+    unfinished,
     intro: trimRules(introLines.join('\n')),
     sections: sections.map((section) => ({
       label: section.label,

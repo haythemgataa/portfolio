@@ -13,10 +13,13 @@
    pulling exactly that back out is what lands the first stroke on the column's edge — the same
    edge the photo, the tab bar and About all start from.
 
-   The vertical figure is the overlap itself: the photo is 48px tall, so `-14px` puts the box top
-   at 34px and the ink top at 35.5px, 12.5px above the photo's lower edge. That is roughly a
-   quarter of the picture, which is enough for the `H`'s flourish to read as crossing it and
-   little enough that nothing of the face is covered.
+   The vertical figure is the overlap itself: the print is 52px tall with the picture's lower
+   edge 2px above its bottom, so `-16px` puts the box top at 36px and the ink top at 37.5px, 12.5px
+   above the picture's lower edge — and 14.5px above the print's, since the ink crosses the white
+   rim too. That is roughly a quarter of the picture, which is enough for the `H`'s flourish to
+   read as crossing it and little enough that nothing of the face is covered. It was `-14px`
+   against the 48px well before the rim, and moved by exactly the rim so the picture is crossed
+   by the same amount.
 
    `line-height: 0` because the SVG is a block-level replaced element and the `h1`'s own line box
    would otherwise reserve a strut under it that nothing draws in.
@@ -33,7 +36,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: -14px;
+  margin-top: -16px;
   margin-left: calc(-1 * var(--signature-pad, 0px));
   line-height: 0;
 }
@@ -51,41 +54,91 @@
   flex-shrink: 0;
 }
 
-/* The well the photo sits in — a square with a small radius now, not a disc, and 48px rather
-   than 56. It reads as a print with the signature laid across it, which a circle cannot: a disc
-   has no bottom edge for a mark to cross, only a tangent.
+/* The photo is a print: a 48px picture in a 2px light rim, tilted and lifted off the page at rest.
+   That is a CV thumbnail's *hovered* look worn permanently — the same rim width, rotation and
+   shadow as `.media` in `Attachments.module.css`, transcribed rather than shared because a CSS
+   module cannot export a rule, so if those change, these follow by hand. It reads as a print
+   with the signature laid across it, which a disc could not: a disc has no bottom edge for a mark
+   to cross, only a tangent.
 
-   The fill shows while the image loads and through any alpha in it. `--background-muted` is
-   every other raised surface on the page — the tab pills, the contact pills, the gallery frame,
-   the thumbnail mat — so this cannot drift from them.
+   Five things:
 
-   The hairline is `--border`, the same one those surfaces wear, so the dark theme needs no
-   second rule: it flips to white at 8% on its own, which is what keeps a photograph from sitting
-   straight on a dark ground with nothing between them.
+   - **The rim is outside the picture, not cut out of it.** The box grows from 48 to 52 and the
+     picture keeps its 48px, which is also what `next/image` is asked for. `.name`'s overlap moved
+     by the same 2px so the signature still crosses the same share of the face.
+   - **Its colour is the thumbnail's hovered rim**: the page's ground in light, which is the white
+     the eye reads as a print's border, and `--background-hover` in dark, where a white rim would
+     be the loudest thing on the page and the ground colour would disappear into it. Only the
+     colour is themed; the width is constant because the radii below are measured against it.
+   - **The radii are concentric on purpose**: 8px outside, 6px — the outer less the rim — on the
+     picture, its hairline and its light. A single radius on both would read as two curves that
+     do not belong to each other at the corners.
+   - **No translate, only the rotation and the shadow.** The thumbnail's `translateY(-2px)` is a
+     lift *relative to rest*; worn at rest it has nothing to be relative to and would only move the
+     print 2px off the overlap arithmetic above.
+   - **No `z-index`.** The transform makes this a stacking context at the auto level, painted in
+     tree order, so `.name` — later, and positioned — stays on top and the ascender still crosses
+     the picture. A thumbnail raises itself to keep its shadow over its neighbour; here that would
+     put the picture over the signature.
 
-   `box-sizing: border-box` is what makes the border free. Without it the 1px would be added
-   *outside* the 48px, and 48px is a number the block above the bar is measured against — the bar
-   is sticky and shared, so a 2px change here moves it on both routes. Inside, the photo's own box
-   shrinks to 46px and nothing else does.
-
-   **The picture rounds itself rather than being clipped here**, which is `GalleryPreview`'s
-   lesson repeated: a clip on this box would sit on the padding edge, and the lit edge's ring
-   lies outside that, on the border — so `overflow: hidden` would not shift the light, it would
-   delete it. The image takes the border's *inner* radius instead, which is the curve the clip
-   was drawing anyway, and the corner still belongs to the border. */
+   The fill shows while the image loads and through any alpha in it — the photo is a cutout, so
+   that is most of the frame. `--background-muted` is every other raised surface on the page, so it
+   cannot drift from them, and the dark theme needs no rule of its own. */
 .profilePhoto {
+  --photo-rim: 2px;
+  --photo-radius: 8px;
   position: relative;
   box-sizing: border-box;
-  width: 48px;
-  height: 48px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  width: calc(48px + var(--photo-rim) * 2);
+  height: calc(48px + var(--photo-rim) * 2);
+  border: var(--photo-rim) solid var(--background-primary);
+  border-color: light-dark(var(--background-primary), var(--background-hover));
+  border-radius: var(--photo-radius);
   background-color: var(--background-muted);
+  transform: rotate(-1.2deg);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.06),
+    0 3px 8px rgba(0, 0, 0, 0.12);
 }
 
+/* **The picture rounds itself rather than being clipped here.** A clip on this box sits on the
+   padding edge, which is where the hairline and its light are drawn, so `overflow: hidden` would
+   cut them rather than shape the picture. The picture takes the rim's inner radius instead. */
 .profilePhoto img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border-radius: 5px;
+  border-radius: calc(var(--photo-radius) - var(--photo-rim));
+}
+
+/* The hairline between the rim and the picture — the thumbnail's `::after`, on `::before` here
+   because `::after` is taken twice over: by the lit edge on the site and by the Studio's blue
+   press ring on the canvas, which shares this element. Positioned, so it paints over the picture's
+   edge rather than under it, which is the job. */
+.profilePhoto::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--photo-radius) - var(--photo-rim));
+  pointer-events: none;
+}
+
+/* The cursor's light, on that hairline — `.ring` from `EdgeGlow.module.css`, placed here because
+   the line it lights is inside the rim rather than on the element's border, so `.onBorder` would
+   put it on the white instead.
+
+   **The tilt is a transform at rest, so this ring is always in local coordinates.** A transform
+   makes the element the containing block for its own fixed background, which re-anchors the
+   shared viewport light to this 52px box — so the photo is `data-edge-glow-local="always"` and
+   `EdgeGlow.tsx` writes the cursor in its coordinates into `--edge-glow-at` on every frame rather
+   than only while it is hovered, which is the thumbnails' case. Scoped by that attribute so the
+   Studio's canvas, which reuses this class on a button whose `::after` is its press ring and
+   renders no light, is untouched. */
+.profilePhoto[data-edge-glow-local]::after {
+  inset: 0;
+  padding: 1px;
+  border-radius: calc(var(--photo-radius) - var(--photo-rim));
+  background-attachment: scroll;
+  background-origin: border-box;
 }

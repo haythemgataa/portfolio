@@ -18,7 +18,7 @@
 }
 
 :root {
-  --type-size: 14px;
+  --type-size: 15px;
   --secondary-type-size: 12px;
   --line-height: 1.6;
   /* The site uses exactly two weights, and they are declared here rather than as literals at
@@ -146,10 +146,11 @@
   /* The tab bar's own geometry, kept here because two other things are measured against
      it: the fade that hangs below it, and `--sticky-top` — the offset every sticky section
      header parks at. Hardcoding the number in three files would let them drift apart silently.
-     32px is the floor for the label rather than a round number: the pill's inner height is that
-     less its 1px hairline top and bottom, and `.tab`'s own `4px` of vertical padding around a
-     `--type-size` line at `line-height: 1` needs 24px of it. */
-  --tab-bar-height: 32px;
+     The floor is the label: the pill's inner height is this less its 1px hairline top and
+     bottom, and `.tab`'s own `4px` of vertical padding around a `--type-size` line at
+     `line-height: 1` needs 23px of it at 15px. 36px sits well above that on purpose — it was 32
+     while the type was 14px, and at 15px that left the label looking pressed into the pill. */
+  --tab-bar-height: 36px;
   /* The bar's air *at rest*, and equal on both sides. All of it still belongs to the bar rather
      than to a neighbour's margin — `Tabs.tsx` renders every pixel of it — but it is no longer all
      in one place, because the resting gap and the pinned gap are now different numbers. See
@@ -180,7 +181,7 @@
      **8px, down from 12.** This is the number that sets how much air sits above a pinned section
      title or the gallery's filter bar, because both park at `--sticky-top` and this is two thirds
      of it — so it is the lever for "the parked bar is holding the page too far down", not the
-     header's own padding, which is load-bearing for the 39.59375px height everything is measured
+     header's own padding, which is load-bearing for the 42px height everything is measured
      against. Measured on the CV: the gap from the pills' bottom edge to a pinned title's cap went
      22px → 14px, of which 4px came from here and 4px from retiring the ordinal's headroom below.
      It stays equal on both sides, which is the whole point of the split above — a parked bar with
@@ -384,6 +385,14 @@
      above the tab bar. */
   --page-gutter: 24px;
   --content-indent: 0px;
+  /* The one content column every route shares — `.column` in layout.module.css, the 404's, and
+     through those the case study. It was 540px and became 600px in the same change that took
+     `--type-size` from 14 to 15, so the measure grew with the type rather than tightening.
+
+     **It is restated once in TypeScript** — `COLUMN_WIDTH` in `lib/column.ts` — because a
+     Cloudflare resize request is a number in a URL and cannot read a custom property. Change
+     one and change the other. */
+  --column-width: 600px;
 
   /* The gap between a section's mark and its heading, halved below 480px. Both values live in
      this file, next to each other, rather than the override sitting in `Profile.module.css`'s
@@ -393,7 +402,7 @@
   /* The gap between a section's title and the first thing in it, on every surface that has one:
      the CV's rows and contact pills, the case study cards, a case study's section body, and the
      gallery's list under its filter bar. On top of this sits the header's own bottom padding
-     (half a line, 11.2px), which is load-bearing for the 39.59375px header and so is not the knob.
+     (half a line, 12px), which is load-bearing for the 42px header and so is not the knob.
 
      **12px, down from 24.** 24 was every CV section's, and it left 35.2px between a title and its
      content: loose enough that the title read as a divider above the rows rather than as their
@@ -509,7 +518,7 @@ body {
 
    `pretty` is about the *last* line: rather than letting a paragraph end in one short word it
    pulls a word back off the line above. That is the failure this text is most prone to — a CV
-   description is set at 14px in a ~420px box (the 540px column less the year gutter), narrow
+   description is set at 15px in a ~480px box (the 600px column less the year gutter), narrow
    enough that a stray final word is common and reads as a mistake.
 
    Measured rather than assumed, because both halves of that are worth knowing. It does real

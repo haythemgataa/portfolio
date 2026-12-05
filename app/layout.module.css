@@ -19,15 +19,15 @@
    24px puts the bottom total at 84px — still a touch more than the top, which is right when the
    bottom is the end of a scroll and has a cursor animating in it, and still ~23px of clear space
    below the cursor's lowest frame.
-   It cannot go much lower. Below ~588px wide the clamp is at its 24px floor, and *that* is the
+   It cannot go much lower. Below ~648px wide the clamp is at its 24px floor, and *that* is the
    width where the cursor's reserve is thinnest: the footer's 60px plus whatever is left here has
    to cover the ~61px the cursor hangs below its line, or the bottom of the document cuts it off
    — which is what the 60px was added to fix in the first place. */
 .column {
   width: 100%;
-  max-width: 540px;
+  max-width: var(--column-width);
   margin: 0 auto;
-  padding-top: clamp(24px, calc((100vw - 540px) / 2), 72px);
+  padding-top: clamp(24px, calc((100vw - var(--column-width)) / 2), 72px);
   padding-bottom: 24px;
   position: relative;
 }

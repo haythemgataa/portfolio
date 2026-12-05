@@ -31,7 +31,13 @@ type ProfileHeaderProps = {
 const ProfileHeader: React.FC<ProfileHeaderProps> = ({ profile }) => {
   return (
     <header className={styles.header}>
-      <div className={`${styles.profilePhoto} ${glow.ring} ${glow.onBorder}`}>
+      {/* `data-edge-glow-local="always"` because the print's tilt is a transform at rest, which
+          re-anchors its lit edge to its own box for good rather than only under the pointer.
+          See `.profilePhoto` in the stylesheet. */}
+      <div
+        className={`${styles.profilePhoto} ${glow.ring}`}
+        data-edge-glow-local="always"
+      >
         <Image
           src={profile.profilePhoto}
           alt=""

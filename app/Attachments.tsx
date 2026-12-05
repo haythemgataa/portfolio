@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState, useCallback } from "react";
+import { useRef, useState, useCallback, useEffect } from "react";
 import Image from "next/image";
 import Scrollbar from "./Scrollbar";
 import Lightbox from "./Lightbox";
@@ -196,12 +196,26 @@ type AttachmentsProps = {
    * editor would stop showing what the site renders.
    */
   onSelect?: (index: number) => void,
+  /**
+   * The thumbnail standing for what is shown elsewhere — a case study's image group, where this
+   * row is the strip under the main picture. It wears the hovered look for as long as it is
+   * active and carries `aria-current`. Absent everywhere on the CV, where nothing is "current".
+   */
+  activeIndex?: number,
+  /**
+   * The group's auto-advance, drawn as a bar filling under the active thumbnail. The bar *is*
+   * the timer — its CSS animation ending is what calls `onDone` — so pausing it (`running:
+   * false`) pauses the advance with nothing to keep in step. Omitted under reduced motion.
+   */
+  advance?: { ms: number, running: boolean, onDone: () => void },
 };
 const Attachments: React.FC<AttachmentsProps> = ({
   attachments,
   label,
   priority = false,
   onSelect,
+  activeIndex,
+  advance,
 }) => {
   const [lightboxState, setLightboxState] = useState({
     open: false,
@@ -300,6 +314,32 @@ const Attachments: React.FC<AttachmentsProps> = ({
     }
   }, [scrollbooster]);
 
+  /**
+   * Bring the active thumbnail into view when it changes, which on a narrow screen is what keeps
+   * an auto-advancing group from moving on to a thumbnail scrolled out of sight. Horizontal only
+   * and through the same path as `step`, never `scrollIntoView` — that would scroll the *page* to
+   * it as well, yanking the reader back up to a group they had read past. Left alone if it is
+   * already fully visible, so a row that fits never moves.
+   */
+  useEffect(() => {
+    const el = containerRef.current;
+    const row = innerRef.current;
+    if (activeIndex === undefined || !el || !row) { return }
+    const thumb = row.children[activeIndex] as HTMLElement | undefined;
+    if (!thumb) { return }
+    const box = el.getBoundingClientRect();
+    const rect = thumb.getBoundingClientRect();
+    if (rect.left >= box.left && rect.right <= box.right) { return }
+    const max = el.scrollWidth - el.clientWidth;
+    const centre = el.scrollLeft + (rect.left + rect.width / 2) - (box.left + box.width / 2);
+    const target = Math.max(0, Math.min(centre, max));
+    if (scrollbooster) {
+      scrollbooster.scrollTo({ x: target });
+    } else {
+      el.scrollTo({ left: target, behavior: 'smooth' });
+    }
+  }, [activeIndex, scrollbooster]);
+
   useResizeObserver({ ref: containerRef as React.RefObject<HTMLDivElement>, onResize });
   useResizeObserver({ ref: innerRef as React.RefObject<HTMLDivElement>, onResize });
 
@@ -350,6 +390,8 @@ const Attachments: React.FC<AttachmentsProps> = ({
                   total={attachments.length}
                   label={label}
                   priority={priority}
+                  active={index === activeIndex}
+                  advance={index === activeIndex ? advance : undefined}
                 />
               )
             })}
@@ -397,6 +439,10 @@ type AttachmentProps = {
   label?: string,
   /** Whether this row is the one on screen at load. See `EAGER_THUMBNAILS`. */
   priority?: boolean,
+  /** See `activeIndex` on the row. */
+  active?: boolean,
+  /** See `advance` on the row; only the active thumbnail is handed it. */
+  advance?: { ms: number, running: boolean, onDone: () => void },
 }
 const Attachment: React.FC<AttachmentProps> = ({
   media,
@@ -406,6 +452,8 @@ const Attachment: React.FC<AttachmentProps> = ({
   total,
   label,
   priority = false,
+  active = false,
+  advance,
 }) => {
   const hasHover = useHasHover();
   const reduceMotion = usePrefersReducedMotion();
@@ -563,11 +611,14 @@ const Attachment: React.FC<AttachmentProps> = ({
         setPreviewReady(false);
       }}
       aria-label={accessibleName}
+      aria-current={active || undefined}
       data-framed={media.framed}
+      data-active={active || undefined}
       // `EdgeGlow` writes this element's own cursor coordinates while it is hovered — see the
       // note on `.media:hover` in the stylesheet for why the shared viewport light cannot serve
-      // an element the hover state transforms.
-      data-edge-glow-local=""
+      // an element the hover state transforms. An active thumbnail is transformed whether or not
+      // it is hovered, so it asks for them on every frame instead, as the profile photo does.
+      data-edge-glow-local={active ? "always" : ""}
       className={`${styles.media} ${glow.ringUnder}`}>
       {/* Sized to the image's box, so the shadow falls under the image rather than around the
           mat. It cannot go on the img itself: with `object-fit`, the element's border box is
@@ -581,6 +632,15 @@ const Attachment: React.FC<AttachmentProps> = ({
         style={media.framed ? { width: imageWidth, height: imageHeight } : undefined}>
         {item}
       </span>
+      {advance && (
+        <span
+          className={styles.advance}
+          data-running={advance.running}
+          style={{ '--advance-ms': `${advance.ms}ms` } as React.CSSProperties}
+          onAnimationEnd={advance.onDone}
+          aria-hidden="true"
+        />
+      )}
     </button>
   )
 }

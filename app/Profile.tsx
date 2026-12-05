@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import RichText from "./RichText";
+import DetailsToggle from "./DetailsToggle";
 import Arrow12 from "./Arrow12";
 import {
   CheckIcon,
@@ -60,12 +61,13 @@ const Profile: React.FC<ProfileProps> = ({
 }) => {
   // One piece of state for the whole page rather than one per section: every section's
   // control reads and writes it, so opening details anywhere opens them everywhere.
-  // **Open by default**, reversed twice now. It went closed so the CV would read as its headings
-  // on a couple of screens, which was right while the descriptions said little a heading did not.
-  // Once they carried the outcomes (the numbers, the products, the scale), closing them hid the
-  // strongest material behind a control that is quiet on purpose, from exactly the skimming
-  // reader most likely never to press it.
-  const [showDetails, setShowDetails] = useState(true);
+  // **Closed by default**, the third reversal. It began open, went closed so the CV would read as
+  // its headings on a couple of screens, then came back open once the descriptions carried the
+  // outcomes (the numbers, the products, the scale). It is closed again, in the same change that
+  // gave the control a +/− mark and a rolling label. The cost is the one that reopened it last
+  // time — a skimming reader who never presses the control never sees those outcomes — and the
+  // mark is what is meant to make the control harder to miss.
+  const [showDetails, setShowDetails] = useState(false);
   const toggleDetails = () => setShowDetails(open => !open);
 
   const hasCaseStudies = cv.caseStudies.items.length > 0;
@@ -219,22 +221,7 @@ const SectionHeader: React.FC<SectionHeaderProps> = ({
             UA sizing, so the tag carries no visual weight of its own. */}
         <h2>{label}</h2>
       </div>
-      {toggle ?
-        /* The visible label already states what the button does, so there is no aria-pressed
-           here: a toggle that renames itself and one that announces a pressed state are two
-           different patterns, and combining them makes a screen reader say both.
-
-           The accessible name says "in every section" rather than naming this one. Each
-           section renders its own button but they all drive the same state, so naming the
-           section would promise a scope the control does not have. */
-        <button
-          type="button"
-          className={styles.detailsToggle}
-          onClick={toggle.onToggle}
-          aria-label={`${toggle.open ? "Hide" : "Show"} details in every section`}>
-          {toggle.open ? "Hide Details" : "Show Details"}
-        </button>
-      : null}
+      {toggle ? <DetailsToggle open={toggle.open} onToggle={toggle.onToggle} /> : null}
     </div>
   );
 };

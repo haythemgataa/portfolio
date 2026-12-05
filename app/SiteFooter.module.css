@@ -476,16 +476,17 @@
    face and this is not worth a second. `monospace` last is the generic that guarantees *some*
    fixed-pitch face wherever the named ones are absent, which is what the guarantee above rests on.
 
-   The size is stepped down from the 14px it inherits, and the step is measured rather than
-   eyeballed: a mono face carries a large cap for its nominal size, so at a matched 14px this one's
-   cap comes to 10.39px against the place's 10.08px — *larger* than the primary text it is an aside
-   to, which is the wrong way round. At 13px it is 9.65px, 96% of the place, and the x-heights land
-   at the same ratio. The baseline is shared exactly and the line box is untouched at 22.4px, so
-   the step costs the row nothing. */
+   The size is stepped down one pixel from the `--type-size` it inherits, and the step is measured
+   rather than eyeballed: a mono face carries a large cap for its nominal size, so at a matched
+   14px this one's cap came to 10.39px against the place's 10.08px — *larger* than the primary
+   text it is an aside to, which is the wrong way round. A pixel down it is 96% of the place, and
+   the x-heights land at the same ratio. That was 13 against 14 and is 14 against 15 now: the
+   ratio is what was chosen, so it moves with the type. The baseline is shared and the line box is
+   untouched, so the step costs the row nothing. */
 .locationMuted {
   color: var(--foreground-tertiary);
   font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
-  font-size: 13px;
+  font-size: calc(var(--type-size) - 1px);
 }
 
 /* The colophon control, at the row's other end.

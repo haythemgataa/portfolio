@@ -268,7 +268,7 @@ const Inspector: React.FC = () => {
   /**
    * Collapsed, the panel is just its own title bar.
    *
-   * It earns its place below ~1080px, where the rail does not fit in the gutter beside a 540px
+   * It earns its place below ~1080px, where the rail does not fit in the gutter beside the 600px
    * column and becomes a sheet along the bottom — which is a lot of canvas to cover while reading
    * the page you are editing. State lives here rather than in `Studio` because the panel never
    * unmounts, and because it is a view preference rather than anything about the document.

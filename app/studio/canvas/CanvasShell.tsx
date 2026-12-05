@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import About from '../../About.module.css';
+import { CvIcon, MessageIcon } from '../../ActionIcon';
 import LastUpdated from '../../LastUpdated';
 import RichText from '../../RichText';
 import Signature from '../../Signature';
@@ -24,7 +25,7 @@ import styles from './canvas.module.css';
  * It is the layout's markup restated rather than the layout itself, and that boundary is worth
  * being clear about. `layout.tsx` is a server component that reads `content/cv.json` off disk,
  * so it renders what is *saved*; the canvas has to render what is being typed. The stylesheets
- * are imported from the real modules, so everything measurable here — the 540px column, the
+ * are imported from the real modules, so everything measurable here — the 600px column, the
  * bar's height and its two gaps, the avatar's well, About's margins — comes from the site's own
  * files and cannot drift. What is restated is only the shape of the DOM.
  */
@@ -87,53 +88,70 @@ const CanvasTabs: React.FC = () => {
       <div className={tabs.airTop} aria-hidden="true" />
       <div ref={sentinelRef} className={tabs.sentinel} aria-hidden="true" />
       <div className={tabs.sticky} data-stuck={isStuck}>
-        <nav
-          className={tabs.tabs}
-          // The site's name for the same bar. It was "Canvas", which named the tool rather than
-          // what the bar switches between.
-          aria-label="Pages"
-          style={
-            {
-              '--tab-count': entries.length,
-              '--active-index': Math.max(activeIndex, 0),
-            } as React.CSSProperties
-          }
-        >
-          {entries.map((entry) => (
-            <button
-              key={entry.key}
-              type="button"
-              className={[tabs.tab, styles.canvasTab].join(' ')}
-              onClick={() => setTab(entry.key)}
-              data-active={tab === entry.key}
-              aria-current={tab === entry.key ? 'page' : undefined}
-            >
-              {entry.label}
-            </button>
-          ))}
-          {activeIndex >= 0 && (
-            <span className={tabs.pillLayer} aria-hidden="true">
-              {entries.map((cell, cellIndex) => (
-                <span
-                  key={cell.key}
-                  className={tabs.pillCell}
-                  style={{ '--cell-index': cellIndex } as React.CSSProperties}
-                >
-                  <span className={tabs.pillWindow}>
-                    <span className={tabs.pillTravel}>
-                      <span className={tabs.pillFill} />
-                      {entries.map((entry) => (
-                        <span key={entry.key} className={tabs.pillLabel}>
-                          {entry.label}
-                        </span>
-                      ))}
+        {/* `tabs.bar` is not optional here: it is where `--tab-inner-gap` is declared now, so a
+            canvas nav without it has an undefined gap and the pill's geometry collapses. */}
+        <div className={tabs.bar}>
+          <nav
+            className={tabs.tabs}
+            // The site's name for the same bar. It was "Canvas", which named the tool rather than
+            // what the bar switches between.
+            aria-label="Pages"
+            style={
+              {
+                '--tab-count': entries.length,
+                '--active-index': Math.max(activeIndex, 0),
+              } as React.CSSProperties
+            }
+          >
+            {entries.map((entry) => (
+              <button
+                key={entry.key}
+                type="button"
+                className={[tabs.tab, styles.canvasTab].join(' ')}
+                onClick={() => setTab(entry.key)}
+                data-active={tab === entry.key}
+                aria-current={tab === entry.key ? 'page' : undefined}
+              >
+                {entry.label}
+              </button>
+            ))}
+            {activeIndex >= 0 && (
+              <span className={tabs.pillLayer} aria-hidden="true">
+                {entries.map((cell, cellIndex) => (
+                  <span
+                    key={cell.key}
+                    className={tabs.pillCell}
+                    style={{ '--cell-index': cellIndex } as React.CSSProperties}
+                  >
+                    <span className={tabs.pillWindow}>
+                      <span className={tabs.pillTravel}>
+                        <span className={tabs.pillFill} />
+                        {entries.map((entry) => (
+                          <span key={entry.key} className={tabs.pillLabel}>
+                            {entry.label}
+                          </span>
+                        ))}
+                      </span>
                     </span>
                   </span>
-                </span>
-              ))}
+                ))}
+              </span>
+            )}
+          </nav>
+          {/* The site's two round actions, drawn and inert. They are not content — nothing in the
+              three files names them — so there is nothing to edit; they are here so the bar has
+              the shape it has on `/`. Always both, where the site draws each only when it can
+              work (a Turnstile key, a `public/cv.pdf`): the canvas cannot see either from the
+              browser. The tabs are fixed-width, so a missing button on `/` moves nothing else. */}
+          <div className={tabs.actions} aria-hidden="true">
+            <span className={tabs.action}>
+              <MessageIcon className={tabs.actionIcon} />
             </span>
-          )}
-        </nav>
+            <span className={tabs.action}>
+              <CvIcon className={tabs.actionIcon} />
+            </span>
+          </div>
+        </div>
       </div>
       {/* The site's own fade, handed this bar's stuck state as `Tabs.tsx` hands it the site's.
           It was `tabs.fade`, which stopped existing when the fade moved out of Tabs.module.css

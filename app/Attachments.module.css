@@ -167,28 +167,28 @@
   border-radius: inherit;
 }
 
-/* Unmatted: no mat to sit in, so the image is the thumbnail. `.frame` carries no radius of its
-   own here and the image reaches all four edges, so this is the treatment that actually needs
-   `.media` to clip — see the rule below. */
+/* Unmatted: no mat to sit in, so the image is the thumbnail, and it reaches all four edges — so
+   this is the treatment that actually needs a clip, on the rim's inner curve.
+
+   **The clip is on `.frame`, not on `.media`.** It was on `.media`, and that clipped everything
+   the button draws beyond its own box — which is where an active thumbnail's advance bar sits,
+   under it. `.frame` is `inset: 0` here, the padding box exactly, so the same radius on it cuts
+   the same pixels the button's clip did, and the hairline, the light and the bar stay outside it.
+   Nothing about the matted treatment changes: its `.frame` is the print and must not clip (see
+   the WebKit note above). */
 .media[data-framed="false"] .frame {
   position: absolute;
   inset: 0;
+  overflow: hidden;
+  border-radius: calc(10px - var(--thumb-border));
 }
 
-/* The clip is scoped to the unmatted treatment, and used to be on `.media` for both.
-   Matted, it had nothing to clip and one thing to cut. `.frame` is the button's only child; it
-   is inset 14px on every side, and it rounds and clips its own image — so nothing in a matted
-   thumbnail ever reaches `.media`'s edge except the drop-shadow the mat exists to show. The wash
-   does not need it either: a background is clipped to the border box's radius whatever `overflow`
-   says.
-   Leaving it there made the shadow depend on slack rather than on room — 12px of mat against a
-   shadow reaching ~6px, all four sides inside the clip by coincidence of those two numbers. Any
-   future change to `THUMBNAIL_PADDING`, to the blur, or to an engine's idea of where a filter's
-   output may paint, and it starts being shaved. Removing the clip means the shadow is bounded by
-   `.scrollableArea`, which already keeps `--hover-room` for exactly this kind of overpaint. */
-.media[data-framed="false"] {
-  overflow: hidden;
-}
+/* There is no clip on `.media` for either treatment. Matted, it had nothing to clip and one thing
+   to cut: `.frame` is inset 14px on every side and rounds its own image, so nothing in a matted
+   thumbnail ever reaches `.media`'s edge except the drop-shadow the mat exists to show — and a
+   clip left that shadow depending on 12px of mat happening to exceed its ~6px reach. Unmatted,
+   the clip moved onto `.frame` (above). The shadow is bounded by `.scrollableArea` instead,
+   which keeps `--hover-room` for exactly this kind of overpaint. */
 
 /* Inset ring: the gallery scroll container clips anything drawn outside the thumbnail,
    so a positive outline-offset would only show partially. */
@@ -420,6 +420,81 @@
       transform: none;
     }
   }
+}
+
+/* **The active thumbnail**, in a row that stands for something shown elsewhere — a case study's
+   image group, where this row sits under the main picture. It wears the hovered look for as long
+   as it is the one shown: the same lift, tilt, shadow and dark-theme rim, so "this one" is said in
+   the row's own vocabulary rather than with a ring or a dimmed set. It is state rather than hover,
+   so it is not gated on `hover: hover` and holds on touch.
+
+   The transition is restated here because the row's is declared inside the hover gate, and
+   without it a touch screen would snap the lift on. The transform makes it the containing block
+   for its own fixed background, so its light is in local coordinates for as long as it is active
+   — `data-edge-glow-local="always"` in the component, the profile photo's arrangement. */
+.media[data-active="true"] {
+  transition:
+    transform 200ms cubic-bezier(0.2, 0.7, 0.3, 1),
+    box-shadow 200ms ease,
+    border-color 200ms ease;
+  transform: rotate(-1.2deg) translateY(-2px);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.06),
+    0 3px 8px rgba(0, 0, 0, 0.12);
+  border-color: var(--background-primary);
+  border-color: light-dark(var(--background-primary), var(--background-hover));
+  z-index: 1;
+}
+
+.media[data-active="true"]::before {
+  background-attachment: scroll;
+  background-origin: border-box;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .media[data-active="true"] {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* The auto-advance, drawn as a line filling under the active thumbnail — and it is the timer as
+   well as the picture of it: the fill's animation ending is what moves the group on, so pausing
+   the animation pauses the advance and there is no second clock to keep in step with it.
+
+   It sits in the `--hover-room` under the row, 6px below the rim, so it is inside the scroll
+   container's paint area and costs the layout nothing. The track is the hairline's `--border` and
+   the fill the row's quiet ink, so it reads as part of the thumbnail rather than as a control.
+   `scaleX` rather than `width`: the bar is 2px tall, so the squashed radius the gallery's video
+   bar avoids is under a pixel here, and a transform keeps the fill off the main thread. */
+.advance {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: calc(-1 * var(--thumb-border) - 8px);
+  height: 2px;
+  border-radius: 1px;
+  background-color: var(--border);
+  pointer-events: none;
+}
+
+.advance::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: var(--foreground-tertiary);
+  transform-origin: left center;
+  animation: advance var(--advance-ms) linear both;
+}
+
+.advance[data-running="false"]::after {
+  animation-play-state: paused;
+}
+
+@keyframes advance {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }
 
 /* Edge arrows, sitting in the fade at whichever end has more to show.

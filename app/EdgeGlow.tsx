@@ -43,7 +43,10 @@ import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
  * a whole ring lit at once is not what the light a pixel outside the element was doing.
  *
  * It costs one `:hover` selector match and one rect read per frame, and only while such an
- * element is under the pointer. The element's own rotation is ignored: at 1.2° across 140px
+ * element is under the pointer. A host transformed *at rest* — the profile photo, a tilted print —
+ * marks itself `data-edge-glow-local="always"` instead and is written on every frame the light is
+ * on, plus on scroll, since its light is relative to a box that moves under a still pointer. The
+ * element's own rotation is ignored: at 1.2° across 140px
  * that is under 1.5px of error on a soft 90px light, where correcting it would mean inverting
  * the transform matrix per frame.
  *
@@ -78,7 +81,9 @@ export default function EdgeGlow() {
       // The exception above. `:hover` rather than a pointerover/pointerout pair of our own,
       // because the CSS that switches such a host off the viewport's coordinates is keyed on
       // `:hover` too — one condition, so the two cannot disagree about when it applies.
-      const hovered = document.querySelector<HTMLElement>("[data-edge-glow-local]:hover");
+      const hovered = document.querySelector<HTMLElement>(
+        '[data-edge-glow-local]:not([data-edge-glow-local="always"]):hover',
+      );
       if (hovered !== local) {
         local?.style.removeProperty("--edge-glow-at");
         local = hovered;
@@ -87,6 +92,22 @@ export default function EdgeGlow() {
         const box = hovered.getBoundingClientRect();
         hovered.style.setProperty("--edge-glow-at", `${x - box.left}px ${y - box.top}px`);
       }
+
+      // A host transformed at rest rather than only under the pointer — the profile photo, which
+      // sits tilted — is re-anchored all the time, so it needs its own coordinates on every frame
+      // the light is on, not only while hovered. One rect read per such host; there is one.
+      for (const host of document.querySelectorAll<HTMLElement>('[data-edge-glow-local="always"]')) {
+        const box = host.getBoundingClientRect();
+        host.style.setProperty("--edge-glow-at", `${x - box.left}px ${y - box.top}px`);
+      }
+    };
+
+    // The shared light needs no scroll listener — scrolling moves the borders under a stationary
+    // light, which is what a light in a room does. A host in local coordinates is the exception:
+    // its light is written relative to the host, so a scroll with the pointer held still would
+    // carry the light along with it. Captured, so a scroll inside any container counts too.
+    const onScroll = () => {
+      if (lit && !queued) queued = requestAnimationFrame(paint);
     };
 
     const onMove = (event: PointerEvent) => {
@@ -109,16 +130,21 @@ export default function EdgeGlow() {
     };
 
     window.addEventListener("pointermove", onMove, { passive: true });
+    document.addEventListener("scroll", onScroll, { passive: true, capture: true });
     document.addEventListener("pointerleave", release);
 
     return () => {
       window.removeEventListener("pointermove", onMove);
+      document.removeEventListener("scroll", onScroll, { capture: true });
       document.removeEventListener("pointerleave", release);
       if (queued) cancelAnimationFrame(queued);
       for (const name of ["--edge-glow-x", "--edge-glow-y", "--edge-glow-strength"]) {
         root.style.removeProperty(name);
       }
       local?.style.removeProperty("--edge-glow-at");
+      for (const host of document.querySelectorAll<HTMLElement>('[data-edge-glow-local="always"]')) {
+        host.style.removeProperty("--edge-glow-at");
+      }
     };
   }, [hasHover, reducedMotion]);
 

@@ -14,6 +14,11 @@ import { PRODUCTION_BRANCH, getGitBranch, isProductionBranch } from "./scripts/b
 // rather than immediately in dev. `npm run build` still runs the full export.
 const STUDIO_ENABLED = process.env.NODE_ENV === "development";
 
+// The message form's Turnstile widget (see `NEXT_PUBLIC_TURNSTILE_SITE_KEY` below), created in the
+// Cloudflare dashboard, and Cloudflare's documented always-passes key for local builds.
+const TURNSTILE_SITE_KEY = "0x4AAAAAAGhdOK6Snrox_VIw";
+const TURNSTILE_TEST_SITE_KEY = "1x00000000000000000000AA";
+
 const nextConfig: NextConfig = {
   output: STUDIO_ENABLED ? undefined : 'export',
   experimental: {
@@ -63,6 +68,23 @@ const nextConfig: NextConfig = {
     // `lib/site.ts` is a third distinct question again (`=== 'dev'`, marking *the* dev deploy
     // rather than everything that is not production), and its comment explains why.
     NEXT_PUBLIC_IS_PRODUCTION: String(isProductionBranch()),
+    // The message dialog's Turnstile site key. **Committed, because a site key is public by
+    // design** — it is in the HTML of every page that shows the widget — and its secret half,
+    // `TURNSTILE_SECRET`, is the one that lives in the Pages project's secrets. A constant rather
+    // than a Pages variable for `SITE_URL`'s reason: a value with one correct setting is clearer
+    // written down than as configuration a build could be missing.
+    //
+    // **Cloudflare builds get the real widget; every other build gets Cloudflare's published
+    // always-passes test key**, so `npm run dev` and a local `npm run build` exercise the dialog
+    // with no account and no dependency on which hostnames the real widget allows. The split is
+    // safe in both directions: a test token is rejected by the real secret, and a real token
+    // minted on `localhost` is rejected by the Function's hostname check.
+    //
+    // `TURNSTILE_SITE_KEY` overrides either — a rotated widget, or `""` to take the message button
+    // off the page, which is what an empty key does.
+    NEXT_PUBLIC_TURNSTILE_SITE_KEY:
+      process.env.TURNSTILE_SITE_KEY ??
+      (process.env.CF_PAGES ? TURNSTILE_SITE_KEY : TURNSTILE_TEST_SITE_KEY),
   },
 };
 

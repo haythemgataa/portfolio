@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import ArrowRight12 from "./ArrowRight12";
 import { cloudflareImageUrl } from "./lib/cloudflareImage";
+import { COLUMN_WIDTH } from "./lib/column";
 import glow from "./EdgeGlow.module.css";
 import styles from "./GalleryPreview.module.css";
 import type { ResolvedMedia } from "./lib/contentTypes";
@@ -21,10 +22,10 @@ import type { ResolvedMedia } from "./lib/contentTypes";
  * blur-up state below, nothing else.
  */
 
-/** The widest a tile is ever shown: the 540px column, less the frame's border and padding
+/** The widest a tile is ever shown: the content column, less the frame's border and padding
     and the gap between the two columns. Narrower viewports shrink it, which is the safe
     direction — the request below is then an over-fetch rather than an upscale. */
-const TILE_WIDTH = (540 - 2 * 1 - 2 * 8 - 4) / 2;
+const TILE_WIDTH = (COLUMN_WIDTH - 2 * 1 - 2 * 8 - 4) / 2;
 /** Border-box, so the picture is the tile less its own border on each side. Asking Cloudflare
     for the whole tile would over-fetch and, with `fit: cover`, crop by two pixels. */
 const TILE_BORDER = 1;

@@ -1,10 +1,13 @@
 "use client";
 
-import { createContext, useContext, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import Lightbox from "./Lightbox";
+import Attachments from "./Attachments";
+import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 import styles from "./ProseImage.module.css";
 import { cloudflareImageUrl } from "./lib/cloudflareImage";
+import { COLUMN_WIDTH } from "./lib/column";
 import type { ResolvedMedia } from "./lib/contentTypes";
 
 /**
@@ -27,51 +30,56 @@ import type { ResolvedMedia } from "./lib/contentTypes";
  * default value, so a `RichText` with no viewer above it (About, a CV description) renders the
  * same figure without a button around it rather than throwing.
  *
- * **The whole opened media travels through here, not a url into an ordered set.** A case study
- * opens one asset and nothing else — see `ProseImageViewer` — so there is no set for an index or a
- * url to be resolved against, and passing the object retires the lookup entirely.
+ * **The opened media travel through here, not urls into an ordered set.** A lone picture opens as
+ * a one-item set and a group as its own items — see `ProseImageViewer` — so there is no document-
+ * wide set for an index to be resolved against. `isOpen` is what lets a group hold its advance
+ * while the lightbox covers it.
  */
 type ViewerApi = {
   enabled: boolean;
-  open: (media: ResolvedMedia) => void;
+  isOpen: boolean;
+  open: (items: ResolvedMedia[], index: number) => void;
 };
 
-const ViewerContext = createContext<ViewerApi>({ enabled: false, open: () => {} });
+const ViewerContext = createContext<ViewerApi>({ enabled: false, isOpen: false, open: () => {} });
 
 /**
  * Wraps a document so every picture in it opens in the shared lightbox.
  *
- * **Each picture opens as a single asset: no pager, no arrows, nothing to step to.** The pictures
- * in a case study are spread through a document with prose between them, so they are not a set a
- * reader is browsing — they are whatever happened to be illustrated, and stepping from a v0
- * screenshot into an unrelated explainer diagram is a move nobody asked for. A reader who wants
- * the next one scrolls to it.
+ * **A lone picture opens as a single asset: no pager, no arrows, nothing to step to.** The
+ * pictures in a case study are spread through a document with prose between them, so they are not
+ * a set a reader is browsing — stepping from a v0 screenshot into an unrelated explainer diagram is
+ * a move nobody asked for. That needs no option on `Lightbox`: it already hides the control
+ * cluster and the click-halves when it is handed fewer than two items, and `next`/`prev` wrap.
  *
- * That needs no option on `Lightbox`: it already hides the control cluster and the click-halves
- * when it is handed fewer than two items, and `next`/`prev` wrap, so with one they are no-ops.
- * Handing it a one-item array says exactly what is meant and adds no API.
+ * **A group is the exception, and it is one because the author made it a set** — see
+ * `ProseImageGroup`. Its pictures open together, at whichever one was showing, with the pager.
  */
 export const ProseImageViewer: React.FC<{
   children: React.ReactNode,
 }> = ({ children }) => {
-  const [openMedia, setOpenMedia] = useState<ResolvedMedia | null>(null);
+  const [opened, setOpened] = useState<{ items: ResolvedMedia[], index: number } | null>(null);
 
-  // `enabled` is a constant, so the value never changes identity and consumers never re-render
-  // because of this provider.
-  const api = useMemo(() => ({ enabled: true, open: setOpenMedia }), []);
+  // Changes identity only when the lightbox opens or closes, which is the one thing a consumer
+  // (a group holding its advance) needs to hear about.
+  const api = useMemo(() => ({
+    enabled: true,
+    isOpen: opened !== null,
+    open: (items: ResolvedMedia[], index: number) => setOpened({ items, index }),
+  }), [opened]);
 
   return (
     <ViewerContext.Provider value={api}>
       {children}
       <AnimatePresence>
-        {openMedia && (
+        {opened && (
           // Keyed on the opened item for the same reason `Gallery` keys it: `startingIndex` is
           // seeded into state and read only at mount, so remounting is what re-seeds it.
           <Lightbox
-            key={openMedia.url}
-            attachments={[openMedia]}
-            startingIndex={0}
-            close={() => setOpenMedia(null)}
+            key={opened.items[opened.index].url}
+            attachments={opened.items}
+            startingIndex={opened.index}
+            close={() => setOpened(null)}
           />
         )}
       </AnimatePresence>
@@ -79,11 +87,8 @@ export const ProseImageViewer: React.FC<{
   );
 };
 
-/** The content column's own width, which is what an image in prose is asked to fill. */
-const COLUMN_WIDTH = 540;
-
 /** The steps offered to the browser, capped at the file's own width so Cloudflare never upscales. */
-const IMAGE_WIDTHS = [540, 810, 1080, 1620];
+const IMAGE_WIDTHS = [COLUMN_WIDTH, COLUMN_WIDTH * 1.5, COLUMN_WIDTH * 2, COLUMN_WIDTH * 3];
 
 /**
  * The mat's width in CSS px, reaching the stylesheet as a custom property because the Cloudflare
@@ -126,7 +131,7 @@ const ProseImage: React.FC<ProseImageProps> = ({ media, alt, title }) => {
         srcSet={widths
           .map((w) => `${cloudflareImageUrl(media.url, { width: w, dpr: 1, fit: 'contain' })} ${w}w`)
           .join(', ')}
-        // The column is `min(540px, 100vw - 48px)` — `.page` pads 24px either side — less the mat.
+        // The column is `min(COLUMN_WIDTH, 100vw - 48px)` — `.page` pads 24px either side — less the mat.
         // Spelled as a breakpoint rather than a `min()` so it is understood everywhere.
         sizes={
           `(max-width: ${COLUMN_WIDTH + 48}px) calc(100vw - ${48 + (matted ? MAT * 2 : 0)}px), ${boxWidth}px`
@@ -155,7 +160,7 @@ const ProseImage: React.FC<ProseImageProps> = ({ media, alt, title }) => {
           // No `aria-label`: the button's accessible name falls through to the picture's `alt`,
           // which in a case study is the description of what changed and is worth keeping. A short
           // label like the gallery's "View image" would replace it rather than add to it.
-          <button type="button" className={styles.trigger} onClick={() => open(media)}>
+          <button type="button" className={styles.trigger} onClick={() => open([media], 0)}>
             {picture}
           </button>
         ) : (
@@ -163,6 +168,159 @@ const ProseImage: React.FC<ProseImageProps> = ({ media, alt, title }) => {
         )}
       </div>
       {title ? <figcaption className={styles.caption}>{title}</figcaption> : null}
+    </figure>
+  );
+};
+
+/** How long each picture in a group is shown before the next, in ms. */
+const ADVANCE_MS = 5000;
+
+/** One picture of a group, as the markdown named it. */
+export type GroupItem = { media: ResolvedMedia, alt: string, title?: string };
+
+/**
+ * A run of pictures the author wrote as one paragraph — consecutive `![…]()` lines with no blank
+ * line between them — shown as one: a main picture in the gallery's frame, its caption, and the
+ * whole run under it as the CV's thumbnail row, advancing on its own.
+ *
+ * **The main picture is the gallery's object, whatever the asset's `framed` flag says.** A lone
+ * prose picture follows the flag and takes a mat; here the row underneath already shows every
+ * picture as a matted print, so the main one is the large, flush view of the selected print —
+ * the gallery's treatment, media to the frame's edge.
+ *
+ * **The row is `Attachments`, not a copy of it.** It takes `onSelect`, the prop the Studio's
+ * canvas already uses to turn a press into something other than the lightbox, plus `activeIndex`
+ * and `advance`, so the strip is the Home page's thumbnails to the pixel — the frame arithmetic,
+ * the mat, the drag and the fades included.
+ *
+ * Every picture is mounted at once, stacked in one box, and the active one is the one at full
+ * opacity. That is what makes the change a cross-fade rather than a blank frame while the next
+ * file arrives: all of them load with the group, lazily, as the box nears the viewport. The box
+ * takes the tallest picture's proportions so the frame never changes height between pictures,
+ * and the captions are stacked the same way so a two-line caption cannot move the row under it.
+ *
+ * **The advance holds whenever a reader is plausibly looking at something else in it**: the
+ * pointer is over the group, a keyboard has focus inside it, under half of it is on screen, the
+ * tab is hidden, or the lightbox is open. Under `prefers-reduced-motion` it does not run at all —
+ * pictures changing by themselves is the motion — and the row is a plain picker.
+ */
+export const ProseImageGroup: React.FC<{ items: GroupItem[] }> = ({ items }) => {
+  const { enabled: openable, isOpen, open } = useContext(ViewerContext);
+  const reducedMotion = usePrefersReducedMotion();
+  const figureRef = useRef<HTMLElement>(null);
+  const [active, setActive] = useState(0);
+  const [hovered, setHovered] = useState(false);
+  const [keyboardFocus, setKeyboardFocus] = useState(false);
+  const [inView, setInView] = useState(false);
+  const [pageVisible, setPageVisible] = useState(true);
+
+  useEffect(() => {
+    const el = figureRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setInView(entry.isIntersecting),
+      { threshold: 0.5 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const onChange = () => setPageVisible(document.visibilityState === "visible");
+    document.addEventListener("visibilitychange", onChange);
+    return () => document.removeEventListener("visibilitychange", onChange);
+  }, []);
+
+  const running = !hovered && !keyboardFocus && inView && pageVisible && !isOpen;
+  const media = items.map((item) => item.media);
+
+  // The tallest proportions in the group, so the frame holds one height for all of them.
+  const ratio = items.reduce(
+    (tallest, { media: m }) => (m.height / m.width > tallest.height / tallest.width ? m : tallest),
+    items[0].media,
+  );
+  const widths = (m: ResolvedMedia) =>
+    [...new Set([...IMAGE_WIDTHS.filter((w) => w < m.width), m.width])];
+
+  const stack = (
+    <div className={styles.mount} style={{ aspectRatio: `${ratio.width} / ${ratio.height}` }}>
+      {items.map(({ media: m, alt }, index) => (
+        // eslint-disable-next-line @next/next/no-img-element -- see ProseImage above
+        <img
+          key={m.url}
+          className={styles.slide}
+          data-active={index === active}
+          aria-hidden={index === active ? undefined : true}
+          src={cloudflareImageUrl(m.url, { width: COLUMN_WIDTH, fit: "contain" })}
+          srcSet={widths(m)
+            .map((w) => `${cloudflareImageUrl(m.url, { width: w, dpr: 1, fit: "contain" })} ${w}w`)
+            .join(", ")}
+          sizes={`(max-width: ${COLUMN_WIDTH + 48}px) calc(100vw - 48px), ${COLUMN_WIDTH}px`}
+          alt={alt}
+          width={m.width}
+          height={m.height}
+          loading="lazy"
+          decoding="async"
+        />
+      ))}
+    </div>
+  );
+
+  return (
+    <figure
+      ref={figureRef}
+      className={`${styles.figure} ${styles.group}`}
+      // A touch "hover" is the tap itself and is followed by no leave until the next tap
+      // elsewhere, so it would park the advance indefinitely. Only a real pointer holds it.
+      onPointerEnter={(event) => { if (event.pointerType !== "touch") setHovered(true); }}
+      onPointerLeave={() => setHovered(false)}
+      // Keyboard focus only: a mouse press focuses a button in most engines, and holding the
+      // advance for as long as that focus lingers would stop it after any click.
+      onFocus={(event) => setKeyboardFocus(event.target.matches(":focus-visible"))}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          setKeyboardFocus(false);
+        }
+      }}
+    >
+      <div className={styles.frame} data-matted={false}>
+        {openable ? (
+          // The name falls through to the visible picture's `alt`; the others are hidden.
+          <button type="button" className={styles.trigger} onClick={() => open(media, active)}>
+            {stack}
+          </button>
+        ) : (
+          stack
+        )}
+      </div>
+      {items.some((item) => item.title) ? (
+        <div className={styles.captions}>
+          {/* Divs, not `<figcaption>`s: a figure takes one caption, as its first or last child,
+              and this one sits between the picture and the row. */}
+          {items.map(({ media: m, title }, index) => (
+            <div
+              key={m.url}
+              className={styles.caption}
+              data-active={index === active}
+              aria-hidden={index === active ? undefined : true}
+            >
+              {title}
+            </div>
+          ))}
+        </div>
+      ) : null}
+      <div className={styles.strip}>
+        <Attachments
+          attachments={media}
+          onSelect={setActive}
+          activeIndex={active}
+          advance={reducedMotion ? undefined : {
+            ms: ADVANCE_MS,
+            running,
+            onDone: () => setActive((index) => (index + 1) % items.length),
+          }}
+        />
+      </div>
     </figure>
   );
 };

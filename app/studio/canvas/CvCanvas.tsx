@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import Arrow12 from '../../Arrow12';
+import DetailsToggle from '../../DetailsToggle';
 import Attachments from '../../Attachments';
 import CaseStudies from '../../CaseStudies';
 import GalleryPreview from '../../GalleryPreview';
@@ -432,15 +433,11 @@ const CanvasSection: React.FC<{
           </Tool>
         </span>
         {hasDetails ? (
-          <button
-            type="button"
-            className={profile.detailsToggle}
+          <DetailsToggle
+            open={showDetails}
+            onToggle={onToggleDetails}
             onMouseDown={(e) => e.stopPropagation()}
-            onClick={onToggleDetails}
-            aria-label={`${showDetails ? 'Hide' : 'Show'} details in every section`}
-          >
-            {showDetails ? 'Hide Details' : 'Show Details'}
-          </button>
+          />
         ) : null}
       </div>
 

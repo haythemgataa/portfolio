@@ -5,28 +5,17 @@
    20px indent, a flex column and the paragraph gap. Those are (0,1,1) and a lone class is (0,1,0),
    so a bare `.messages` lost to them and the thread came out indented like a bulleted list. */
 
-/* The surface is a prose figure's (`ProseImage.module.css` `.frame`): the same 12px radius, the
-   same two-layer lift, the same `--border` hairline, and the full column width the figures around
-   it take. It sits on the page's own ground rather than the muted fill, because a chat client's
-   message pane is the plain ground, and the in-progress callout above already wears the muted card.
+/* No surface: the messages sit straight on the page. It was a card — a prose figure's frame, lift
+   and hairline — and a quoted exchange of two lines read as a widget dropped into the prose rather
+   than as part of it. On the page's own ground it reads the way a chat client's pane does, which
+   is the plain ground, and the in-progress callout above keeps the one card in the opening.
 
-   **The padding is the difference between two radii, so the corners are concentric.** The first
-   avatar sits in the card's top-left corner, and a rounded square inside a rounded square only looks
-   nested when inner radius + inset = outer radius: 6px (`.avatar`) + 6px = the card's 12px. With
-   the 16px inset it started with, the avatar's corner and the card's ran on unrelated curves. The
-   right side takes more, since text rather than a corner lives there. If either radius changes,
-   this padding has to follow it. */
+   The avatars therefore start on the column edge, where the prose starts, and the thread is spaced
+   from the paragraphs around it by `.body`'s own gap like any other block. */
 .thread {
   width: 100%;
-  box-sizing: border-box;
   margin: 0;
-  padding: 6px 16px 6px 6px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background-color: var(--background-primary);
-  box-shadow:
-    0 0 0 0.5px rgba(2, 6, 23, 0.08),
-    0 2px 8px 0 rgba(2, 6, 23, 0.04);
+  padding: 0;
 }
 
 .thread .messages {
@@ -47,8 +36,10 @@
 }
 
 /* A rounded square, the shape every chat client gives an avatar. 6px rather than the 8px chat
-   clients converge on, because it is the radius that makes the card's 6px inset concentric with its
-   12px corner (see `.thread`). Fixed in both axes so a missing file cannot collapse the row. */
+   clients converge on: it began as the radius that made a card's 6px inset concentric with its
+   12px corner, and the card is gone, but it is also the profile photo's picture radius — and the
+   first avatar here is the same person. Fixed in both axes so a missing file cannot collapse the
+   row. */
 .avatar {
   display: block;
   width: 36px;

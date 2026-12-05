@@ -88,7 +88,7 @@
 
 /* Floating rather than a flex sibling, so the canvas keeps the full viewport width and the
    site's `calc(50% - 50vw)` full-bleed constructions stay centred. At a normal editing width
-   this lands in the right gutter beside a 540px column and covers nothing; narrower, it sits
+   this lands in the right gutter beside the 600px column and covers nothing; narrower, it sits
    over the page, which is the trade for the canvas being honest about its own geometry. */
 .inspector {
   position: absolute;

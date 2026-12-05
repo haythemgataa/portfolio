@@ -4,7 +4,7 @@
     "displayName": "Haythem Gataa",
     "byline": "Product Designer {& Engineer}",
     "location": "Tunis, Tunisia {(GMT+1)}",
-    "about": "I’m a **Product Designer & Engineer**, 6+ years, owning design end to end for DeepPCB. My engineering background lets me speak dev and prototype in code when it helps.",
+    "about": "I’m a **Product Designer & Engineer**, 6+ years, owning design end to end for DeepPCB. My engineering background lets me speak dev and prototype in code.",
     "photo": "profile.webp",
     "galleryPreview": [
       "invoices-page.webp",
@@ -154,16 +154,16 @@
       "label": "Main Tools",
       "items": [
         {
-          "id": "figma",
-          "heading": "[figma-logo.svg] Figma",
-          "description": "I mean, of course, the GOAT! This is still my main tool for design, and probably will remain like so for a while, even with all the huge AI advancements and tools.",
+          "id": "claude",
+          "heading": "[claude-logo.svg] Claude",
+          "description": "Where most of my design work starts now. I explore ideas with it, then prototype them in real code instead of static mockups, from quick artifacts I share with the dev team to full apps and tools. Claude (and similar tools, but I prefer Claude) is the center of my workflow.",
           "year": "Daily"
         },
         {
-          "id": "claude",
-          "heading": "[claude-logo.svg] Claude",
-          "description": "Where would I be without it. From small brainstorming sessions, to quick artifacts I share with the dev team, to full apps and tools, Claude (and similar tools, but I prefer Claude) is a must-have. I use it almost daily.",
-          "year": "Almost Daily"
+          "id": "figma",
+          "heading": "[figma-logo.svg] Figma",
+          "description": "Still the GOAT, just with a different job. My work is AI-heavy now, but Figma is where directions get refined, down to the visual polish. Years of experience with it make it much faster for me to experiment with the details and send Claude a screenshot than to explain it in text.",
+          "year": "Daily"
         },
         {
           "id": "rive",

@@ -1,10 +1,8 @@
 import Link from "next/link";
-import Arrow12 from "../../Arrow12";
 import ArrowRight12 from "../../ArrowRight12";
 import { ProseImageViewer } from "../../ProseImage";
 import RichText from "../../RichText";
 import SectionNumber from "../../SectionNumber";
-import cards from "../../CaseStudies.module.css";
 import glow from "../../EdgeGlow.module.css";
 import layout from "../../layout.module.css";
 import profile from "../../Profile.module.css";
@@ -122,7 +120,22 @@ const CaseStudy: React.FC<CaseStudyProps> = ({ study, doc, images }) => (
       </section>
     ))}
 
-    {study.demo ? <DemoSection study={study} demo={study.demo} index={doc.sections.length} /> : null}
+    {/* The draft marker cut the document short, so it says so rather than ending as though it
+        were finished — a numbered section like the rest, with nothing under it but the demo
+        below, which docks here at the end of the page. */}
+    {doc.unfinished ? (
+      <section className={`${profile.profileSection} ${styles.comingSoon}`}>
+        <div className={profile.sectionHeader}>
+          <SectionNumber
+            index={doc.sections.length}
+            color={study.color !== FALLBACK_FOLDER_COLOR ? study.color : undefined}
+          />
+          <h2>More coming soon…</h2>
+        </div>
+      </section>
+    ) : null}
+
+    {study.demo ? <DemoButton study={study} demo={study.demo} /> : null}
     </div>
   </ProseImageViewer>
 );
@@ -140,47 +153,45 @@ const Badge: React.FC<{ study: ResolvedCaseStudy }> = ({ study }) => (
 );
 
 /**
- * The live demo, as the document's last numbered section — after the full write-up, or after the
- * short version a `<!-- draft -->` marker leaves showing, so it closes the page either way and its
- * ordinal simply continues the markdown's.
+ * The live demo, as a button that floats at the bottom of the window for the whole read and docks
+ * at the end of the page.
  *
- * The link is the CV's case study card, imported from `CaseStudies.module.css` rather than
- * restated: a raised control on the page's ground, the same object a reader pressed to get here,
- * lit at the edge like every other hairline. It reads as a link preview — the study's mark, the
- * host it opens, the CV's ↗ — and `demo.note` underneath, which is where "desktop only" goes so it
- * is read before the press rather than discovered after it.
+ * **It is `position: sticky` with a `bottom` offset, which is what gives it both states for
+ * free.** Its place in the document is the very end, below the last section, so for the whole
+ * read that place is below the window and the button holds at the offset; scroll to the end and
+ * it settles into the place itself. Sticky is bounded by the containing block, and that is why it
+ * is a child of the page's column rather than of a section: inside a section it would only float
+ * while that section was on screen. `.study` is `display: contents`, so the column *is* its
+ * containing block.
  *
- * The section's label is chrome, like "Back": it names what the section is for, and the authored
- * part is the note.
+ * It reads as a call to action, not a link preview: the study's mark in its own colour, "Try the
+ * demo" with its first letters tinted by that colour as a section title is by its mark, and
+ * `demo.note` beside it, so "desktop only" is read before the press rather than discovered after
+ * it. The host is in the accessible name rather than on the face.
  */
-const DemoSection: React.FC<{
+const DemoButton: React.FC<{
   study: ResolvedCaseStudy,
   demo: NonNullable<ResolvedCaseStudy['demo']>,
-  index: number,
-}> = ({ study, demo, index }) => (
-  <section className={profile.profileSection}>
-    <div className={profile.sectionHeader}>
-      <SectionNumber
-        index={index}
-        color={study.color !== FALLBACK_FOLDER_COLOR ? study.color : undefined}
-      />
-      <h2>Try the demo</h2>
-    </div>
-    {/* `.demo`, not `.body`: `.body a` paints prose links blue and would win over the card's own
-        ink, being the more specific rule. */}
-    <div className={styles.demo}>
-      <a className={`${cards.card} ${glow.ring} ${glow.onBorder}`} href={demo.url} target="_blank">
-        {study.logoUrl ? <Badge study={study} /> : null}
-        <span className={cards.text}>
-          <span className={cards.title}>
-            {new URL(demo.url).host}
-            <span className={profile.linkArrow}>&#xfeff;<Arrow12 /></span>
-          </span>
-          {demo.note ? <span className={cards.subtitle}>{demo.note}</span> : null}
-        </span>
-      </a>
-    </div>
-  </section>
+}> = ({ study, demo }) => (
+  <a
+    className={`${styles.demoButton} ${glow.ring} ${glow.onBorder}`}
+    href={demo.url}
+    target="_blank"
+    style={{
+      '--badge-color': study.color,
+      ...(study.logoUrl ? { '--logo-url': `url("${study.logoUrl}")` } : {}),
+    } as React.CSSProperties}
+  >
+    {study.logoUrl ? <span className={styles.demoMark} aria-hidden="true" /> : null}
+    <span className={styles.demoText}>
+      <span className={styles.demoTitle}>Try the demo</span>
+      {/* The two are flex items, which a screen reader reads as one run with no space between
+          them ("demoDesktop"); this is the pause the layout's gap stands for. */}
+      {demo.note ? <span className={profile.srOnly}>, </span> : null}
+      {demo.note ? <span className={styles.demoNote}>{demo.note}</span> : null}
+    </span>
+    <span className={profile.srOnly}>, opens {new URL(demo.url).host} in a new tab</span>
+  </a>
 );
 
 export default CaseStudy;

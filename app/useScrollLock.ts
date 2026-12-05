@@ -14,8 +14,9 @@ import { useEffect } from "react";
  * **That is also why this is a shared hook rather than a copy in each overlay.** The counter *is*
  * module state, so a second copy of this file gets a second counter and a second `lockedStyles`,
  * and the bug above comes straight back — silently, and only for someone who has opened both
- * overlays in one session. There are two callers now (`Lightbox.tsx` and the colophon dialog in
- * `Colophon.tsx`); any third must import this one rather than restate it.
+ * overlays in one session. There are three callers now (`Lightbox.tsx`, the colophon dialog in
+ * `Colophon.tsx` and the message dialog in `MessageButton.tsx`); any fourth must import this one
+ * rather than restate it.
  */
 let scrollLocks = 0;
 let lockedStyles: { body: string, html: string, padding: string } | null = null;

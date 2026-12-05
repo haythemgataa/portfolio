@@ -8,10 +8,10 @@ import { cloudflareImageUrl } from "./lib/cloudflareImage";
 import { DateIcon, TagIcon } from "./TagIcon";
 import Lightbox from "./Lightbox";
 import styles from "./Gallery.module.css";
+import { COLUMN_WIDTH } from "./lib/column";
 
-// Items render in a 540px column. Width is constrained but height is left free so each
-// item keeps its own aspect ratio.
-const COLUMN_WIDTH = 540;
+// Items render in the content column (`COLUMN_WIDTH`). Width is constrained but height is left
+// free so each item keeps its own aspect ratio.
 
 /**
  * How long an item has to stay on screen before its video starts, in ms.

@@ -11,8 +11,9 @@ import Tabs from "../Tabs";
 import ThemeScript from "../ThemeScript";
 import ThemeSwitch from "../ThemeSwitch";
 import { switzer } from "../lib/font";
-import { faviconIcons } from "../lib/chromeAsset";
+import { chromeAssetUrlIfPresent, faviconIcons } from "../lib/chromeAsset";
 import { loadProfileData } from "../lib/contentLoader";
+import { isAddressContact } from "../lib/contentTypes";
 import { hasGalleryItems } from "../lib/galleryLoader";
 import { ogImages } from "../lib/ogImage";
 import { IS_PRODUCTION_DEPLOY, PORTFOLIOS_HERE_URL, SITE_URL, pageTitle } from "../lib/site";
@@ -93,6 +94,7 @@ export default async function RootLayout({
     hasGalleryItems(),
   ]);
   const hasReturn = Object.keys(returnColours(cv.caseStudies.items)).length > 0;
+  const cvUrl = chromeAssetUrlIfPresent('cv.pdf');
 
   /* The theme script below writes `data-theme` onto `<html>` before React hydrates, which is the
      entire point of it being inline and blocking — and it is also, unavoidably, a hydration
@@ -172,7 +174,15 @@ export default async function RootLayout({
                 moved the bar by exactly that much between the two tabs. */}
             <ProfileHeader profile={cv.profile} />
             <About about={cv.profile.about} />
-            <Tabs showGallery={showGallery} />
+            <Tabs
+              showGallery={showGallery}
+              // `public/cv.pdf`, if one has been put there: chrome at the `public/` root rather
+              // than in the media pool, which is reference-counted against `media.json` and would
+              // report a file with no content record as an orphan to sweep. Named for the person on
+              // the way out, since that is the folder it lands in.
+              cv={cvUrl ? { url: cvUrl, filename: `${cv.profile.displayName} CV.pdf` } : null}
+              contactEmail={cv.contact.items.find(isAddressContact)?.handle}
+            />
             {children}
             {/* Below the bar, so unlike the header it does not have to be identical per route —
                 it is here rather than in `Profile.tsx` because it closes the *page*, and the

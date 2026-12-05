@@ -71,6 +71,18 @@ export function chromeAssetUrl(file: string): string {
 }
 
 /**
+ * The same URL, or `null` when the file is not there — for chrome that should only be offered if it
+ * exists. The downloadable CV is the case: `chromeAssetUrl` degrades a missing file to an
+ * unversioned path, which is right for a favicon (the browser shrugs) and wrong for a download
+ * button (the visitor gets a 404 for pressing it). A file that cannot be hashed cannot be read, so
+ * the hash doubles as the existence check without a second disk read.
+ */
+export function chromeAssetUrlIfPresent(file: string): string | null {
+  const v = version(file);
+  return v ? `/${file}?v=${v}` : null;
+}
+
+/**
  * The two favicons, as a `Metadata['icons']` block: one per theme, chosen by the browser from a
  * `media` query rather than swapped by script.
  *

@@ -1,0 +1,136 @@
+/* Tertiary: no fill and no border, just muted label text that comes forward on hover. It
+   sits in the sticky header, so it stays reachable for the whole section rather than only
+   at its top — which is also why it stays quiet: a filled pill parked under the tab bar for
+   the length of a section competes with the section title next to it.
+
+   Moved here from `Profile.module.css` when the control became a component; the gallery's Clear
+   button, a case study's Back link and the footer's colophon button all restate these
+   declarations, so if they change, those follow by hand. */
+.detailsToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--foreground-tertiary);
+  font: inherit;
+  font-size: var(--secondary-type-size);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 150ms ease;
+
+  /* One curve and one length for the roll and the turn, so the two read as one gesture. The
+     length is the row's own expand (`.details` in Profile.module.css), so the label lands as
+     the description does; the stagger is per letter. */
+  --roll-duration: 360ms;
+  --roll-ease: cubic-bezier(0.33, 1, 0.68, 1);
+  --roll-stagger: 28ms;
+}
+
+.detailsToggle:hover {
+  color: var(--foreground-primary);
+}
+
+.detailsToggle:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* ── The rolling verb ─────────────────────────────────────────────────────
+
+   Both words sit in one grid cell, so the cell is as wide as the wider of them ("Show") and the
+   button never changes width — it is the right-hand item of a `space-between` header, so a
+   width change would move its left edge under the pointer that just pressed it. `justify-items:
+   end` puts the narrower word against "Details", and the slack lands on the far side of it, at
+   the button's left edge, where it is invisible. That is also why the mark trails the label
+   rather than leading it: leading, the slack would open a gap between the mark and the verb.
+
+   `clip-path` rather than `overflow: hidden` to cut the letters off at the line box. An
+   `overflow` other than `visible` changes how an inline-level box reports its baseline, and this
+   one has to sit on "Details"' baseline; a clip path changes nothing about layout. The box is
+   the line box at `line-height: 1`, which holds this face's caps and ascenders with room over —
+   neither word has a descender. */
+.verb {
+  display: inline-grid;
+  justify-items: end;
+  clip-path: inset(0);
+}
+
+.word {
+  grid-area: 1 / 1;
+}
+
+/* Inline-block so each letter can be transformed on its own. That costs the pairs their kerning,
+   which on these eight letters at 12px is nothing measurable — and it is the whole roll. */
+.char {
+  display: inline-block;
+  transition:
+    transform var(--roll-duration) var(--roll-ease),
+    opacity var(--roll-duration) var(--roll-ease);
+  transition-delay: calc(var(--i) * var(--roll-stagger));
+}
+
+/* Closed: "Show" at rest, "Hide" waiting below. Opening rolls both up a line; closing runs it
+   back down, so the control reads as one odometer turning either way rather than two words
+   trading places. The outgoing letters fade as they go, so nothing reads as a hard cut at the
+   clip edge. */
+.hide .char {
+  transform: translateY(100%);
+  opacity: 0;
+}
+
+.detailsToggle[data-open="true"] .show .char {
+  transform: translateY(-100%);
+  opacity: 0;
+}
+
+.detailsToggle[data-open="true"] .hide .char {
+  transform: none;
+  opacity: 1;
+}
+
+/* ── The mark ─────────────────────────────────────────────────────────────
+
+   Two bars in one grid cell, + when closed and − when open. The second bar turns from upright
+   through a quarter-turn onto the first rather than shrinking away, which is what makes the
+   change read as the same mark turning — the roll's motion, not a swap.
+
+   8px against the 12px label's ~8.4px cap height, and drawn in `currentColor`, so it comes
+   forward on hover with the words. 1.5px rather than 1: at 1px the cross was lighter than the
+   350-weight letters beside it. */
+.mark {
+  display: grid;
+  place-items: center;
+  width: 8px;
+  height: 8px;
+}
+
+.bar {
+  grid-area: 1 / 1;
+  width: 8px;
+  height: 1.5px;
+  border-radius: 1px;
+  background-color: currentColor;
+}
+
+.barTurn {
+  transform: rotate(90deg);
+  transition: transform var(--roll-duration) var(--roll-ease);
+}
+
+.detailsToggle[data-open="true"] .barTurn {
+  transform: rotate(180deg);
+}
+
+/* The swap stays — which word is showing is the information — and only the travel goes. */
+@media (prefers-reduced-motion: reduce) {
+  .detailsToggle,
+  .char,
+  .barTurn {
+    transition: none;
+  }
+}

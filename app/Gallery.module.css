@@ -431,7 +431,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* `.detailsToggle` from Profile.module.css, declared again rather than shared — the same trade
+/* `.detailsToggle` from DetailsToggle.module.css, declared again rather than shared — the same trade
    `.srOnly` below makes, and for the same reason.
 
    Matching the CV's Show/Hide Details control is not only for consistency: the note beside it

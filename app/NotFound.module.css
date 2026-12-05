@@ -70,7 +70,7 @@
    It spans `.page` (`top: 0; bottom: 0`) rather than collapsing to nothing, purely so `.grain`
    below has a definite height to measure itself against. It deliberately does **not** clip:
    `.topGradient` is over twice the column's width and hangs off both sides by design, so an
-   `overflow: hidden` here would cut the glow down to 540px and destroy it. */
+   `overflow: hidden` here would cut the glow down to the column's width and destroy it. */
 .decoration {
   position: absolute;
   top: 0;
@@ -79,7 +79,7 @@
   right: 0;
   margin: 0 auto;
   width: 100%;
-  max-width: 540px;
+  max-width: var(--column-width);
   z-index: -1;
   pointer-events: none;
 }
@@ -97,13 +97,13 @@
   max-height: 100%;
 }
 
-/* The content column, at the same 540px the rest of the site uses.
+/* The content column, at the same `--column-width` the rest of the site uses.
    Centred rather than set against the column's left edge: with nothing else on the page there is
    no column of type for the numeral to line up with, and a left-aligned stack under a centred
    glow reads as though it had drifted. */
 .inner {
   width: 100%;
-  max-width: 540px;
+  max-width: var(--column-width);
   text-align: center;
 }
 

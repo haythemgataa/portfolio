@@ -1,0 +1,229 @@
+/* The message dialog's form. The shell — veil, sheet, title, close — is `Colophon.module.css`'s,
+   imported by MessageButton.tsx; only what a form adds is here. */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Name and email side by side, because both are short and a sheet that is 440px wide has room for
+   two; stacked under 400px of viewport, where each would otherwise be ~150px and an address would
+   scroll inside its own field. */
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+@media (max-width: 400px) {
+  .row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* The colophon's group label, which is the same job: a quiet caption over the thing it names. */
+.label {
+  color: var(--foreground-secondary);
+  font-size: var(--secondary-type-size);
+  line-height: var(--line-height);
+}
+
+/* A field is a surface on the sheet, so it takes the surface tokens every raised control here
+   wears — `--background-muted` and the `--border` hairline — at the thumbnails' 8px radius rather
+   than a pill's, because a box that holds paragraphs is not a button.
+
+   **`max(16px, var(--type-size))` rather than the type size, and the floor is iOS's rule, not a
+   taste.** Mobile Safari zooms the page into any focused field set under 16px and leaves it zoomed
+   after the dialog closes. The site's type is 15px, so without the floor every tap into this form
+   on an iPhone would rescale the page under it. A pixel larger than the prose around it is
+   invisible; a page that zooms on focus is not. */
+.input {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background-color: var(--background-muted);
+  color: var(--foreground-primary);
+  font-family: inherit;
+  font-size: max(16px, var(--type-size));
+  font-weight: var(--weight-base);
+  line-height: var(--line-height);
+  transition: background-color 150ms ease;
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* Name and email: one line each, at the tab bar's 36px — the height every control the dialog was
+   opened from already has. The vertical padding goes to zero rather than the height being reached
+   by tuning it, because a single-line input centres its own text in whatever box it is given, so
+   36px holds at any font size the floor above allows. */
+.line {
+  height: 36px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* Vertical resizing only: a sheet with a fixed width has nowhere for a wider box to go. The floor
+   is the six rows the element asks for, so dragging it shorter cannot hide the text being written. */
+.textarea {
+  min-height: calc(6 * max(16px, var(--type-size)) * var(--line-height) + 18px);
+  resize: vertical;
+}
+
+/* Off screen, not `display: none` — see the note in MessageButton.tsx. */
+.honeypot {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+/* Turnstile's slot, on the footer's left. Zero-sized while the widget is hidden, which is nearly
+   always; when Cloudflare does want a click the widget is at least 300px wide, and the footer wraps
+   so Send drops under it on a phone rather than being squeezed. */
+.widget {
+  margin-right: auto;
+  min-width: 0;
+}
+
+.error {
+  margin: 0;
+  color: var(--foreground-primary);
+  font-size: var(--secondary-type-size);
+  line-height: var(--line-height);
+}
+
+/* The prose-link rule, as the colophon restates it. */
+.link {
+  color: var(--foreground-primary);
+  border-bottom: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  transition: color 150ms ease;
+}
+
+@media (hover: hover) {
+  .link:hover {
+    color: var(--blue);
+  }
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+/* The one filled control on the site besides the travelling tab pill, and built the same way: the
+   page's ink as the fill and the page's ground as the label, so it inverts whichever theme it is
+   on with no rule of its own. That is deliberate rather than borrowed for convenience — Send is
+   the one thing in this sheet that does something, and the selected pill is how this site already
+   says "this one". 36px, the tab bar's height. */
+.primary,
+.secondary {
+  height: 36px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: var(--type-size);
+  font-weight: var(--weight-base);
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, opacity 150ms ease;
+}
+
+.primary {
+  border: 1px solid var(--foreground-primary);
+  background-color: var(--foreground-primary);
+  color: var(--background-primary);
+}
+
+/* Held while sending, and not greyed to nothing: the label is saying what is happening. */
+.primary:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+/* Close, after a send: the raised-control pair every quiet button here wears. */
+.secondary {
+  border: 1px solid var(--border);
+  background-color: var(--background-muted);
+  color: var(--foreground-secondary);
+}
+
+@media (hover: hover) {
+  .primary:not(:disabled):hover {
+    opacity: 0.86;
+  }
+
+  .secondary:hover {
+    background-color: var(--background-hover);
+    color: var(--foreground-primary);
+  }
+}
+
+.primary:focus-visible,
+.secondary:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.sent {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+/* `--green`, for the reason the contact row's copied check gives: "it worked" is what that token
+   means everywhere it is used, and the same glyph in the same colour says it here too. */
+.sentMark {
+  width: 24px;
+  height: 24px;
+  color: var(--green);
+}
+
+.sentText {
+  margin: 0;
+  color: var(--foreground-secondary);
+  font-size: var(--type-size);
+  line-height: var(--line-height);
+}
+
+.sentAddress {
+  color: var(--foreground-primary);
+}
+
+.sent .footer {
+  align-self: stretch;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .input,
+  .link,
+  .primary,
+  .secondary {
+    transition: none;
+  }
+}

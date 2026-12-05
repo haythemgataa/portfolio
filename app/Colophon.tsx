@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { COLOPHON } from "./lib/colophon";
 import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 import { useScrollLock } from "./useScrollLock";
+import { useDialogKeys } from "./useDialogKeys";
 import footer from "./SiteFooter.module.css";
 import styles from "./Colophon.module.css";
 
@@ -85,46 +86,8 @@ const ColophonDialog: React.FC<{ close: () => void }> = ({ close }) => {
     closeRef.current?.focus();
   }, []);
 
-  /**
-   * Escape, and the Tab trap that makes `aria-modal` a promise rather than a claim.
-   *
-   * On `window` rather than a React `onKeyDown`, which is the trap the lightbox documents: a
-   * subtree handler only fires for keys pressed *inside* the subtree, so it stops working the
-   * moment focus escapes — exactly the situation a trap exists for. The `!root.contains(active)`
-   * branch is the recovery path for focus that has already leaked.
-   */
-  useEffect(() => {
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { close(); return }
-      if (event.key !== 'Tab') { return }
-
-      const root = dialogRef.current;
-      if (!root) { return }
-      const focusable = Array.from(
-        root.querySelectorAll<HTMLElement>(
-          'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])'
-        )
-      ).filter(el => !el.hasAttribute('tabindex') || el.getAttribute('tabindex') !== '-1');
-      if (focusable.length === 0) { return }
-
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      const active = document.activeElement as HTMLElement | null;
-
-      if (event.shiftKey) {
-        if (active === first || !root.contains(active)) {
-          event.preventDefault();
-          last.focus();
-        }
-      } else if (active === last || !root.contains(active)) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-
-    window.addEventListener('keydown', handleKey);
-    return () => { window.removeEventListener('keydown', handleKey); };
-  }, [close]);
+  // Escape and the Tab trap — shared with the message dialog, see `useDialogKeys`.
+  useDialogKeys(dialogRef, close);
 
   return ReactDOM.createPortal(
     <div

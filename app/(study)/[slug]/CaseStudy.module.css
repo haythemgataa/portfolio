@@ -252,13 +252,17 @@
    of a paragraph — and is darker in dark, where the light theme's alphas vanish.
 
    `width: fit-content` and auto margins, so it is as wide as what it says and centred under the
-   column, which is how a floating action reads. `z-index: 14` clears the prose and its images and
-   stays under the section titles' 15 — the two never meet, one pinning to the top and this to the
-   bottom — and far under the lightbox. */
+   column, which is how a floating action reads.
+
+   **`z-index: 16`, one over the section titles' 15.** It was 14, on the claim that the two never
+   meet because one pins to the top and the other to the bottom. They do meet: a title that is not
+   pinned yet is still a sticky box at 15, and on its way up it scrolls through the bottom of the
+   window, which is where this floats, so it slid over the button. Nothing else on the page sits
+   between the two, and the lightbox (999) is far above both. */
 .demoButton {
   position: sticky;
   bottom: 24px;
-  z-index: 14;
+  z-index: 16;
   display: flex;
   align-items: center;
   column-gap: 10px;

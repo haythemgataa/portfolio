@@ -52,6 +52,16 @@ const MIN_THUMBNAIL_RATIO = 19 / 5 / 9; // iPhone
 const ARROW_STEP = 0.8;
 
 /**
+ * The gap above the row's scrollbar, which only renders while the row overflows. 8px on the CV.
+ * A row that draws an advance bar takes 20 instead, because that bar hangs 6–8px under the active
+ * thumbnail (see `.advance`): at 8 the two met, and two 2px grey lines touching read as one control
+ * rather than as a timer belonging to the thumbnail and a scrollbar belonging to the row. 20 leaves
+ * 12px under the bar against the 6px above it, so the bar stays closer to the thumbnail it times.
+ */
+const SCROLLBAR_GAP = 8;
+const SCROLLBAR_GAP_UNDER_ADVANCE = 20;
+
+/**
  * How many thumbnails of the one above-the-fold row are hinted `high`.
  *
  * Priority has to be rationed, not spread: a hint given to everything is a hint given to
@@ -422,7 +432,10 @@ const Attachments: React.FC<AttachmentsProps> = ({
           </button>
         )}
       </div>
-      <Scrollbar scrollview={containerRef} innerChild={scrollRef} inlineStyle={{ marginTop: 8 }}/>
+      <Scrollbar
+        scrollview={containerRef}
+        innerChild={scrollRef}
+        inlineStyle={{ marginTop: advance ? SCROLLBAR_GAP_UNDER_ADVANCE : SCROLLBAR_GAP }}/>
       <AnimatePresence>
         {lightbox}
       </AnimatePresence>

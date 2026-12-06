@@ -463,7 +463,9 @@
    the animation pauses the advance and there is no second clock to keep in step with it.
 
    It sits in the `--hover-room` under the row, 6px below the rim, so it is inside the scroll
-   container's paint area and costs the layout nothing. The track is the hairline's `--border` and
+   container's paint area and costs the layout nothing. On a row that overflows, the scrollbar
+   under it is pushed down by `SCROLLBAR_GAP_UNDER_ADVANCE` in Attachments.tsx to clear it, so moving
+   this bar means revisiting that number. The track is the hairline's `--border` and
    the fill the row's quiet ink, so it reads as part of the thumbnail rather than as a control.
    `scaleX` rather than `width`: the bar is 2px tall, so the squashed radius the gallery's video
    bar avoids is under a pixel here, and a transform keeps the fill off the main thread. */

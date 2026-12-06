@@ -2662,8 +2662,10 @@ makes it read as this site rather than as a detached page, at the cost of no req
     - **White, with a shadow, because it floats over prose.** `--background-primary` in light,
       stepping to `--background-muted` on hover; the raised `--background-muted` in dark, where the
       ground's own colour would vanish into the page. The shadow is darker in dark through
-      `light-dark()`; without one it read as a stray card laid on a paragraph. `z-index: 14`, under
-      the section titles' 15 (they never meet: one pins to the top, this to the bottom).
+      `light-dark()`; without one it read as a stray card laid on a paragraph. `z-index: 16`, over
+      the section titles' 15. It was 14 on the claim that the two never meet, one pinning to the top
+      and this to the bottom, which was wrong: a title that has not pinned yet is still a box at 15,
+      and it scrolls up through the bottom of the window, sliding over the button on the way.
     - **Content-width and centred, 48px tall**: 11px around a 24px line, the mark 14px from the
       top, left and bottom, 10px from the mark to the title, the card's 12px corner.
     - **A hidden ", " between the title and the note**, because the two are flex items and a

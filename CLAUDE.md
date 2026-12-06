@@ -3799,12 +3799,13 @@ Two things there are easy to get wrong:
   WebP otherwise). It is 80 by default; 50 was visibly soft on UI screenshots, where fine text
   degrades first.
 
-<!-- BEGIN:nextjs-agent-rules -->
+# Next.js's agent rules
 
-# This is NOT the Next.js you know
+@AGENTS.md
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
-
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
-
-<!-- END:nextjs-agent-rules -->
+**That block now lives in `AGENTS.md`, imported here rather than copied.** Up to 16.3 `next dev`
+wrote its "This is NOT the Next.js you know" block into this file; from 16.4 it writes `AGENTS.md`
+instead and leaves this file alone, so a copy here would be one nothing keeps current. Run under a
+coding agent, it re-creates `AGENTS.md` whenever it finds the block missing or edited, so commit
+whatever it writes there. Next's own scaffold makes the same arrangement: a `CLAUDE.md` of just
+`@AGENTS.md`.

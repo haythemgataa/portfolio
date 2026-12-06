@@ -25,7 +25,7 @@
         "cover": "board-viewer-evolution-2023-2026-poster.webp",
         "demo": {
           "url": "https://deeppcb.haythem.cv",
-          "note": "Desktop only for now"
+          "note": "Optimized for desktop, mobile in progress"
         }
       }
     ]

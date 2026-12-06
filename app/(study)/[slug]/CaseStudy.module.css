@@ -235,7 +235,9 @@
 }
 
 /* The demo, floating at the bottom of the window — see `DemoButton` in CaseStudy.tsx for why it is
-   sticky rather than fixed, and why it lives on the column rather than in a section.
+   sticky rather than fixed, and why it lives on the column rather than in a section. It floats on
+   every device, phones and tablets included: it was static there while the demo was desktop-only,
+   and pins again now that the note says mobile is in progress rather than unsupported.
 
    Its face is the mockup's: the study's mark, the title, the note beside it, in one row, 48px
    tall — 11px of padding around a 24px line and the two hairlines. The mark sits 14px from the
@@ -286,18 +288,6 @@
   .demoButton:hover {
     background-color: var(--background-muted);
     background-color: light-dark(var(--background-muted), var(--background-hover));
-  }
-}
-
-/* **Not pinned on a phone or a touch screen**, where it simply sits at the end of the page under
-   "More coming soon…". The demo is desktop-only for now, so a button floating over the whole read
-   on a device it does not work on would be a permanent obstruction advertising something the
-   reader cannot use there. Width catches a phone; `hover: none` with a coarse pointer catches a
-   tablet, which is just as unsupported at any width. A touchscreen laptop answers `hover: hover`
-   and keeps the float. */
-@media (max-width: 480px), (hover: none) and (pointer: coarse) {
-  .demoButton {
-    position: static;
   }
 }
 
@@ -362,6 +352,16 @@
 
 .demoNote {
   color: var(--foreground-secondary);
+}
+
+/* On a phone the note sits under the title, and it steps down to the secondary size to stay on one
+   line there. At 15px "Optimized for desktop, mobile in progress" wrapped after "in", which made
+   the button a 96px, three-line float over the text with the note broken mid-phrase. At 12px it
+   fits the narrowest supported column: two lines, a title and its caption. */
+@media (max-width: 480px) {
+  .demoNote {
+    font-size: var(--secondary-type-size);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

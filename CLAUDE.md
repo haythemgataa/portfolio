@@ -2650,10 +2650,15 @@ makes it read as this site rather than as a detached page, at the cost of no req
       column, not of a section — sticky is bounded by the containing block, and inside a section it
       would only float while that section was on screen. `.study` is `display: contents`, so the
       column is its containing block.
-    - **Not pinned on a phone or a touch screen** (`max-width: 480px`, or `hover: none` with a
-      coarse pointer), where it is `position: static` and simply sits at the end. The demo is
-      desktop-only for now, and a button floating over the whole read on a device it does not work
-      on is an obstruction advertising something the reader cannot use there.
+    - **Pinned on every device, phones and tablets included.** It was `position: static` under
+      `max-width: 480px` or `hover: none` with a coarse pointer while the note read "Desktop only
+      for now", on the argument that a float advertising something a reader cannot use there is an
+      obstruction. The note now says "Optimized for desktop, mobile in progress", so the demo is
+      offered everywhere and the float came back. Below 480px the note wraps under the title and
+      steps down to `--secondary-type-size`: at 15px it broke after "in" and made a 96px,
+      three-line float. At 12px it is a title and a one-line caption, 67px tall, down to 375px.
+      Measured with Inter standing in for Switzer, which Fontshare's block kept out of that
+      session; re-check the 15px wrap against the real face before relaxing the step-down.
     - **White, with a shadow, because it floats over prose.** `--background-primary` in light,
       stepping to `--background-muted` on hover; the raised `--background-muted` in dark, where the
       ground's own colour would vanish into the page. The shadow is darker in dark through
@@ -2662,7 +2667,7 @@ makes it read as this site rather than as a detached page, at the cost of no req
     - **Content-width and centred, 48px tall**: 11px around a 24px line, the mark 14px from the
       top, left and bottom, 10px from the mark to the title, the card's 12px corner.
     - **A hidden ", " between the title and the note**, because the two are flex items and a
-      screen reader ran them together as "demoDesktop".
+      screen reader ran them together as "demoOptimized".
   - **"More coming soon…" closes a study the draft marker cut short.** `parseCaseStudy` reports
     `unfinished` when it hits `<!-- draft -->`, and the page adds a numbered section with only a
     title; it carries no bottom padding, so the docked demo button sits 24px under it.

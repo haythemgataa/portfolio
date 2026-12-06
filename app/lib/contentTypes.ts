@@ -231,7 +231,7 @@ export type CaseStudy = {
 export type CaseStudyDemo = {
   /** An absolute `https://` URL. Anything else warns and the section is not rendered. */
   url: string;
-  /** One line under the link — what a visitor should know before opening it ("Desktop only for now"). */
+  /** One line under the link — what a visitor should know before opening it ("Optimized for desktop, mobile in progress"). */
   note?: string;
 };
 

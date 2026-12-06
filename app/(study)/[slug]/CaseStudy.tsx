@@ -166,8 +166,8 @@ const Badge: React.FC<{ study: ResolvedCaseStudy }> = ({ study }) => (
  *
  * It reads as a call to action, not a link preview: the study's mark in its own colour, "Try the
  * demo" with its first letters tinted by that colour as a section title is by its mark, and
- * `demo.note` beside it, so "desktop only" is read before the press rather than discovered after
- * it. The host is in the accessible name rather than on the face.
+ * `demo.note` beside it, so "optimized for desktop" is read before the press rather than
+ * discovered after it. The host is in the accessible name rather than on the face.
  */
 const DemoButton: React.FC<{
   study: ResolvedCaseStudy,
@@ -186,7 +186,7 @@ const DemoButton: React.FC<{
     <span className={styles.demoText}>
       <span className={styles.demoTitle}>Try the demo</span>
       {/* The two are flex items, which a screen reader reads as one run with no space between
-          them ("demoDesktop"); this is the pause the layout's gap stands for. */}
+          them ("demoOptimized"); this is the pause the layout's gap stands for. */}
       {demo.note ? <span className={profile.srOnly}>, </span> : null}
       {demo.note ? <span className={styles.demoNote}>{demo.note}</span> : null}
     </span>

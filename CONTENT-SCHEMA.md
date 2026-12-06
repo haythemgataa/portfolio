@@ -293,7 +293,7 @@ Seven things worth knowing:
   folder is a brand colour on both themes, and white holds on it either way.
 - **`demo` belongs to the page, never the card.** The page appends it as a final
   numbered section, "Try the demo", whose card shows the study's mark, the URL's
-  host and `note` (what to know before opening it: "Desktop only for now"). The
+  host and `note` (what to know before opening it: "Optimized for desktop, mobile in progress"). The
   card under Case Studies always opens `/<slug>`. It briefly opened the demo
   instead, which made a card that promises a write-up land on an app. A `url`
   that is not an absolute `https:` URL warns and the section is not rendered.

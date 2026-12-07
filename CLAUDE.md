@@ -3800,7 +3800,7 @@ Two things there are easy to get wrong:
   degrades first.
 - **The large surfaces ask for 85 and the small ones for sharpening, and the split is
   measured.** `DETAIL_QUALITY` (85) is passed by the gallery list, a case study's pictures and
-  the lightbox — where a screenshot is shown big enough to be read. `THUMBNAIL_SHARPEN` (1) is
+  the lightbox — where a screenshot is shown big enough to be read. `THUMBNAIL_SHARPEN` (0.5) is
   passed by the CV's thumbnails and the gallery teaser's tiles, which are heavy downscales. Both
   were measured against the live edge, scoring each output against Cloudflare's own q100 at the
   same box so the resizer is identical and only compression differs:
@@ -3810,8 +3810,12 @@ Two things there are easy to get wrong:
     the four rows that load before any scroll, and 1.2 -> 1.66 MB fully scrolled.
   - **On a thumbnail, quality is the wrong lever.** The SSIM gain from 85 is just as large there,
     and invisible: a 90px-tall copy of a 2560px screenshot cannot be read at any quality, and what
-    it actually loses is edge definition to the downscale. `sharpen=1` restores that for about the
+    it actually loses is edge definition to the downscale. Sharpening restores that for about the
     bytes q85 would have cost, checked on a photo collage as well as on screenshots with no halos.
+  - **0.5, not Cloudflare's suggested 1.** 1 shipped first and read as a treatment: photos went
+    contrasty and UI text slightly etched. The scale is continuous — fractional values are
+    honoured, confirmed by the bytes rising steadily through 0 / 0.3 / 0.5 / 0.7 / 1 — and 0.5
+    sits visibly between untouched and 1, for about half of 1's extra bytes.
   - **The default stays 80** so every other caller — item icons, chat avatars, the folder's sheet
     — is unchanged. The blurred stand-ins keep their own 40.
   - **Changing either value changes every URL that carries it**, so each Cloudflare location

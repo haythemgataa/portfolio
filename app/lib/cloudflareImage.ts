@@ -43,12 +43,16 @@ export const DETAIL_QUALITY = 85;
 /**
  * Sharpening for heavy downscales — the CV's thumbnails and the gallery teaser's tiles, where a
  * 2560px screenshot lands in a box a tenth of its width and the resize filter softens every
- * edge. At those sizes `sharpen=1` is visibly crisper where q85 is not, for about the bytes q85
- * would have cost (2.6 -> 3.7 KB on a UI thumbnail, 5.0 -> 6.6 KB on a photo collage). Checked
- * on photographs as well as screenshots: no halos at 1. Cloudflare's scale is 0-10; past ~1 the
- * edges start to ring, which is the artifact this exists to avoid.
+ * edge. At those sizes sharpening is visibly crisper where q85 is not.
+ *
+ * **0.5, not Cloudflare's suggested 1**, and the scale is continuous: fractional values are
+ * honoured, measured by the bytes rising steadily through 0 / 0.3 / 0.5 / 0.7 / 1 (2.6 / 3.0 /
+ * 3.3 / 3.4 / 3.7 KB on a UI thumbnail). 1 shipped first and read as a treatment rather than as
+ * the picture — photos went contrasty and UI text slightly etched. 0.5 restores the edges the
+ * downscale took without announcing itself, and costs about half the bytes 1 did (5.0 -> 5.9 KB
+ * on a photo collage against 6.6). Past ~1 edges start to ring.
  */
-export const THUMBNAIL_SHARPEN = 1;
+export const THUMBNAIL_SHARPEN = 0.5;
 
 /**
  * Devices at 2x are the common case and `images.unoptimized` prevents next/image from

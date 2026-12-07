@@ -6,7 +6,7 @@ import Lightbox from "./Lightbox";
 import Attachments from "./Attachments";
 import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 import styles from "./ProseImage.module.css";
-import { cloudflareImageUrl } from "./lib/cloudflareImage";
+import { cloudflareImageUrl, DETAIL_QUALITY } from "./lib/cloudflareImage";
 import { COLUMN_WIDTH } from "./lib/column";
 import type { ResolvedMedia } from "./lib/contentTypes";
 
@@ -127,9 +127,9 @@ const ProseImage: React.FC<ProseImageProps> = ({ media, alt, title }) => {
           edge does the resizing, not the Next loader. The same call `Gallery.tsx` already makes. */}
       <img
         className={styles.image}
-        src={cloudflareImageUrl(media.url, { width: boxWidth, fit: 'contain' })}
+        src={cloudflareImageUrl(media.url, { width: boxWidth, fit: 'contain', quality: DETAIL_QUALITY })}
         srcSet={widths
-          .map((w) => `${cloudflareImageUrl(media.url, { width: w, dpr: 1, fit: 'contain' })} ${w}w`)
+          .map((w) => `${cloudflareImageUrl(media.url, { width: w, dpr: 1, fit: 'contain', quality: DETAIL_QUALITY })} ${w}w`)
           .join(', ')}
         // The column is `min(COLUMN_WIDTH, 100vw - 48px)` — `.page` pads 24px either side — less the mat.
         // Spelled as a breakpoint rather than a `min()` so it is understood everywhere.
@@ -251,9 +251,9 @@ export const ProseImageGroup: React.FC<{ items: GroupItem[] }> = ({ items }) => 
           className={styles.slide}
           data-active={index === active}
           aria-hidden={index === active ? undefined : true}
-          src={cloudflareImageUrl(m.url, { width: COLUMN_WIDTH, fit: "contain" })}
+          src={cloudflareImageUrl(m.url, { width: COLUMN_WIDTH, fit: "contain", quality: DETAIL_QUALITY })}
           srcSet={widths(m)
-            .map((w) => `${cloudflareImageUrl(m.url, { width: w, dpr: 1, fit: "contain" })} ${w}w`)
+            .map((w) => `${cloudflareImageUrl(m.url, { width: w, dpr: 1, fit: "contain", quality: DETAIL_QUALITY })} ${w}w`)
             .join(", ")}
           sizes={`(max-width: ${COLUMN_WIDTH + 48}px) calc(100vw - 48px), ${COLUMN_WIDTH}px`}
           alt={alt}

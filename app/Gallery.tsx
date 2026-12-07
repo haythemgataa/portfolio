@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import type { GalleryItem } from "./lib/galleryTypes";
 import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
-import { cloudflareImageUrl } from "./lib/cloudflareImage";
+import { cloudflareImageUrl, DETAIL_QUALITY } from "./lib/cloudflareImage";
 import { DateIcon, TagIcon } from "./TagIcon";
 import Lightbox from "./Lightbox";
 import styles from "./Gallery.module.css";
@@ -290,10 +290,10 @@ const GalleryImage: React.FC<GalleryFrameProps> = ({ item, isFirst, aspectRatio 
       {/* eslint-disable-next-line @next/next/no-img-element -- next/image cannot emit a
           srcset while images.unoptimized is set, and this list needs 1x/2x variants. */}
       <img
-        src={cloudflareImageUrl(item.url, { width: COLUMN_WIDTH, dpr: 1 })}
+        src={cloudflareImageUrl(item.url, { width: COLUMN_WIDTH, dpr: 1, quality: DETAIL_QUALITY })}
         srcSet={
-          `${cloudflareImageUrl(item.url, { width: COLUMN_WIDTH, dpr: 1 })} 1x, ` +
-          `${cloudflareImageUrl(item.url, { width: COLUMN_WIDTH, dpr: 2 })} 2x`
+          `${cloudflareImageUrl(item.url, { width: COLUMN_WIDTH, dpr: 1, quality: DETAIL_QUALITY })} 1x, ` +
+          `${cloudflareImageUrl(item.url, { width: COLUMN_WIDTH, dpr: 2, quality: DETAIL_QUALITY })} 2x`
         }
         alt={alt}
         width={item.width}
@@ -425,10 +425,10 @@ const GalleryVideo: React.FC<GalleryFrameProps> = ({ item, isFirst, aspectRatio 
            srcset while images.unoptimized is set, and this needs 1x/2x variants. */
         <img
           className={styles.poster}
-          src={cloudflareImageUrl(item.posterUrl, { width: COLUMN_WIDTH, dpr: 1 })}
+          src={cloudflareImageUrl(item.posterUrl, { width: COLUMN_WIDTH, dpr: 1, quality: DETAIL_QUALITY })}
           srcSet={
-            `${cloudflareImageUrl(item.posterUrl, { width: COLUMN_WIDTH, dpr: 1 })} 1x, ` +
-            `${cloudflareImageUrl(item.posterUrl, { width: COLUMN_WIDTH, dpr: 2 })} 2x`
+            `${cloudflareImageUrl(item.posterUrl, { width: COLUMN_WIDTH, dpr: 1, quality: DETAIL_QUALITY })} 1x, ` +
+            `${cloudflareImageUrl(item.posterUrl, { width: COLUMN_WIDTH, dpr: 2, quality: DETAIL_QUALITY })} 2x`
           }
           alt=""
           aria-hidden="true"

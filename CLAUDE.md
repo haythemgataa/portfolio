@@ -3798,6 +3798,25 @@ Two things there are easy to get wrong:
 - **`quality` applies to whatever `format=auto` negotiates** (AVIF for most current browsers,
   WebP otherwise). It is 80 by default; 50 was visibly soft on UI screenshots, where fine text
   degrades first.
+- **The large surfaces ask for 85 and the small ones for sharpening, and the split is
+  measured.** `DETAIL_QUALITY` (85) is passed by the gallery list, a case study's pictures and
+  the lightbox — where a screenshot is shown big enough to be read. `THUMBNAIL_SHARPEN` (1) is
+  passed by the CV's thumbnails and the gallery teaser's tiles, which are heavy downscales. Both
+  were measured against the live edge, scoring each output against Cloudflare's own q100 at the
+  same box so the resizer is identical and only compression differs:
+  - **80 -> 85 is the knee.** About +2.5 dB SSIM on UI screenshots for 25-30% more bytes, and the
+    ringing round text goes. 85 -> 90 buys the same again for 30-100% more, and doubles anything
+    with gradients or texture (`pcb-cube` 28 -> 57 KB). On `/gallery` that is 260 -> 345 KB for
+    the four rows that load before any scroll, and 1.2 -> 1.66 MB fully scrolled.
+  - **On a thumbnail, quality is the wrong lever.** The SSIM gain from 85 is just as large there,
+    and invisible: a 90px-tall copy of a 2560px screenshot cannot be read at any quality, and what
+    it actually loses is edge definition to the downscale. `sharpen=1` restores that for about the
+    bytes q85 would have cost, checked on a photo collage as well as on screenshots with no halos.
+  - **The default stays 80** so every other caller — item icons, chat avatars, the folder's sheet
+    — is unchanged. The blurred stand-ins keep their own 40.
+  - **Changing either value changes every URL that carries it**, so each Cloudflare location
+    starts cold and the first visitor there waits on the transform once; it also mints a new set
+    of unique transformations against the account's monthly allowance.
 
 # Next.js's agent rules
 

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import ArrowRight12 from "./ArrowRight12";
-import { cloudflareImageUrl } from "./lib/cloudflareImage";
+import { cloudflareImageUrl, THUMBNAIL_SHARPEN } from "./lib/cloudflareImage";
 import { COLUMN_WIDTH } from "./lib/column";
 import glow from "./EdgeGlow.module.css";
 import styles from "./GalleryPreview.module.css";
@@ -118,6 +118,7 @@ const PreviewTile: React.FC<{ media: ResolvedMedia; alt: string; priority: boole
           width: TILE_INNER,
           height: TILE_INNER / TILE_RATIO,
           fit: "cover",
+          sharpen: THUMBNAIL_SHARPEN,
         })}
         alt={alt}
         width={TILE_INNER}

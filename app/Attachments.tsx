@@ -13,7 +13,7 @@ import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 import styles from "./Attachments.module.css";
 import glow from "./EdgeGlow.module.css";
 
-import { cloudflareImageUrl } from "./lib/cloudflareImage";
+import { cloudflareImageUrl, THUMBNAIL_SHARPEN } from "./lib/cloudflareImage";
 
 /** Height of the thumbnail row. Every thumbnail's width follows from it and the media's ratio. */
 const THUMBNAIL_HEIGHT = 90;
@@ -515,7 +515,7 @@ const Attachment: React.FC<AttachmentProps> = ({
   const still = (url: string) => (
     <Image
       alt=""
-      src={cloudflareImageUrl(url, { width: imageWidth, height: imageHeight, fit })}
+      src={cloudflareImageUrl(url, { width: imageWidth, height: imageHeight, fit, sharpen: THUMBNAIL_SHARPEN })}
       height={imageHeight}
       width={imageWidth}
       loading={THUMBNAIL_LOADING}

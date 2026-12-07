@@ -27,6 +27,30 @@
 const DEFAULT_QUALITY = 80;
 
 /**
+ * Quality for the surfaces where a screenshot is shown large enough to be *read*: the gallery
+ * list, a case study's pictures and the lightbox. Measured against Cloudflare's own q100 output
+ * at the same box (so only compression differs), 80 -> 85 is the knee: about +2.5 dB SSIM on UI
+ * screenshots for 25-30% more bytes, and the ringing round text and wordmarks mostly goes.
+ * 85 -> 90 buys the same again for 30-100% more, and doubles anything with gradients or texture
+ * (pcb-cube 28 -> 57 KB). Measured on the gallery: 1.2 -> 1.66 MB fully scrolled, 260 -> 345 KB
+ * for the four rows that load before any scroll.
+ *
+ * Not the default, because the small surfaces gain nothing from it: a 90px thumbnail of a
+ * 2560px screenshot cannot be read at any quality. Those want `THUMBNAIL_SHARPEN` instead.
+ */
+export const DETAIL_QUALITY = 85;
+
+/**
+ * Sharpening for heavy downscales — the CV's thumbnails and the gallery teaser's tiles, where a
+ * 2560px screenshot lands in a box a tenth of its width and the resize filter softens every
+ * edge. At those sizes `sharpen=1` is visibly crisper where q85 is not, for about the bytes q85
+ * would have cost (2.6 -> 3.7 KB on a UI thumbnail, 5.0 -> 6.6 KB on a photo collage). Checked
+ * on photographs as well as screenshots: no halos at 1. Cloudflare's scale is 0-10; past ~1 the
+ * edges start to ring, which is the artifact this exists to avoid.
+ */
+export const THUMBNAIL_SHARPEN = 1;
+
+/**
  * Devices at 2x are the common case and `images.unoptimized` prevents next/image from
  * emitting a srcset, so a single asset has to satisfy every display. Requesting 2x and
  * letting 1x displays downscale is the safe direction — the reverse is visible blur.
@@ -39,6 +63,8 @@ type Options = {
   /** CSS pixel height the image is displayed at. */
   height?: number;
   quality?: number;
+  /** Unsharp mask applied after the resize, 0-10. Omitted means none. See `THUMBNAIL_SHARPEN`. */
+  sharpen?: number;
   /**
    * Match the CSS. `cover` fills the box and crops the overflow, mirroring
    * `object-fit: cover`; Cloudflare's default (`scale-down`) instead fits *inside* the
@@ -78,13 +104,14 @@ export function cloudflareImageUrl(url: string, options: Options = {}): string {
     return url;
   }
 
-  const { width, height, quality = DEFAULT_QUALITY, fit, dpr = DPR } = options;
+  const { width, height, quality = DEFAULT_QUALITY, sharpen, fit, dpr = DPR } = options;
 
   const params: string[] = [];
   if (width) params.push(`width=${Math.round(width * dpr)}`);
   if (height) params.push(`height=${Math.round(height * dpr)}`);
   if (fit) params.push(`fit=${fit}`);
   params.push(`quality=${quality}`);
+  if (sharpen) params.push(`sharpen=${sharpen}`);
   params.push('format=auto');
   // Strip EXIF/ICC we never use.
   params.push('metadata=none');

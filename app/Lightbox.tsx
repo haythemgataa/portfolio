@@ -8,7 +8,7 @@ import isMobile, { useIsMobile } from './isMobile';
 import { useHasHover } from './useHasHover';
 import { useScrollLock } from "./useScrollLock";
 import { usePrefersReducedMotion } from './usePrefersReducedMotion';
-import { cloudflareImageUrl } from './lib/cloudflareImage';
+import { cloudflareImageUrl, DETAIL_QUALITY } from './lib/cloudflareImage';
 import styles from './Lightbox.module.css';
 
 /**
@@ -762,9 +762,9 @@ const LightboxImage: React.FC<LightboxImageProps> = ({
        while images.unoptimized is set, and the whole point here is letting the browser pick. */
     <img
       ref={imgRef}
-      src={cloudflareImageUrl(media.url, { width: widths[widths.length - 1], dpr: 1 })}
+      src={cloudflareImageUrl(media.url, { width: widths[widths.length - 1], dpr: 1, quality: DETAIL_QUALITY })}
       srcSet={widths
-        .map(w => `${cloudflareImageUrl(media.url, { width: w, dpr: 1 })} ${w}w`)
+        .map(w => `${cloudflareImageUrl(media.url, { width: w, dpr: 1, quality: DETAIL_QUALITY })} ${w}w`)
         .join(', ')}
       // The media is fitted inside the viewport less `.lightboxImage`'s horizontal padding. A
       // height-constrained picture is narrower still, which `sizes` cannot express — erring

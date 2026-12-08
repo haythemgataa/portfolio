@@ -147,7 +147,7 @@
   border-radius: 999px;
   font-family: inherit;
   font-size: var(--type-size);
-  font-weight: var(--weight-base);
+  font-weight: var(--weight-action);
   line-height: 1;
   cursor: pointer;
   transition: background-color 150ms ease, color 150ms ease, opacity 150ms ease;
@@ -194,14 +194,6 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 10px;
-}
-
-/* `--green`, for the reason the contact row's copied check gives: "it worked" is what that token
-   means everywhere it is used, and the same glyph in the same colour says it here too. */
-.sentMark {
-  width: 24px;
-  height: 24px;
-  color: var(--green);
 }
 
 .sentText {

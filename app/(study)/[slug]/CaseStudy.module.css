@@ -18,6 +18,7 @@
   border-radius: 4px;
   color: var(--foreground-tertiary);
   font-size: var(--secondary-type-size);
+  font-weight: var(--weight-action);
   line-height: 1;
   text-decoration: none;
   white-space: nowrap;

@@ -517,6 +517,7 @@
      back to Arial. */
   font: inherit;
   font-size: var(--type-size);
+  font-weight: var(--weight-action);
   line-height: var(--line-height);
   white-space: nowrap;
   color: var(--foreground-tertiary);

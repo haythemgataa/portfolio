@@ -4,7 +4,6 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import ReactDOM from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { MessageIcon } from "./ActionIcon";
-import { CheckIcon } from "./ContactIcon";
 import { MESSAGE_ACTION, MESSAGE_LIMITS } from "./lib/contactMessage";
 import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 import { useScrollLock } from "./useScrollLock";
@@ -320,9 +319,10 @@ const MessageDialog: React.FC<DialogProps> = ({ draft, setDraft, onSent, close, 
 
         {status === 'sent' ? (
           // Polite rather than assertive: it is good news arriving where the reader is already
-          // looking, not an interruption.
+          // looking, not an interruption. No check mark: it sat alone above the sentence as a
+          // second, louder way of saying what the sentence's first words already say, and the
+          // only control left to carry one is Close, which is not the thing that succeeded.
           <div className={styles.sent} role="status">
-            <CheckIcon className={styles.sentMark} />
             <p className={styles.sentText}>
               Thanks for writing. Your message is on its way, and any reply will go
               to <span className={styles.sentAddress}>{sentTo}</span>.

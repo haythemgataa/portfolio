@@ -315,8 +315,8 @@
   transition:
     background-color var(--ground-fade) ease,
     color 150ms ease;
-  font-size: var(--type-size);
-  font-weight: var(--weight-base);
+  font-size: var(--tab-type-size);
+  font-weight: var(--weight-action);
   line-height: 1;
   white-space: nowrap;
   text-decoration: none;
@@ -527,8 +527,8 @@
   height: 100%;
   padding: 4px 8px;
   border: 1px solid transparent;
-  font-size: var(--type-size);
-  font-weight: var(--weight-base);
+  font-size: var(--tab-type-size);
+  font-weight: var(--weight-action);
   line-height: 1;
   white-space: nowrap;
   color: var(--background-primary);

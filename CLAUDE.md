@@ -1417,7 +1417,7 @@ means the tabs and `flex: 1 1 0` still divides it evenly. Measured: at a 536px c
 268px (half) with 131px tabs, at 375px wide it falls back to 230px with 112px tabs and no horizontal
 overflow, the pill's window sits on the active tab to the pixel before and after travelling to
 Gallery, and the second button's right edge is on the column's right edge — the same on `/` and on
-the Studio's canvas. Six things:
+the Studio's canvas. Seven things:
 
 - **`--tab-inner-gap` moved from `.tabs` to `.bar`**, since both groups read it (pills 6px apart, the
   two buttons 6px apart, the groups 12px apart). The Studio's canvas wraps its nav in `tabs.bar` for
@@ -1436,8 +1436,15 @@ the Studio's canvas. Six things:
   separate variables (`--tip-x`, `--tip-y`), which retires the trap `.contactTip` documents — there
   every state has to restate the centring `-50%`. The last button's label anchors to its right edge
   instead of centring, or "Download CV" hangs past the column and, on a phone, past the viewport.
-- **The marks are Phosphor's `ChatCircleDots` and `FileArrowDown`** (`ActionIcon.tsx`), on
-  Phosphor's own 256 grid — see **The drawn marks**.
+- **The marks are Phosphor's `ChatCircleDots` and `ReadCvLogo`** (`ActionIcon.tsx`), on
+  Phosphor's own 256 grid — see **The drawn marks**. The CV's was `FileArrowDown`; the logo nods
+  to the platform the site is built after, and the tooltip and accessible name say what it does.
+- **The tab labels are 14px at weight 450, not the prose's 15/350** — `--tab-type-size` beside
+  `--tab-bar-height` in `globals.css`, and `--weight-action`. Both are tokens rather than literals
+  because `.tab`, its `.pillLabel` twin and the 404's Back pill must all agree. `--weight-action`
+  is every control label's weight: also Send and Close, Show/Hide Details, the colophon button,
+  the gallery's Clear and a case study's Back. The contact address and the gallery's tag filters
+  stay at the prose's weight, being values a reader reads rather than control labels.
 - **The pill's glow reflection is sized to the column, not the row.** `.pillFill::after` used
   `100%` for the column's width while the row spanned the column; with the row at two fifths of it,
   that squeezed the column's whole slice of the sweep into two pills. It is now anchored at the

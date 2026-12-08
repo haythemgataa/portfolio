@@ -21,14 +21,20 @@
   --type-size: 15px;
   --secondary-type-size: 12px;
   --line-height: 1.6;
-  /* The site uses exactly two weights, and they are declared here rather than as literals at
-     each use so the pairing can be judged as a pair. Switzer is loaded as a variable font
-     (one 43 KB file spanning 100-900), so the choice costs nothing to change and no value here
-     needs declaring anywhere. Base is every word of running text, plus the tab labels; the
-     emphasis is reserved for the name, the section titles and the beta
-     badge — so the weight marks the page's landmarks rather than its navigation, and the tabs
-     sit at the same weight as the prose they switch between. Keep the gap at two steps or
-     more — at 400/500 the difference read as a rendering artefact rather than intent.
+  /* The site uses three weights, and they are declared here rather than as literals at each use
+     so they can be judged as a set. Switzer is loaded as a variable font (one 43 KB file
+     spanning 100-900), so the choice costs nothing to change and no value here needs declaring
+     anywhere. Base is every word of running text; the emphasis is reserved for the name, the
+     section titles and the beta badge, so the weight marks the page's landmarks. Keep the gap
+     between those two at two steps or more — at 400/500 the difference read as a rendering
+     artefact rather than intent.
+
+     `--weight-action` sits between them, on the labels of controls: the tab pills, Send and
+     Close, Show/Hide Details, the colophon button, the gallery's Clear and the two Back links.
+     At the prose's 350 they read as words that happened to be clickable; a half-step up says
+     "control" without competing with the landmarks. It is deliberately not on the contact
+     pills' address or the gallery's tag filters — those are values and labels a reader reads,
+     whatever pressing them does.
 
      Both values are off the 100s grid, which only works *because* the font is variable: the
      axis is continuous, so 350 and 550 are real interpolated instances. Shipping a static cut
@@ -36,6 +42,7 @@
      — so that trade is not the byte-saving it looks like from here. The variable axis is what
      `weight: "100 900"` in `layout.tsx` declares; the two have to agree. */
   --weight-base: 350;
+  --weight-action: 450;
   --weight-emphasis: 550;
   /* `--font-switzer` is emitted by `next/font/local` in `layout.tsx` and carries two families,
      not one: the real face followed by plain Arial, which measured as the closest match for
@@ -147,10 +154,16 @@
      it: the fade that hangs below it, and `--sticky-top` — the offset every sticky section
      header parks at. Hardcoding the number in three files would let them drift apart silently.
      The floor is the label: the pill's inner height is this less its 1px hairline top and
-     bottom, and `.tab`'s own `4px` of vertical padding around a `--type-size` line at
-     `line-height: 1` needs 23px of it at 15px. 36px sits well above that on purpose — it was 32
-     while the type was 14px, and at 15px that left the label looking pressed into the pill. */
+     bottom, and `.tab`'s own `4px` of vertical padding around a `--tab-type-size` line at
+     `line-height: 1` needs 22px of it at 14px. 36px sits well above that on purpose — it was 32
+     while the type was 14px, and at 15px that left the label looking pressed into the pill. The
+     labels have since gone back to 14px (`Tabs.module.css`) while the pill kept its 36. */
   --tab-bar-height: 36px;
+  /* The tab labels' size, read by `.tab`, its `.pillLabel` twin (which must match it exactly or
+     the handover smears) and the 404's Back pill, which restates `.tab`. A step under the prose's
+     `--type-size`, at `--weight-action`: the tabs are controls rather than text, and at the
+     prose's 15/350 they read as a line of copy that happened to be in pills. */
+  --tab-type-size: 14px;
   /* The bar's air *at rest*, and equal on both sides. All of it still belongs to the bar rather
      than to a neighbour's margin — `Tabs.tsx` renders every pixel of it — but it is no longer all
      in one place, because the resting gap and the pinned gap are now different numbers. See

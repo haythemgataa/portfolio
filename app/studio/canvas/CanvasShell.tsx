@@ -38,15 +38,17 @@ import styles from './canvas.module.css';
 const STICKY_TOP = 'var(--tab-bar-stuck-height)';
 
 /**
- * The site's tab bar, switching the canvas instead of navigating.
+ * The old CV's tab bar, switching the canvas instead of navigating.
  *
- * The travelling pill is the same construction as `Tabs.tsx` — one masked cell per tab, a
- * counter-slid copy of the row inside each, and the two custom properties its geometry is
- * derived from. It is restated for one reason: the site's tabs are `<Link>`s, because they are
- * real routes and that is the whole design. Here they select which document the canvas is
- * showing, which is not navigation and must not unmount the editor.
+ * This is now the only copy. The site's tab bar (`Tabs.tsx`, deleted when the home page became a
+ * conversation; `git show 6217706:app/Tabs.tsx`) was the original, and its stylesheet,
+ * `Tabs.module.css`, is still the one this draws from. The travelling pill is that file's
+ * construction — one masked cell per tab, a counter-slid copy of the row inside each, and the two
+ * custom properties its geometry is derived from. It was restated rather than imported for one
+ * reason: the site's tabs were `<Link>`s, because they are real routes. Here they select which
+ * document the canvas is showing, which is not navigation and must not unmount the editor.
  *
- * `data-stuck` is driven by the same zero-height sentinel `Tabs.tsx` uses, and pinning it to
+ * `data-stuck` is driven by a zero-height sentinel, as the site's bar did, and pinning it to
  * `true` was wrong in both directions: the fade hanging below the bar washed out the top of
  * About at rest, and the pill's glow reflection — which fades out precisely because a stuck bar
  * has no glow overhead any more — was off while the glow was still on screen. The observer's
@@ -71,8 +73,8 @@ const CanvasTabs: React.FC = () => {
     return () => observer.disconnect();
   }, []);
 
-  // The labels are the site's (`Tabs.tsx`), which renamed "CV" to "Home" once both tabs were
-  // named as places rather than one as a document. The keys are internal and stay as they were.
+  // The labels are the site's — "Home" and "Gallery", which `ChatHeader`'s segments still use —
+  // renamed from "CV" once both tabs were named as places rather than one as a document. The keys are internal and stay as they were.
   const entries = [
     { key: 'cv' as const, label: 'Home' },
     { key: 'gallery' as const, label: 'Gallery' },
@@ -82,9 +84,9 @@ const CanvasTabs: React.FC = () => {
   return (
     <>
       {/* The bar's resting air, the half of it that scrolls away rather than travelling with the
-          pinned bar. Restated from `Tabs.tsx` along with the rest of this markup, and it is
-          measurable, so leaving it out would put the canvas 20px out against `/` on each side of
-          the bar — see `.airTop` in Tabs.module.css. */}
+          pinned bar. Restated from the old `Tabs.tsx` along with the rest of this markup; leaving
+          it out put the canvas 20px out against the CV page on each side of the bar — see
+          `.airTop` in Tabs.module.css. */}
       <div className={tabs.airTop} aria-hidden="true" />
       <div ref={sentinelRef} className={tabs.sentinel} aria-hidden="true" />
       <div className={tabs.sticky} data-stuck={isStuck}>
@@ -153,12 +155,12 @@ const CanvasTabs: React.FC = () => {
           </div>
         </div>
       </div>
-      {/* The site's own fade, handed this bar's stuck state as `Tabs.tsx` hands it the site's.
+      {/* The site's own fade, handed this bar's stuck state as `ChatHeader` hands it the site's.
           It was `tabs.fade`, which stopped existing when the fade moved out of Tabs.module.css
           into `StickyFade`, so the canvas had drawn no fade under a pinned bar since. */}
       <StickyFade stuck={isStuck} />
       {/* After the fade, not before it: the fade pins at `--sticky-top` and a spacer between the
-          two would delay that pin. Same order as `Tabs.tsx`. */}
+          two would delay that pin. The order the old `Tabs.tsx` used. */}
       <div className={tabs.airBottom} aria-hidden="true" />
     </>
   );

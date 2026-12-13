@@ -30,7 +30,8 @@ export async function loadMediaRegistry(): Promise<Record<string, MediaAsset>> {
   return parsed.assets;
 }
 
-const MEDIA_DIR = join(process.cwd(), 'public', 'media');
+/** Where the pool's files are on disk. */
+export const MEDIA_DIR = join(process.cwd(), 'public', 'media');
 
 /**
  * Enough hex to make a collision irrelevant and short enough to read in a network panel. It is

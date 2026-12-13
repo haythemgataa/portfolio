@@ -25,11 +25,15 @@ import styles from './canvas.module.css';
 import SectionIcon from '../../SectionIcon';
 
 /**
- * The CV route, editable.
+ * The CV, editable.
  *
- * Markup and classes are `Profile.tsx`'s, so the column, the sticky titles, the year gutter and
- * the thumbnail rows are the page's rather than an approximation of it. Three things differ,
- * and each is a deliberate editor affordance rather than a divergence:
+ * **This is the remaining copy of the old CV page.** The site's `Profile.tsx` was deleted when the
+ * home page became a conversation (`git show 6217706:app/Profile.tsx`); this markup was restated
+ * from it, and its classes are still `Profile.module.css`'s, so the column, the sticky titles, the
+ * year gutter and the thumbnail rows are that page's rather than an approximation of it. What it
+ * edits is still live — the items' dates and bullets feed the conversation, the profile feeds the
+ * header and the hero — but no page on the site draws this layout now. Three things differ from
+ * what that page drew, and each is a deliberate editor affordance rather than a divergence:
  *
  * - **Empty fields are still there.** The site omits a missing subheading entirely; here it
  *   becomes a ghost slot so there is something to click. It appears only inside the *selected*
@@ -80,10 +84,10 @@ const Tool: React.FC<{
 );
 
 /**
- * The CSS box for an item's icon, mirroring `ITEM_ICON_SIZE` in `Profile.tsx` — the same
- * restatement the heading icon's literal `20` below already makes. Only the *box* is duplicated:
- * the site's constant also sizes a Cloudflare request, and there is none here, because the canvas
- * resolves against a plain `/media/<file>`.
+ * The CSS box for an item's icon, as `ITEM_ICON_SIZE` in the old `Profile.tsx` drew it, the same
+ * way the heading icon's literal `20` below restates its box. Only the box: the site's constant
+ * also sized a Cloudflare request, and there is none here, because the canvas resolves against a
+ * plain `/media/<file>`.
  */
 const ITEM_ICON_SIZE = 40;
 
@@ -510,8 +514,8 @@ const CanvasContactRow: React.FC<{
   const selected = sameSelection(selection, { kind: 'contactRow', itemId: item.id });
   const selectSelf = () => select({ kind: 'contactRow', itemId: item.id });
 
-  // Both tests come from the same place `Profile.tsx` gets them, rather than being restated
-  // here: the canvas showing one treatment where the build emits the other is the one failure an
+  // Both tests come from the shared modules the site's contact card uses too (as `Profile.tsx`
+  // did), rather than being restated here: the canvas showing one treatment where the build emits the other is the one failure an
   // edit-in-place editor must not have.
   const isAddress = isAddressContact(item);
   const marked = hasPlatformIcon(item.platform ?? '');
@@ -616,10 +620,10 @@ const CvCanvas: React.FC = () => {
     moveSection,
   } = useStudio();
 
-  // One piece of state for the whole canvas, exactly as `Profile.tsx` holds it: every section's
+  // One piece of state for the whole canvas, exactly as `Profile.tsx` held it: every section's
   // control drives it, so collapsing anywhere collapses everywhere.
   //
-  // **It starts open where the site starts closed**, and that is the fourth deliberate editor
+  // **It starts open where the CV page started closed**, and that is the fourth deliberate editor
   // divergence rather than a drift. A description is a field you edit by clicking the words on
   // the page; behind a collapsed row there are no words to click, so a canvas that opened the way
   // the site does would hide the longest field in the document behind a control you have to know
@@ -682,7 +686,7 @@ const CvCanvas: React.FC = () => {
       {caseStudies.length > 0 ? (
         <section className={profile.profileSection}>
           <div className={profile.sectionHeader}>
-            {/* The literal `Profile.tsx` passes: the pinned block has no `key` in the file. */}
+            {/* The literal `Profile.tsx` passed: the pinned block has no `key` in the file. */}
             <div className={profile.sectionTitle}>
               <SectionIcon sectionKey="caseStudies" className={profile.sectionIcon} />
               <h2>{cv.caseStudies?.label ?? 'Case Studies'}</h2>

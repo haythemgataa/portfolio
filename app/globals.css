@@ -150,6 +150,33 @@
   --green: #10a530;
   --backdrop: rgba(0, 0, 0, .3);
   --backdrop: light-dark(rgba(0, 0, 0, .3), rgba(0, 0, 0, .5));
+
+  /* The conversation's orange, in its three jobs: a fill (the reader's bubbles, the send button,
+     the footer's Figma cursor), orange as text on the page (a thread's label), and the light ink
+     set on that fill. Three tokens because three files share them and a copy per file is a copy
+     that drifts. Theme-independent, like the cursor they came from. The hex before each is the
+     same colour for an engine without `oklch()`. */
+  --accent: #ca3500;
+  --accent: oklch(0.553 0.195 38.402);
+  --accent-ink: #f54900;
+  --accent-ink: oklch(0.646 0.222 41.116);
+  --on-accent: #fff7ed;
+  --on-accent: oklch(0.98 0.016 73.684);
+
+  /* The edge of a thing lifted off the page: a 1px outline drawn just outside it, in an ink
+     translucent enough that the shadow underneath shows through — so the edge reads as the shadow
+     beginning rather than as a drawn border. The conversation's thumbnails, the header capsule,
+     the contact card, the chat input and the gallery's pictures all wear it. */
+  --edge-ink: rgba(2, 6, 23, 0.08);
+  --edge-ink: light-dark(rgba(2, 6, 23, 0.08), rgba(255, 255, 255, 0.1));
+
+  /* Motion, after ja.mt: things that move settle with a spring's small overshoot rather than
+     easing to a stop, and things you press give a little under the finger. `--ease-spring` is for
+     movement (a transform travelling or scaling); colour and opacity keep their plain eases, since
+     a colour that overshoots is a flicker. The press is a `scale`, its own property, so it composes
+     with any transform an element already has instead of replacing it. */
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --press-scale: 0.96;
   /* The tab bar's own geometry, kept here because two other things are measured against
      it: the fade that hangs below it, and `--sticky-top` — the offset every sticky section
      header parks at. Hardcoding the number in three files would let them drift apart silently.
@@ -159,13 +186,21 @@
      while the type was 14px, and at 15px that left the label looking pressed into the pill. The
      labels have since gone back to 14px (`Tabs.module.css`) while the pill kept its 36. */
   --tab-bar-height: 36px;
+  /* The conversation header's whole pinned height (`ChatHeader.module.css`): the capsule with
+     10px of the page's ground above and below it, 72px. Every sticky element below parks at this,
+     which is why it is derived rather than measured — and derived rather than written as 72, so
+     the capsule cannot change height without the band around it following. */
+  --chat-capsule-height: 52px;
+  --chat-header-inset: 10px;
+  --chat-header-height: calc(var(--chat-capsule-height) + 2 * var(--chat-header-inset));
   /* The tab labels' size, read by `.tab`, its `.pillLabel` twin (which must match it exactly or
      the handover smears) and the 404's Back pill, which restates `.tab`. A step under the prose's
      `--type-size`, at `--weight-action`: the tabs are controls rather than text, and at the
      prose's 15/350 they read as a line of copy that happened to be in pills. */
   --tab-type-size: 14px;
   /* The bar's air *at rest*, and equal on both sides. All of it still belongs to the bar rather
-     than to a neighbour's margin — `Tabs.tsx` renders every pixel of it — but it is no longer all
+     than to a neighbour's margin — the bar's own markup renders every pixel of it (today only on the
+     Studio's canvas, which still draws the CV's tab bar) — but it is no longer all
      in one place, because the resting gap and the pinned gap are now different numbers. See
      `--tab-bar-gap-stuck` below for the split and why it is drawn where it is.
 
@@ -551,6 +586,12 @@ body {
    selector. */
 p {
   text-wrap: pretty;
+}
+
+/* Selected text takes the site's orange, as a tint rather than a fill so the words keep their own
+   colour on either ground. (The visitor's orange bubble overrides it in Conversation.module.css.) */
+::selection {
+  background-color: color-mix(in oklch, var(--accent) 24%, transparent);
 }
 
 a {

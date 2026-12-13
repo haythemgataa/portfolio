@@ -56,7 +56,7 @@ export const OG_IMAGE_ALT_FILE = 'opengraph-image.alt.txt';
  * difference is deliberate.** The theme switch is a working tool that should exist anywhere that
  * is not production — a feature-branch preview and local dev included. This marks *the* dev
  * deploy, the one at a known URL that gets looked at alongside the real site, which is exactly
- * what the `beta` badge in `ProfileHeader` marks. The two share this constant rather than each
+ * what the `beta` badge in `ChatHeader` marks. The two share this constant rather than each
  * carrying their own `'dev'` literal, so they cannot come to disagree about what they are marking.
  */
 export const IS_DEV_BRANCH = process.env.NEXT_PUBLIC_GIT_BRANCH === 'dev';

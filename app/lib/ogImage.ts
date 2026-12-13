@@ -25,7 +25,7 @@ import { OG_IMAGE, OG_IMAGE_ALT_FILE, OG_IMAGE_FILE } from "./site";
  * Nothing here is hand-written, so nothing can go stale when the card is redrawn.
  *
  * It lives here rather than in `site.ts` because it needs `fs`, and `site.ts` is imported by client
- * components (`ProfileHeader` reads `IS_DEV_BRANCH`) — a filesystem import there would follow it
+ * components (`ChatHeader` reads `IS_DEV_BRANCH`) — a filesystem import there would follow it
  * into the browser bundle.
  */
 export type OgImage = {

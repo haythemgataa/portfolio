@@ -162,16 +162,12 @@
    `--content-indent` because on the CV the row sits inside an indented column. Nothing in a case
    study is indented, so the token is zeroed for this subtree and the row's own arithmetic lands
    on the column edge unchanged. */
+/* The row's own 12px offset — its spacing under a CV item's heading — would double the gap here,
+   so it is zeroed through the row's `--row-offset`. */
 .strip {
   --content-indent: 0px;
+  --row-offset: 0px;
   margin-top: 4px;
-}
-
-/* The row brings a 12px top margin — its spacing under a CV item's heading — which would double
-   the gap here. The row's own class is not reachable from this module, hence the child selector;
-   it is the strip's only child. */
-.strip > :first-child {
-  margin-top: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

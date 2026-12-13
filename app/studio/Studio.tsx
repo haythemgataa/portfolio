@@ -515,6 +515,7 @@ export default function Studio({
     if (cv?.profile?.photo) used.add(cv.profile.photo);
     // Counted for the same reason the server counts it — see `collectReferences`.
     for (const f of cv?.profile?.galleryPreview ?? []) used.add(f);
+    for (const company of cv?.profile?.companies ?? []) used.add(company.tile);
     // A case study card's folder mark and its peeking cover. Counted for the same reason the
     // server counts them — see `collectReferences`.
     for (const study of cv?.caseStudies?.items ?? []) {

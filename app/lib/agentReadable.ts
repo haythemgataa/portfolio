@@ -119,8 +119,8 @@ export function llmsTxt(cv: ResolvedCv, showGallery: boolean): string {
   if (rest) blocks.push(rest);
   if (profile.location) blocks.push(profile.location);
 
-  // The pages, named as the tab bar names them. Restated rather than imported because `Tabs.tsx`
-  // is a client module; the gallery is listed exactly when that bar offers its tab.
+  // The pages, named as the header's tabs name them. Restated rather than imported because
+  // `ChatHeader.tsx` is a client module; the gallery is listed exactly when it offers that tab.
   const onHome = [
     ...(caseStudies.items.length ? [caseStudies.label] : []),
     ...sections.map((section) => section.label),

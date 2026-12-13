@@ -111,7 +111,7 @@ export default async function GlobalNotFound() {
 
           <div className={styles.inner}>
             {/* The page's only heading, and unlike the in-layout alternative there is no second
-                `<h1>` on screen to compete with it — `ProfileHeader` is not rendered here.
+                `<h1>` on screen to compete with it — the home page's hero is not rendered here.
                 The four handles and the rule are empty spans: decorative, and contributing
                 nothing to the accessible name, which stays exactly "404". */}
             <h1 className={styles.code}>

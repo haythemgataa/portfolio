@@ -221,6 +221,7 @@ export function resolveProfile(
     location: plainText(profile.location),
     locationSegments: splitMuted(profile.location ?? ''),
     about: profile.about,
+    ...(profile.availability?.trim() ? { availability: profile.availability.trim() } : {}),
     profilePhoto: urlFor(profile.photo),
     // Resolved here rather than in the component so the grid gets each file's real
     // dimensions — the same registry pass every other reference makes, and the reason a
@@ -228,6 +229,11 @@ export function resolveProfile(
     galleryPreview: (profile.galleryPreview ?? [])
       .map((file) => resolveMedia(file, assets, urlFor, 'cv.json: profile.galleryPreview', warn))
       .filter((media): media is ResolvedMedia => media !== null),
+    // An icon like any other, so a tile is held to the same image and dimension rules.
+    companies: (profile.companies ?? []).flatMap((company) => {
+      const tile = resolveIcon(company.tile, assets, urlFor, 'cv.json: profile.companies', warn);
+      return tile ? [{ name: company.name, tileUrl: tile.url }] : [];
+    }),
   };
 }
 

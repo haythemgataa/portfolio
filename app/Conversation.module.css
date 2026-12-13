@@ -1,0 +1,1365 @@
+/* The home page as a conversation. The reader's messages are sent bubbles on the right, in the
+   Figma-cursor orange the site already uses for its section marks; Haythem's replies are received
+   bubbles on the left, on the subtle muted surface. Under a bubble sits what a chat puts there: a
+   send time and "Seen" for the reader, the dates of the entry for an experience. */
+
+.thread {
+  /* Nothing in the thread is indented: the attachment rows' phone bleed reads this. */
+  --content-indent: 0px;
+  /* The sent bubble's fill and the orange used as text, from the accent tokens in globals.css. */
+  --sent: var(--accent);
+  --sent-ink: var(--accent-ink);
+
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.group {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.group[data-from="visitor"] {
+  align-items: flex-end;
+  gap: 3px;
+}
+
+/* One message: its bubble, and whatever hangs under it. Full width, with the bubble aligned inside
+   it: shrink-wrapped instead, the bubble's percentage max-width resolved against its own content
+   and a four-word message wrapped onto two lines. */
+.message {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+}
+
+.group[data-from="visitor"] .message {
+  align-items: flex-end;
+}
+
+/* ── The reader's messages ───────────────────────────────────────────────────
+   A sent message: fully round, and the last of a run carries the tail. The tail is an SVG laid over
+   the bubble's bottom-right corner rather than the two-pseudo-element trick, which needs a patch of
+   the page's colour to carve the curve and would show over the dot texture. Its square half sits
+   inside the bubble, so that corner's radius is kept under the tail's 10px. */
+.sent {
+  position: relative;
+  isolation: isolate;
+  max-width: 78%;
+  box-sizing: border-box;
+  padding: 8px 14px 9px;
+  border-radius: 18px;
+  background-color: var(--sent);
+  color: var(--on-accent);
+  font-size: var(--type-size);
+  font-weight: var(--weight-base);
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  /* Declared on the bubble, not left to the global `p` rule: a one-paragraph message runs its
+     paragraph in with the time (see `InlineMeta`), and an inline paragraph does not break its own
+     lines — the bubble does. */
+  text-wrap: pretty;
+}
+
+/* Corners by place in the run, Telegram's way: the outer corners stay round, the corners where two
+   bubbles meet tighten on the sender's side, and only the last bubble carries the tail (whose square
+   half covers its bottom corner, which is why that one is tight too). Tight is the thumbnails' 10px,
+   so a bubble and the row of pictures under it turn the same corner. The tail's square half is 10px
+   wide, so that is also the most its corner can take and stay covered. */
+.sent[data-pos] {
+  border-bottom-right-radius: 10px;
+}
+
+.sent:is([data-pos="middle"], [data-pos="last"]) {
+  border-top-right-radius: 10px;
+}
+
+.tail {
+  position: absolute;
+  right: -6px;
+  bottom: 0;
+  width: 16px;
+  height: 18px;
+  color: var(--sent);
+  pointer-events: none;
+}
+
+/* The received side's tail, mirrored onto the bottom-left corner. Positioned from the padding box,
+   so it is pulled out by the 1px border as well as the tail's 6px: the SVG's own coordinates put
+   the bubble's outer edge at x = 6 and its outer bottom at y = 18. See `BubbleTail`. */
+.tailReceived {
+  position: absolute;
+  left: -7px;
+  bottom: -1px;
+  width: 16px;
+  height: 18px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.tailFill {
+  fill: var(--background-muted);
+}
+
+.tailStroke {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1px;
+}
+
+.sent :where(p) {
+  margin: 0;
+}
+
+/* On the orange bubble a tint of the site's orange would vanish, so selection there is a tint of the
+   bubble's light ink. Both selectors: the bubble's descendants, and text sitting in it directly. */
+.sent::selection,
+.sent ::selection {
+  background-color: color-mix(in srgb, var(--on-accent) 32%, transparent);
+}
+
+/* ── Haythem's replies ───────────────────────────────────────────────────────
+   The subtle bubble: the muted surface with no border, so it reads as a quiet block of the page
+   rather than as a card. The corner nearest the sender is tightened, the received side's answer to
+   the sent bubble's tail. */
+/* The bubble and the line under it, in one box as wide as the bubble — which is what lets the dates
+   sit at the bubble's right edge. Shrink-wrapped, with the cap here rather than on the bubble: a
+   percentage max-width on the bubble would resolve against this box, which is sized by the bubble,
+   the loop that once wrapped a four-word message onto two lines. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  width: fit-content;
+  max-width: min(100%, 520px);
+}
+
+.received {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 8px 14px 9px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  border-bottom-left-radius: 10px;
+  background-color: var(--background-muted);
+  color: var(--foreground-primary);
+  font-size: var(--type-size);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  /* See `.sent`. */
+  text-wrap: pretty;
+}
+
+/* `:where()` keeps the reset at zero specificity, so the spacing rule below can win with a single
+   class — stated plainly, `.received p` outranks `.received > * + *`. */
+.received :where(p, ul, ol, blockquote) {
+  margin: 0;
+}
+
+/* Counted from the text, not from the skin that is the bubble's first child. */
+.received > :where(:not(.skin)) + * {
+  margin-top: 8px;
+}
+
+.received strong {
+  font-weight: var(--weight-emphasis);
+}
+
+/* The received side of the same corners: see `.sent[data-pos]`. */
+.received:is([data-pos="middle"], [data-pos="last"]) {
+  border-top-left-radius: 10px;
+}
+
+/* ── Smooth corners ─────────────────────────────────────────────────────────
+   A bubble's surface is a squircle drawn behind its content (`SmoothSkin`), so the tail and anything
+   else that reaches past the bubble are not clipped. Each host names its colours; once the skin has
+   measured itself it reports `data-ready` and the host's own background and border colour step
+   aside, keeping the border's width so nothing moves. Before that — and with no script — the host's
+   CSS corners are what shows. */
+.skin {
+  position: absolute;
+  z-index: -1;
+  display: none;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.skin[data-ready] {
+  display: block;
+}
+
+.skin [data-part="fill"] {
+  fill: var(--skin-fill);
+}
+
+.skin [data-part="edge"] {
+  fill: var(--skin-edge);
+}
+
+.sent {
+  --skin-fill: var(--sent);
+}
+
+.received,
+.typing {
+  --skin-fill: var(--background-muted);
+  --skin-edge: var(--border);
+}
+
+.sent:has(> .skin[data-ready]) {
+  background-color: transparent;
+}
+
+.received:has(> .skin[data-ready]),
+.typing:has(> .skin[data-ready]),
+.forwardedCard:has(> .skin[data-ready]) {
+  border-color: transparent;
+  background-color: transparent;
+}
+
+/* A bubble is its own stacking context, for the skin behind it; an inline picture zoomed under the
+   pointer has to clear the bubbles after it, so its bubble comes forward while it does. */
+.received:has(.thumb:hover),
+.sent:has(.thumb:hover) {
+  z-index: 3;
+}
+
+/* ── A time in the bubble's corner ──────────────────────────────────────────
+   See `InlineMeta`: an invisible copy at the end of the text reserves the time's width on the last
+   line, and the visible copy is pinned to the corner. For the reserve to sit on the last line, a
+   one-paragraph message's paragraph is run in with it; a longer message takes a line of its own
+   for the time, which is the fallback a chat takes too.
+
+   The reserve is `inline`, not `inline-block`: an atomic box is a break opportunity of its own and
+   reads to `text-wrap: pretty` as another word, where an inline run straight after the text is part
+   of the last word.
+
+   When the time still has to drop — the word it is glued to is a long name that cannot wrap, or a
+   longer message's last paragraph is a block — its line is only as tall as the time. A line's
+   height has a floor in the bubble's own `line-height` (its strut), so a bubble with a time takes
+   the time's 14px and hands the text its own back. The text's lines measure exactly what they did:
+   each is still as tall as the text in it. The lone time's line goes from 24.75px to 15.5px, which
+   is what made it read as a stray line rather than as the message's corner. */
+.sent:has(> .metaSpacer),
+.received:has(> .metaSpacer) {
+  line-height: 14px;
+}
+
+/* At no specificity, so any child that sets its own line height keeps it. */
+:where(.sent:has(> .metaSpacer)) > * {
+  line-height: 1.45;
+}
+
+:where(.received:has(> .metaSpacer)) > * {
+  line-height: 1.65;
+}
+
+.metaSpacer {
+  display: inline;
+  margin-left: 10px;
+  font-size: 11px;
+  line-height: 14px;
+  white-space: nowrap;
+  visibility: hidden;
+}
+
+.metaCorner {
+  position: absolute;
+  right: 12px;
+  bottom: 7px;
+  color: var(--foreground-tertiary);
+  font-size: 11px;
+  font-weight: var(--weight-base);
+  line-height: 14px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.sent .metaCorner {
+  color: color-mix(in srgb, var(--on-accent) 72%, transparent);
+}
+
+/* The receipt: a 16x10 pair of strokes after the time, in the time's own colour. */
+.checks {
+  display: inline-block;
+  width: 15px;
+  height: 10px;
+  margin-left: 3px;
+  vertical-align: -1px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.received > p:first-of-type:has(+ .metaSpacer),
+.sent > p:first-of-type:has(+ .metaSpacer) {
+  display: inline;
+}
+
+/* The send time's slot, small and quiet. For a reply about a job it carries the job's dates. */
+.metaTime {
+  margin: 4px 0 0;
+  padding: 0 6px;
+  color: var(--foreground-tertiary);
+  font-size: 11px;
+  line-height: 14px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* A row of images under the reply it belongs to. The group's gap already spaces it, so the row's
+   own offset (its gap under a CV heading) is zeroed. */
+.works {
+  --row-offset: 0px;
+  width: 100%;
+}
+
+/* Thumbnails lifted off the page at rest, as prints: a thicker white rim (`ROW_RIM`, 4px), a
+   translucent 1px outline just outside it, and a soft shadow under that. The outline is an alpha
+   ink rather than a solid line, so where it crosses the shadow the shadow shows through it and the
+   edge reads as the print's shadow beginning rather than as a drawn border. The hairline at the
+   image's own edge stays the page's quiet 6%. All three reach the row through its hooks in
+   `Attachments.module.css`, so the CV's rows are untouched; the shadow stays inside the row's 10px
+   of hover room, which is all the overpaint the row allows. In dark, the outline is a white ink at
+   the dark theme's hairline strength, and the shadow goes darker to register at all. */
+.works,
+.threadRow {
+  /* The outline's colour; the smooth thumbnail draws it as a squircle just outside the rim. */
+  --thumb-edge: var(--edge-ink);
+  --thumb-rest-shadow:
+    0 1px 2px rgba(2, 6, 23, 0.08),
+    0 3px 9px rgba(2, 6, 23, 0.09);
+  --thumb-rest-shadow:
+    0 1px 2px light-dark(rgba(2, 6, 23, 0.08), rgba(0, 0, 0, 0.35)),
+    0 3px 9px light-dark(rgba(2, 6, 23, 0.09), rgba(0, 0, 0, 0.4));
+}
+
+/* A new experience starts after a longer pause, the gap a chat leaves when time passed between two
+   messages: 8px between messages about one job, 36px before the next job. */
+.message[data-pause] {
+  margin-top: 28px;
+}
+
+/* ── Forwarded ──────────────────────────────────────────────────────────────
+   A recommendation in my bubble, previewed like a shared post: the label, then a card on the page's
+   ground — one step up from the bubble, as a tag is — with an orange opening quote, the words at the
+   page's own size, and the author at the foot with the platform's mark at the far end. */
+.forwarded {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.forwardedLabel {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  color: var(--foreground-tertiary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.forwardedLabel svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* The bubble's inset card (see "Cards inside a bubble"): 8px in from the bubble's padding box on
+   three sides, concentric corners, 12px of padding all round. */
+.forwardedCard {
+  position: relative;
+  z-index: 1;
+  margin: 0 -6px -1px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background-color: var(--background-primary);
+  --skin-fill: var(--background-primary);
+  --skin-edge: var(--border);
+}
+
+.quoteMark {
+  display: block;
+  height: 20px;
+  color: var(--sent-ink);
+  font-size: 36px;
+  font-weight: var(--weight-emphasis);
+  line-height: 1;
+}
+
+.forwardedQuote {
+  margin: 0;
+  color: var(--foreground-primary);
+}
+
+.forwardedQuote :where(p) {
+  margin: 0;
+}
+
+.forwardedAuthor {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.forwardedAvatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  overflow: hidden;
+  border-radius: 999px;
+  background-color: var(--background-muted);
+  color: var(--foreground-secondary);
+  font-size: 11px;
+  font-weight: var(--weight-emphasis);
+}
+
+.forwardedAvatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.forwardedWho {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.forwardedName {
+  color: var(--foreground-primary);
+  font-size: 13px;
+  font-weight: var(--weight-emphasis);
+  line-height: 18px;
+}
+
+.forwardedRole {
+  color: var(--foreground-tertiary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.forwardedSource {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  color: var(--foreground-tertiary);
+}
+
+/* ── Threads ────────────────────────────────────────────────────────────────
+   The details behind a reply, opened like a reply thread: avatar, count, an action. Quiet at rest —
+   it is a link under a message, not a button beside it — and a bordered chip under the pointer, the
+   way a thread link answers a hover. */
+/* The foot of a bubble with a thread: the thread button at its left and the dates at its right,
+   inside the bubble. Pulled out a few pixels at each end so the button's avatar lines up with the
+   text above it once the button's own padding is counted. */
+.received > .metaRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 5px -6px -6px -9px;
+}
+
+.metaRow .metaTime {
+  margin: 0;
+}
+
+.metaRow .threadButton + .metaTime {
+  margin-left: auto;
+}
+
+.threadButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: -1px;
+  padding: 3px 8px 3px 4px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--foreground-tertiary);
+  font: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, scale 250ms var(--ease-spring);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.threadButton:active {
+  scale: var(--press-scale);
+}
+
+/* The header avatar's ground, one step from the bubble it sits in: the header's is the muted
+   surface, and the bubble already is that, so here it is the page's own ground. The hairline is the
+   disc's, drawn over the picture's edge — an outline at `-1px` paints above the image, where a
+   border would sit outside it and an inset shadow under it. */
+.threadAvatar {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  background-color: var(--background-primary);
+  object-fit: cover;
+  outline: 1px solid var(--border);
+  outline-offset: -1px;
+}
+
+/* A control's label, so the controls' weight (`--weight-action`), like the header's segments. */
+.threadLabel {
+  color: var(--sent-ink);
+  font-weight: var(--weight-action);
+}
+
+
+@media (hover: hover) {
+  .threadButton:hover {
+    border-color: var(--border);
+    background-color: var(--background-primary);
+  }
+}
+
+.threadButton:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* No gap of its own above it: closed, it is nothing, and the general 8px between a bubble's blocks
+   left 8px of empty bubble under the thread button. Open, its content brings its own top margin. */
+.received > .threadBody {
+  margin-top: 0;
+}
+
+.threadBody {
+  display: grid;
+  grid-template-rows: 0fr;
+  width: 100%;
+  /* Inside the bubble, and closed or open it must not decide the bubble's width: see
+     `ReceivedMessage`. */
+  contain: inline-size;
+  transition: grid-template-rows 360ms cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+.message[data-open] .threadBody {
+  grid-template-rows: 1fr;
+}
+
+.threadClip {
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* The thread's line down the left, where a reply thread hangs off its parent message. */
+.threadContent {
+  margin: 8px 0 2px 2px;
+  padding: 2px 0 2px 14px;
+  border-left: 2px solid var(--border);
+  color: var(--foreground-secondary);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.threadContent :where(p, ul, ol) {
+  margin: 0;
+}
+
+.threadContent ul,
+.threadContent ol {
+  padding-left: 16px;
+}
+
+.threadContent li + li,
+.threadContent p + p {
+  margin-top: 6px;
+}
+
+/* A merged message's thread groups bullets under each role's heading: a gap before each heading
+   after the first, so the groups read apart, and a small one under it, so the bullets belong to it. */
+.threadContent ul + p,
+.threadContent ol + p {
+  margin-top: 14px;
+}
+
+.threadContent p + ul,
+.threadContent p + ol {
+  margin-top: 4px;
+}
+
+.threadContent strong {
+  color: var(--foreground-primary);
+  font-weight: var(--weight-emphasis);
+}
+
+.threadContent li::marker {
+  color: var(--foreground-tertiary);
+}
+
+/* A thread's images, under its bullets. The thread's own indent (12px + 2px line + 14px) is handed
+   to the row as `--content-indent`, which is what its phone bleed measures from, so the row still
+   reaches the screen's left edge there and its first picture still starts on the thread's text. */
+.threadRow {
+  /* Inside a bubble, the row scrolls within it: no phone bleed to the screen's edges, which the
+     row measures from these two. */
+  --page-gutter: 0px;
+  --content-indent: 0px;
+}
+
+.threadContent > * + .threadRow {
+  margin-top: 2px;
+}
+
+/* The next entry's heading after a row placed under the one before: the gap between groups. */
+.threadContent > .threadRow + p {
+  margin-top: 14px;
+}
+
+/* ── A reply's pictures, piled in its bubble ─────────────────────────────────
+   See `WorksPile`. The slot holds the pile while the reply is closed and the row once it opens,
+   in the same place, so the prints spread into the row rather than appearing somewhere else. Its
+   own inline size is not the bubble's business, the thread's rule. */
+.received > .pileSlot {
+  margin-top: 12px;
+}
+
+/* `flow-root` so the row's margins inside stay inside: without it the slot's 12px collapsed through
+   them to nothing and the row sat 4px into the text above it. */
+.pileSlot {
+  display: flow-root;
+  contain: inline-size;
+}
+
+/* While the prints fly back into the pile, the slot clips to the bubble: 14px out on either side is
+   the bubble's own horizontal padding, so a print that starts on a thumbnail half outside the bubble
+   is cut at the bubble's edge, as the thumbnail was. Only for the flight — the open row's phone
+   bleed and the pile's resting fan both reach past this. */
+.pileSlot[data-settling] {
+  clip-path: inset(-12px -14px);
+}
+
+/* The slot spaces the row itself, so the row's offset under a CV heading is zeroed. */
+.pileSlot .threadRow {
+  --row-offset: 0px;
+}
+
+/* The pile is exactly as tall as the row it opens into (`--pile-height`, `THREAD_ROW_HEIGHT`), so
+   opening the reply moves nothing under it; the print sits in the middle, with room for the tilts.
+   As wide as the top print and the ones peeking out beside it. All three numbers are set inline
+   from `Conversation.tsx`, where the print's request is sized from the same ones. The fan reaches
+   further. */
+.pile {
+  position: relative;
+  display: block;
+  height: var(--pile-height);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: zoom-in;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* A pile that spreads into its row rather than opening the lightbox (`nothread`). */
+.pile[data-spreads] {
+  cursor: pointer;
+}
+
+.pile:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 4px;
+  border-radius: 10px;
+}
+
+/* A print: its border is the rim's width, transparent, so its padding box is the face and the
+   picture fills it; the rim, outline and shadow are the skin's squircles. Rests with the offset and
+   tilt its pose gives it and fans to the other one. The press squishes the whole pile through
+   `scale`, its own property, so it composes with either transform instead of replacing it. */
+.pileCard {
+  position: absolute;
+  top: calc((var(--pile-height) - var(--pile-card-height)) / 2);
+  left: 0;
+  box-sizing: border-box;
+  height: var(--pile-card-height);
+  border: var(--pile-card-rim) solid transparent;
+  isolation: isolate;
+  /* The row's resting shadow, as a filter so it follows the squircle — on the print, not on its SVG
+     skin: WebKit clips a filter on an inline <svg> to the SVG's own box, so a downward shadow there
+     was cut off flat at the bottom. The print and its skin are one silhouette anyway. */
+  filter:
+    drop-shadow(0 1px 1px light-dark(rgba(2, 6, 23, 0.08), rgba(0, 0, 0, 0.35)))
+    drop-shadow(0 3px 5px light-dark(rgba(2, 6, 23, 0.09), rgba(0, 0, 0, 0.4)));
+  transform: translate(var(--rest-x), var(--rest-y)) rotate(var(--rest-r));
+  transition:
+    transform 420ms var(--ease-spring),
+    scale 250ms var(--ease-spring);
+}
+
+/* Fanned under the pointer — once the pointer has really moved (`HoverIntentScript`), so a cursor
+   resting where the page loads does not spread a pile nobody reached for. */
+@media (hover: hover) {
+  :global(:root:not(.hover-cold)) .pile:hover .pileCard {
+    transform: translate(var(--fan-x), var(--fan-y)) rotate(var(--fan-r));
+  }
+}
+
+.pile:active .pileCard {
+  scale: 0.96;
+}
+
+.pileSkin {
+  --print-face: var(--background-muted);
+}
+
+/* The picture, filling the face (clipped to it inline), or centred in it on a mat. */
+.pileFace {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.pileFace img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-user-drag: none;
+}
+
+.pileCard[data-matted] .pileFace img {
+  border-radius: 2px;
+  object-fit: contain;
+}
+
+.pileHairline {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.pileHairline path {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 2px;
+}
+
+/* A video's still, marked as one — the row's play badge at the pile's size. */
+.pilePlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  margin: auto;
+  place-items: center;
+  border-radius: 999px;
+  background-color: rgba(0, 0, 0, 0.55);
+  color: #fff;
+}
+
+.pilePlay svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* How many more are under the top print. */
+.pileMore {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background-color: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 11px;
+  font-weight: var(--weight-action);
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pileCard {
+    transition: none;
+  }
+}
+
+/* A tag or thumbnail and the punctuation after it, kept on one line (`remarkChatIcons`). */
+.nowrap {
+  white-space: nowrap;
+}
+
+/* ── Tiles ──────────────────────────────────────────────────────────────────
+   A logo in the text, as a small tile: its own colour with the mark white on it, or an app icon as
+   itself. Styled the way a thumbnail is — the white rim, the translucent outline, the shadow under
+   it — so the two read as one family at two sizes. 24px, placed to span exactly the line's ascent
+   and descent, so a line with a tile is no taller than one without. */
+/* An inline-block whose mark is absolutely centred, so it holds no line of its own and its baseline
+   is its bottom edge — which is what makes `vertical-align` place it exactly. As an inline grid its
+   baseline came from the centred mark instead, so it hung 12px below the line and stretched every
+   line with a tile in it to 30px. */
+.tile {
+  --tile-color: #111827;
+
+  position: relative;
+  display: inline-block;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  margin-right: 6px;
+  vertical-align: -6.5px;
+  /* The rim's width, which the face and the mark are laid out inside; the rim, the outline, the
+     face's colour and the shadow are all drawn by `.tileSkin`, as squircles. */
+  border: 1.5px solid transparent;
+  border-radius: 7px;
+  isolation: isolate;
+  /* On the tile rather than its SVG skin, which WebKit would clip the shadow to. See `.pileCard`. */
+  filter:
+    drop-shadow(0 1px 1px rgba(2, 6, 23, 0.1))
+    drop-shadow(0 2px 3px rgba(2, 6, 23, 0.08));
+}
+
+/* The tile's surface: the outline, the white rim and the face, from `TILE` in smoothCorners.tsx,
+   placed by `PrintSkin` over the border box and the outline beyond it. The shadow is a filter, so
+   it follows the squircle rather than a box. */
+.tileSkin {
+  --print-face: var(--tile-color);
+}
+
+.tile[data-file] .tileSkin {
+  --print-face: none;
+}
+
+/* The address's tile after a copy: a green face over its own, with the contact row's check. */
+.tileCopied {
+  position: absolute;
+  inset: 0;
+  background-color: var(--green);
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 160ms ease, transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.copyEntity[data-copied] .tileCopied {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tileCopied {
+    transform: none;
+    transition: none;
+  }
+}
+
+/* A little room before a tile too, so it does not sit closer to the word before it than to the
+   name after it — except where it leads its paragraph, where that room would be an indent. */
+.tile,
+.appIcon {
+  margin-left: 2px;
+}
+
+[data-lead] .tile,
+[data-lead] .appIcon,
+.tile[data-lead],
+.appIcon[data-lead] {
+  margin-left: 0;
+}
+
+/* A tile loose in a sentence rather than leading a link: the authored space after it is the gap, so
+   its own margin would double it. */
+.tile[data-loose],
+.appIcon[data-loose] {
+  margin-right: 2px;
+}
+
+/* A hand-edited tile file (`<name>-tile.svg`): its face fills the rim, rounded to the rim's inner
+   radius, so the file only has to carry the square face — the rim, outline and shadow stay here. */
+
+/* Figma's many colours keep themselves, on the near-black its own app icon uses. */
+.tile[data-full] {
+  --tile-color: #1e1e1e;
+}
+
+/* The address: the site's own orange, since it is the site's own way to reach me. */
+.tile[data-accent] {
+  --tile-color: var(--accent);
+}
+
+.tileMark {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 13px;
+  height: 13px;
+  margin: auto;
+  background-color: #fff;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
+.tile[data-full] .tileMark {
+  background-color: transparent;
+  object-fit: contain;
+}
+
+.tileGlyph {
+  position: absolute;
+  inset: 0;
+  width: 13px;
+  height: 13px;
+  margin: auto;
+  color: #fff;
+}
+
+/* An app icon is already a tile: shown as itself, with the shadow following its own shape. */
+.appIcon {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  margin-right: 6px;
+  vertical-align: -6.5px;
+  filter: drop-shadow(0 1px 1.5px rgba(2, 6, 23, 0.22));
+}
+
+/* The name beside a tile: the page's ink at the control weight, underlined only under the pointer,
+   since the tile already says it is something to press. Kept on one line with its tile. */
+.entity {
+  color: var(--foreground-primary);
+  font-weight: var(--weight-action);
+  text-decoration: none;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.entityLabel {
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 150ms ease;
+}
+
+@media (hover: hover) {
+  .entity:hover .entityLabel {
+    text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  }
+}
+
+.entity:focus-visible,
+.plainLink:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* The address is a button that copies it: reset to sit in the line like the links beside it. */
+.copyEntity {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: var(--weight-action);
+  cursor: pointer;
+}
+
+/* A link with no logo and no platform: ordinary underlined text. */
+.plainLink {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 30%, transparent);
+  text-underline-offset: 3px;
+}
+
+/* ── Labels ─────────────────────────────────────────────────────────────────
+   `` `label` `` in a message — a stack or a tag named in passing: a small square-cornered box with
+   the hairline and no ground of its own, so it does not read as something to press. `inline-block`
+   at a fixed 22px, which keeps it inside the line box, so a paragraph with labels is exactly as
+   tall as the same paragraph without them; its baseline is its own text's, so it sits on the line. */
+.label {
+  display: inline-block;
+  box-sizing: border-box;
+  height: 22px;
+  margin: 0 1px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--foreground-secondary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: var(--weight-base);
+  line-height: 20px;
+  white-space: nowrap;
+  vertical-align: baseline;
+}
+
+.thumb:focus-visible,
+.card:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* ── Cards inside a bubble ───────────────────────────────────────────────────
+   A link card and a forwarded recommendation both sit inside my bubble, and both follow the same
+   two rules so neither looks dropped in:
+
+   - **The same inset on every side it touches.** The card is pulled out past the bubble's text
+     padding to sit 8px inside the bubble's padding box on the left, the right and the bottom (9px
+     from its outer edge, counting the 1px border) — where it sat 15px in from the sides and 10px up
+     from the bottom, which read as lopsided.
+   - **One radius.** The bubble's 18px less that 9px inset, on all four corners, so the curves run
+     parallel where the bubble is round. The corner by the tail does not follow the bubble's tighter
+     one: a picture card with one odd corner read as clipped. The card sits above the tail, which
+     reaches 10px into the bubble there.
+
+   Inside, the card's padding is the same 12px all round. */
+.received > .cardParagraph {
+  margin: 10px -6px 0;
+}
+
+/* Last in the bubble's text, which is to say followed only by the tail: the tail is the bubble's
+   real last child, so `:last-child` never matched here and the card sat a pixel high. */
+.received > .cardParagraph:has(+ .tailReceived) {
+  margin-bottom: -1px;
+}
+
+/* A link preview: the product's screen across the top, then the tile, the words and the arrow.
+   `overflow: hidden` rounds the screen into the card's top corners, so nothing inside has a corner
+   of its own to match. */
+.card {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 240px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background-color: var(--background-primary);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 150ms ease, scale 250ms var(--ease-spring);
+}
+
+.card:active {
+  scale: 0.98;
+}
+
+@media (hover: hover) {
+  .card:hover {
+    border-color: color-mix(in srgb, var(--overlay-ink) 14%, transparent);
+  }
+}
+
+/* Clipped to a squircle (`SmoothClip`), so its picture follows the corner; the border is redrawn on
+   top as the inner half of a stroke the clip cuts in two. The clip also takes anything outside the
+   card, so the focus ring is drawn inside, on the same stroke. */
+.card:has(> .cardEdge[data-ready]) {
+  border-color: transparent;
+}
+
+.cardEdge {
+  position: absolute;
+  z-index: 2;
+  display: none;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.cardEdge[data-ready] {
+  display: block;
+}
+
+.cardEdge [data-part="edge"] {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: var(--edge-stroke);
+  transition: stroke 150ms ease;
+}
+
+@media (hover: hover) {
+  .card:hover > .cardEdge [data-part="edge"] {
+    stroke: color-mix(in srgb, var(--overlay-ink) 14%, transparent);
+  }
+}
+
+.card:focus-visible:has(> .cardEdge[data-ready]) {
+  outline: none;
+}
+
+.card:focus-visible > .cardEdge [data-part="edge"] {
+  stroke: var(--blue);
+  stroke-width: calc(var(--edge-stroke) * 2);
+}
+
+/* The screen fades out into the card rather than stopping at a rule, and the row is pulled up into
+   the faded part, so the picture hands over to the words instead of sitting above them as a block.
+   It fades to transparent, not to a colour, so whatever the card is painted shows through in either
+   theme. */
+.cardCover {
+  display: block;
+  width: 100%;
+  height: 140px;
+  object-fit: cover;
+  object-position: top left;
+  -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent);
+  mask-image: linear-gradient(to bottom, #000 35%, transparent);
+}
+
+.cardRow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+}
+
+.cardCover + .cardRow {
+  margin-top: -20px;
+}
+
+.cardRow .tile {
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.cardText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cardTitle {
+  color: var(--foreground-primary);
+  font-weight: var(--weight-emphasis);
+  line-height: 20px;
+}
+
+.cardDescription {
+  color: var(--foreground-secondary);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.cardArrow {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  align-self: flex-start;
+  color: var(--foreground-tertiary);
+}
+
+/* ── Inline thumbnails ──────────────────────────────────────────────────────
+   A small print stuck into the line: the profile photo's white rim, tilt and shadow at text size.
+   22px tall, aligned so it spans the line's ascent and descent and no further — the line box is
+   unchanged — and it grows under the pointer by transform alone, so nothing around it moves. */
+.thumb {
+  position: relative;
+  display: inline-block;
+  box-sizing: border-box;
+  width: calc(22px * var(--ratio));
+  height: 22px;
+  margin: 0 2px;
+  padding: 0;
+  vertical-align: -6px;
+  border: 1.5px solid var(--background-primary);
+  border-color: light-dark(var(--background-primary), var(--background-hover));
+  border-radius: 5px;
+  background-color: var(--background-muted);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.08),
+    0 2px 6px rgba(0, 0, 0, 0.1);
+  transform: rotate(var(--tilt));
+  cursor: zoom-in;
+  transition:
+    transform 380ms var(--ease-spring),
+    box-shadow 240ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 3.5px;
+  -webkit-user-drag: none;
+}
+
+@media (hover: hover) {
+  .thumb:hover {
+    z-index: 2;
+    transform: rotate(0deg) scale(2.4);
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.06),
+      0 3px 8px rgba(0, 0, 0, 0.12);
+  }
+}
+
+/* ── Typing ─────────────────────────────────────────────────────────────────
+   Three dots in a small received bubble. */
+.typing {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  border-bottom-left-radius: 10px;
+  background-color: var(--background-muted);
+}
+
+.typing > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background-color: var(--foreground-tertiary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .typing > span {
+    animation: typingDot 900ms ease-in-out infinite;
+  }
+
+  .typing > span:nth-of-type(2) { animation-delay: 150ms; }
+  .typing > span:nth-of-type(3) { animation-delay: 300ms; }
+}
+
+/* Where the thread scrolls to when something new arrives. The margin is the pinned input's height
+   and its fade, so the latest message lands above the input rather than under it. */
+.end {
+  height: 0;
+  margin-top: -24px;
+  scroll-margin-bottom: 120px;
+}
+
+/* ── The opening ────────────────────────────────────────────────────────────
+   The reader says hi, the dots run, the reply lands. CSS rather than script, with
+   `animation-fill-mode: both`, so a page with JavaScript off still plays it and still ends on every
+   message showing. Only on the first mount of a page load (`data-intro`, see `introPlayed`), and
+   not at all for a reader who asked for less motion. The intro's dots sit over where the reply will
+   be, so nothing below moves when they go. */
+.introTyping {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .thread[data-intro] .group:not([data-live]) > .message {
+    animation: messageIn 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(var(--enter) + var(--i, 0) * var(--stagger, 90ms));
+  }
+
+  /* The reader's "Seen" lands when my dots start, which is when I read it. */
+  .thread[data-intro] .group:not([data-live])[data-from="visitor"] .metaCorner {
+    animation: metaIn 300ms ease both;
+    animation-delay: var(--seen-at, var(--enter));
+  }
+
+
+  .group[data-from="me"] > .message {
+    transform-origin: top left;
+  }
+
+  .group[data-from="visitor"] > .message {
+    transform-origin: bottom right;
+  }
+
+  .thread[data-intro] .introTyping {
+    display: inline-flex;
+    animation: typingShow var(--typing-for) linear both;
+    animation-delay: var(--typing-at);
+  }
+
+  /* The replies the input gets arrive with the same motion, without the schedule. */
+  .group[data-live] > .message {
+    animation: messageIn 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thumb,
+  .threadBody {
+    transition: none;
+  }
+
+  .thumb:hover {
+    transform: rotate(var(--tilt));
+  }
+}
+
+@keyframes messageIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes metaIn {
+  from { opacity: 0; }
+}
+
+/* Ends on `display: none`, held by the fill, so the dots' own infinite animation stops with them
+   rather than running unseen for the rest of the page's life. Where `display` cannot be animated the
+   line is ignored and the dots simply stay at opacity 0. */
+@keyframes typingShow {
+  0% { opacity: 0; transform: translateY(6px) scale(0.9); }
+  15% { opacity: 1; transform: none; }
+  88% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: none; display: none; }
+}
+
+@keyframes typingDot {
+  0%, 60%, 100% { opacity: 0.35; transform: none; }
+  30% { opacity: 1; transform: translateY(-2px); }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .stack {
+    max-width: 92%;
+  }
+}

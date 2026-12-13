@@ -16,7 +16,9 @@
      (border-box), so scrollbooster's maximum and `scrollWidth - clientWidth` agree exactly. */
   --hover-room: 10px;
 
-  margin-top: 12px;
+  /* Its gap under a CV item's heading. A caller that spaces the row itself — a case study's strip,
+     the chat — zeroes it here rather than cancelling it with a margin of its own. */
+  margin-top: var(--row-offset, 12px);
   width: 100%;
   position: relative;
 }
@@ -98,13 +100,23 @@
    a scroll container, so anything painted beyond the thumbnail is clipped — the same reason the
    focus ring is inset.
 
-   `--thumb-border` and `--thumb-padding` arrive as inline custom properties from
-   Attachments.tsx, which also derives the frame's width and the resize request from them. */
+   `--thumb-border`, `--thumb-padding` and `--thumb-radius` arrive as inline custom properties from
+   Attachments.tsx, which also derives the frame's width, the resize request and a smooth
+   thumbnail's skin from them. */
 .media {
-  border-radius: 10px;
-  border: var(--thumb-border) solid var(--background-primary);
+  /* The rim's colour, as a variable so a state changes one value — and so the smooth treatment,
+     which draws the rim as a squircle behind a transparent border, follows the same states. */
+  --thumb-rim: var(--background-primary);
+
+  border-radius: var(--thumb-radius);
+  border: var(--thumb-border) solid var(--thumb-rim);
   position: relative;
   cursor: pointer;
+  /* A resting shadow, for a host that needs the thumbnail lifted off the page at rest: the home
+     page's conversation, where unmatted white screenshots on the white ground had only a 6%
+     hairline between them. None by default, so the CV's rows are unchanged; the hover shadow
+     below still replaces it. */
+  box-shadow: var(--thumb-rest-shadow, none);
   /* Reset the UA button styling — this is a <button> for keyboard access, not a chrome button.
      `background-color` is part of that reset and has to stay here: the matted rule below sets
      the wash, and without an explicit transparent default the unmatted ones fall through to
@@ -180,7 +192,7 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  border-radius: calc(10px - var(--thumb-border));
+  border-radius: calc(var(--thumb-radius) - var(--thumb-border));
 }
 
 /* There is no clip on `.media` for either treatment. Matted, it had nothing to clip and one thing
@@ -322,7 +334,7 @@
   inset: 0;
   content: '';
   border: 1px solid var(--border);
-  border-radius: calc(10px - var(--thumb-border));
+  border-radius: calc(var(--thumb-radius) - var(--thumb-border));
   z-index: 10;
   pointer-events: none;
 }
@@ -334,12 +346,15 @@
 .media::before {
   inset: 0;
   padding: 1px;
-  border-radius: calc(10px - var(--thumb-border));
+  border-radius: calc(var(--thumb-radius) - var(--thumb-border));
   z-index: 10;
 }
 
+/* The press gives a little, as everything pressable does (`--press-scale`): `scale` is its own
+   property, so it composes with the hover lift's transform instead of replacing it. */
 .media:active {
   cursor: -webkit-grabbing;
+  scale: 0.975;
 }
 
 /* Hover: the thumbnail lifts and tilts, and casts a shadow onto the page.
@@ -363,7 +378,8 @@
        against a photo with any transparency it read as the image changing rather than the frame
        lifting. The lift and its shadow are the hover in light; the rim is, in dark. */
     transition:
-      transform 200ms cubic-bezier(0.2, 0.7, 0.3, 1),
+      transform 380ms var(--ease-spring),
+      scale 250ms var(--ease-spring),
       box-shadow 200ms ease,
       border-color 200ms ease;
   }
@@ -441,8 +457,7 @@
   box-shadow:
     0 1px 2px rgba(0, 0, 0, 0.06),
     0 3px 8px rgba(0, 0, 0, 0.12);
-  border-color: var(--background-primary);
-  border-color: light-dark(var(--background-primary), var(--background-hover));
+  --thumb-rim: light-dark(var(--background-primary), var(--background-hover));
   z-index: 1;
 }
 
@@ -597,8 +612,7 @@
    and the rim needs an inside whichever colour it is wearing. */
 @media (hover: hover) {
   .media:hover {
-    border-color: var(--background-primary);
-    border-color: light-dark(var(--background-primary), var(--background-hover));
+    --thumb-rim: light-dark(var(--background-primary), var(--background-hover));
   }
 }
 
@@ -635,3 +649,60 @@
     margin-right: var(--page-gutter);
   }
 }
+/* ── Smooth corners (`smooth` on the row) ────────────────────────────────────
+   The rim, the outline and the mat move off the button's own border, outline and background onto
+   `PrintSkin`'s squircles behind the picture; the picture is clipped to the face's squircle inline
+   and the hairline is redrawn on top (`.hairline`). The border keeps its width, transparent, so the
+   width arithmetic, the resize request and the mat's inset are all exactly as before. The rest and
+   hover shadows stay `box-shadow`s: they fall outside the border box, where a circle and a squircle
+   of the same radius differ by less than a pixel, and only near the corners.
+
+   Its own stacking context, so the skin can sit at `z-index: -1` behind the frame without falling
+   behind the row. The skin's rim reads `--thumb-rim`, the variable the border does, so the hover
+   and active states light it in dark with no rules of their own. */
+.media[data-smooth] {
+  isolation: isolate;
+  border-color: transparent;
+  outline: none;
+  background-color: transparent;
+}
+
+.media[data-smooth]::after {
+  display: none;
+}
+
+.skin {
+  /* No outline unless the host asks for one (`--thumb-edge`), as the CV's rows have none. */
+  --print-outline: var(--thumb-edge, transparent);
+  --print-rim: var(--thumb-rim);
+}
+
+.skin [data-part="rim"] {
+  transition: fill 200ms ease;
+}
+
+.media[data-framed="true"] .skin {
+  --print-face: var(--background-muted);
+}
+
+.hairline {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.hairline path {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 2px;
+}
+
+/* The focus ring rides the hairline, so it follows the squircle; an outline would be a circle. */
+.media[data-smooth]:focus-visible .hairline path {
+  stroke: var(--blue);
+  stroke-width: 4px;
+}
+

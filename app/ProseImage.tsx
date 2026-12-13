@@ -1,10 +1,11 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useMemo, useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import Lightbox from "./Lightbox";
 import Attachments from "./Attachments";
 import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
+import { useAdvanceHold } from "./useAdvanceHold";
 import styles from "./ProseImage.module.css";
 import { cloudflareImageUrl, DETAIL_QUALITY } from "./lib/cloudflareImage";
 import { COLUMN_WIDTH } from "./lib/column";
@@ -16,7 +17,7 @@ import type { ResolvedMedia } from "./lib/contentTypes";
  *
  * **It is a client module and `RichText` is not, which is the whole reason it is a separate file.**
  * `RichText` renders from both sides of the RSC boundary: the layout's About and a case study's
- * body are server components, `Profile`'s descriptions are client. Marking `RichText` itself
+ * body are server components, the Studio's canvas is client. Marking `RichText` itself
  * `"use client"` to get an onClick would drag About across the boundary for a feature it does not
  * use. A server component may render a client one, so the split costs nothing and the boundary
  * lands exactly where the interactivity starts.
@@ -207,31 +208,9 @@ export type GroupItem = { media: ResolvedMedia, alt: string, title?: string };
 export const ProseImageGroup: React.FC<{ items: GroupItem[] }> = ({ items }) => {
   const { enabled: openable, isOpen, open } = useContext(ViewerContext);
   const reducedMotion = usePrefersReducedMotion();
-  const figureRef = useRef<HTMLElement>(null);
   const [active, setActive] = useState(0);
-  const [hovered, setHovered] = useState(false);
-  const [keyboardFocus, setKeyboardFocus] = useState(false);
-  const [inView, setInView] = useState(false);
-  const [pageVisible, setPageVisible] = useState(true);
-
-  useEffect(() => {
-    const el = figureRef.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setInView(entry.isIntersecting),
-      { threshold: 0.5 },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const onChange = () => setPageVisible(document.visibilityState === "visible");
-    document.addEventListener("visibilitychange", onChange);
-    return () => document.removeEventListener("visibilitychange", onChange);
-  }, []);
-
-  const running = !hovered && !keyboardFocus && inView && pageVisible && !isOpen;
+  const { ref: figureRef, running: unheld, handlers: holdHandlers } = useAdvanceHold<HTMLElement>(0.5);
+  const running = unheld && !isOpen;
   const media = items.map((item) => item.media);
 
   // The tallest proportions in the group, so the frame holds one height for all of them.
@@ -267,22 +246,7 @@ export const ProseImageGroup: React.FC<{ items: GroupItem[] }> = ({ items }) => 
   );
 
   return (
-    <figure
-      ref={figureRef}
-      className={`${styles.figure} ${styles.group}`}
-      // A touch "hover" is the tap itself and is followed by no leave until the next tap
-      // elsewhere, so it would park the advance indefinitely. Only a real pointer holds it.
-      onPointerEnter={(event) => { if (event.pointerType !== "touch") setHovered(true); }}
-      onPointerLeave={() => setHovered(false)}
-      // Keyboard focus only: a mouse press focuses a button in most engines, and holding the
-      // advance for as long as that focus lingers would stop it after any click.
-      onFocus={(event) => setKeyboardFocus(event.target.matches(":focus-visible"))}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-          setKeyboardFocus(false);
-        }
-      }}
-    >
+    <figure ref={figureRef} className={`${styles.figure} ${styles.group}`} {...holdHandlers}>
       <div className={styles.frame} data-matted={false}>
         {openable ? (
           // The name falls through to the visible picture's `alt`; the others are hidden.

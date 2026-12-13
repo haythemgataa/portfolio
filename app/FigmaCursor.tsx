@@ -29,6 +29,15 @@
  */
 import { HAND_FILL_D, HAND_LINES_D, HAND_OUTLINE_D } from './handPaths';
 
+/**
+ * The cursor's orange and the light ink on its name pill, from the accent tokens in globals.css —
+ * the same fill the conversation's bubbles use. Through `style` rather than the `fill` attribute,
+ * because a presentation attribute does not resolve `var()`.
+ */
+const ACCENT_FILL = { fill: 'var(--accent)' };
+const ACCENT_STROKE = { stroke: 'var(--accent)' };
+const ON_ACCENT_FILL = { fill: 'var(--on-accent)' };
+
 type FigmaCursorProps = {
   /** The name pill. Offset when the hand shows, to cancel the hotspot shift — see the styles. */
   nameClassName?: string,
@@ -59,7 +68,7 @@ const FigmaCursor: React.FC<FigmaCursorProps> = ({
     <g className={nameClassName} filter="url(#figmaCursorNameShadow)">
       <path
         d="M18.2649 28.3071C18.2649 21.1274 24.0852 15.3071 31.2649 15.3071H71.2622C78.4419 15.3071 84.2622 21.1274 84.2622 28.3071V28.3071C84.2622 35.4868 78.4419 41.3071 71.2622 41.3071H31.2649C24.0852 41.3071 18.2649 35.4868 18.2649 28.3071V28.3071Z"
-        fill="#FB4107"
+        style={ACCENT_FILL}
         shapeRendering="crispEdges"
       />
       <path
@@ -67,7 +76,7 @@ const FigmaCursor: React.FC<FigmaCursorProps> = ({
         stroke="white"
         shapeRendering="crispEdges"
       />
-      <g fill="white">
+      <g style={ON_ACCENT_FILL}>
         <path d="M28.4094 32.2924V24.3602H29.4826V27.7664H33.6354V24.3602H34.7086V32.2924H33.6354V28.6413H29.4826V32.2924H28.4094Z" />
         <path d="M37.3833 28.1163H36.3567C36.555 26.7515 37.4533 25.9466 38.9697 25.9466C40.6262 25.9466 41.4311 26.9148 41.4311 28.3613V30.7993C41.4311 31.5109 41.4894 31.9541 41.6527 32.2924H40.5678C40.4512 32.0475 40.4162 31.6859 40.4045 31.3126C39.8796 32.0941 39.0397 32.4324 38.2931 32.4324C37.01 32.4324 36.1468 31.8375 36.1468 30.6593C36.1468 29.8078 36.6134 29.1895 37.5232 28.8862C38.3631 28.6063 39.2147 28.5363 40.4045 28.5246V28.3846C40.4045 27.3814 39.9379 26.8332 38.8764 26.8332C37.9899 26.8332 37.5116 27.3231 37.3833 28.1163ZM37.1966 30.636C37.1966 31.2076 37.6749 31.5459 38.3981 31.5459C39.5413 31.5459 40.4045 30.6477 40.4045 29.5861V29.2945C37.7682 29.3178 37.1966 29.8778 37.1966 30.636Z" />
         <path d="M43.28 34.9987C43.0467 34.9987 42.8017 34.9404 42.6734 34.9054V34.1122H42.9884C43.7466 34.1122 43.9566 33.9605 44.5631 32.5724L44.7731 32.0941L42.2418 26.0983H43.35L45.0297 30.1927L45.3097 31.0209L45.5897 30.1927L47.2228 26.0983H48.2726L45.3797 33.109C44.7614 34.6021 44.3532 34.9987 43.28 34.9987Z" />
@@ -81,7 +90,7 @@ const FigmaCursor: React.FC<FigmaCursorProps> = ({
       <g className={pointerClassName} filter="url(#figmaCursorArrowShadow)">
         <path
           d="M10.9965 20.7803L5.75593 7.95432C5.48533 7.29205 6.13025 6.62296 6.81026 6.86047L19.9799 11.4602C20.6801 11.7048 20.7357 12.6648 20.0684 12.9878L15.126 15.3795C14.9465 15.4664 14.8042 15.614 14.7249 15.7957L12.5404 20.7979C12.2455 21.4733 11.2751 21.4623 10.9965 20.7803Z"
-          fill="#FB4107"
+          style={ACCENT_FILL}
         />
         <path
           d="M5.36828 8.11052C4.96238 7.11711 5.93004 6.11318 6.95006 6.46944L20.1192 11.0685C21.1694 11.4353 21.253 12.876 20.2522 13.3605L15.3093 15.7518C15.2196 15.7952 15.1484 15.8692 15.1087 15.96L12.9248 20.9627C12.4823 21.9757 11.0261 21.959 10.6081 20.936L5.36828 8.11052Z"
@@ -109,7 +118,7 @@ const FigmaCursor: React.FC<FigmaCursorProps> = ({
             fillRule="evenodd"
             clipRule="evenodd"
             d={HAND_LINES_D}
-            fill="#FB4107"
+            style={ACCENT_FILL}
           />
         </g>
         {/* The marks the clap throws off. Inside the pointer group on purpose, so they scale
@@ -119,7 +128,7 @@ const FigmaCursor: React.FC<FigmaCursorProps> = ({
             until the clap, so they cost nothing the rest of the time. */}
         <g
           className={sparkClassName}
-          stroke="#FB4107"
+          style={ACCENT_STROKE}
           strokeWidth="1.4"
           strokeLinecap="round"
           fill="none"

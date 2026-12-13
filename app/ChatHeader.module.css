@@ -1,0 +1,802 @@
+/* The floating conversation header: a capsule pinned 10px from the top of the window.
+
+     ╭──────────────────────────────────────────────────────────────╮
+     │ (av) Haythem Gataa ›              [ Home │ Gallery ]   (CV)  │
+     │      Product Designer & Engineer                             │
+     ╰──────────────────────────────────────────────────────────────╯
+
+   The pinned box is the full-bleed band around the capsule, `--chat-header-height` tall, fixed
+   rather than measured because every sticky element below parks at `--sticky-top`, which the layout
+   sets to this, and the fade under the header pins on the same pixel. */
+
+/* Zero-height marker at the very top of the document. The header sits directly after it, so the
+   first pixel of scroll takes it out of view and the header counts as stuck. */
+.sentinel {
+  height: 1px;
+  margin-bottom: -1px;
+}
+
+/* The home page's opening drop: the capsule's row sits 120px from the top of the window (this, plus
+   the bar's own 10px) until the page scrolls it up to dock. `HeroMorph` reads its height as the
+   distance over which the header forms, so the two cannot disagree. */
+.heroSpace {
+  height: 110px;
+}
+
+/* Half the drop on a phone, where the introduction already wraps to twice the lines and the whole
+   opening has less height to spend. */
+@media (max-width: 480px) {
+  .heroSpace {
+    height: 56px;
+  }
+}
+
+/* Full-bleed: pulled out to the viewport's edges so its ground spans the window once stuck, with
+   the capsule pushed back in to the column — the old tab bar's wrapper, for the same reasons. At
+   rest it is transparent and the capsule floats over the glow. */
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  box-sizing: border-box;
+  height: var(--chat-header-height);
+  margin: 0 calc(50% - 50vw);
+  padding: var(--chat-header-inset) calc(50vw - 50%) 0;
+  background-color: transparent;
+  transition: background-color 160ms ease;
+}
+
+.bar[data-stuck="true"] {
+  background-color: var(--background-primary);
+}
+
+/* ── The opening, on the home page ──────────────────────────────────────────
+   `--p` is how formed the header is: 1 everywhere, and on the home page the scroll's progress
+   through the hero's opening (`--hero-p`, written by `HeroMorph`; 0 before it runs, which is where
+   the page is when it loads). Everything below that changes with it is a transform or an opacity,
+   so a frame is one variable and a composite. The band behind the stuck header comes up with it
+   rather than snapping on at the first pixel of scroll. */
+.bar {
+  --p: 1;
+}
+
+.bar[data-hero] {
+  --p: var(--hero-p, 0);
+}
+
+.bar[data-hero][data-stuck="true"] {
+  background-color: color-mix(in srgb, var(--background-primary) calc(var(--p) * 100%), transparent);
+  transition: none;
+}
+
+.capsule {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  height: var(--chat-capsule-height);
+  /* 8px from the capsule's edge to the avatar and to the CV button, the same as above and below
+     them: the avatar sits 2px inside its own button, centred in the hover pill's rounded end, so the
+     left padding is 6. */
+  padding: 0 8px 0 6px;
+  border-radius: 26px;
+  isolation: isolate;
+}
+
+/* The capsule's surface, on a layer of its own so the opening can bring it up (`--p`) without
+   touching what sits on it. The lifted edge (`--edge-ink`): an outline over the shadow rather than
+   a border inside it. */
+.capsule::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  outline: 1px solid var(--edge-ink);
+  border-radius: inherit;
+  background-color: var(--background-primary);
+  background-color: color-mix(in srgb, var(--background-primary) 82%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(16px) saturate(1.4);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.04),
+    0 6px 20px rgba(0, 0, 0, 0.06);
+  box-shadow:
+    0 1px 2px light-dark(rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0.3)),
+    0 6px 20px light-dark(rgba(0, 0, 0, 0.06), rgba(0, 0, 0, 0.35));
+  opacity: clamp(0, (var(--p) - 0.3) / 0.7, 1);
+  scale: calc(0.97 + 0.03 * clamp(0, (var(--p) - 0.3) / 0.7, 1));
+}
+
+/* ── Who ──────────────────────────────────────────────────────────────────── */
+.heading {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font: inherit;
+}
+
+/* The name is a button: it opens the contact card. Quiet at rest, the muted fill under the pointer,
+   shaped to the capsule's own curve so the hover reads as part of it. */
+.contact {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  box-sizing: border-box;
+  height: 40px;
+  padding: 0 10px 0 2px;
+  border: 0;
+  border-radius: 20px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms ease, scale 250ms var(--ease-spring);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.contact:active {
+  scale: 0.98;
+}
+
+@media (hover: hover) {
+  .contact:hover {
+    background-color: var(--background-muted);
+  }
+}
+
+.contact[aria-expanded="true"] {
+  background-color: var(--background-muted);
+}
+
+.contact:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* The avatar's slot. On the home page's opening it carries the print up and to the left, to the
+   corner the hero starts from (8px left and 2px up of where the disc sits), and brings it home as
+   the header forms. */
+.avatar {
+  position: relative;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  transform: translate(calc((1 - var(--p)) * -8px), calc((1 - var(--p)) * -2px));
+}
+
+/* The photo is a cutout on transparency, so this fill is the ground it stands on: the page's raised
+   surface, `--background-muted` — light grey in light, dark grey in dark — the well the old
+   portfolio's print stood in. It was the page's ink, inverted against the page, which made the
+   portrait the darkest thing in a light capsule. On the home page it stays hidden and the print
+   becomes it (below); everywhere else it is the avatar. */
+.disc {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background-color: var(--background-muted);
+}
+
+/* The print: 52px, tilted, at full size at the top, and by the end the disc itself — not a picture
+   fading into one. Two pictures cross-fading at different sizes and offsets showed the face twice as
+   the header docked; so on the home page the disc stays hidden and this one element becomes it.
+   Everything that differs is interpolated on `--p` and lands on the disc's value at 1: the corner
+   rounds from the print's 8px to a circle, the white rim and the shadow fade out, the hairline
+   moves out from the rim's inner edge to the picture's, and the picture's edge softens into the
+   disc's radial fade. Its look at the top is `ProfileHeader.module.css`'s `.profilePhoto`, with the
+   rim moved from the border onto an overlay (`::after`) so the picture can fill the whole box, as
+   the disc's does. Only the corner, the hairline's place and the shadow repaint, on a 52px element. */
+.bar[data-hero] .disc {
+  opacity: 0;
+}
+
+.avatar .print {
+  /* 0 at the top, 1 docked: the scale is 52px → 36px. */
+  --to-disc: var(--p);
+  --print-scale: calc(1 - var(--to-disc) * 0.3077);
+  --print-corner: calc(var(--photo-radius) + (26px - var(--photo-radius)) * var(--to-disc));
+
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 0;
+  border-radius: var(--print-corner);
+  /* The disc's ground, so the cutout stands on the same grey as it does in the capsule. */
+  background-color: var(--background-muted);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, calc(0.06 * (1 - var(--to-disc)))),
+    0 3px 8px rgba(0, 0, 0, calc(0.12 * (1 - var(--to-disc))));
+  transform: scale(var(--print-scale)) rotate(calc((1 - var(--to-disc)) * -1.2deg));
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+/* The disc's radial fade, written against the farthest corner so it can start as no fade at all: at
+   the top the solid part reaches the corners and the picture is a plain rounded square; docked it
+   is solid to 46.7% and gone by 70.7% of the half-diagonal, which is the disc's 66% and 100% of its
+   radius. */
+.avatar .print img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  -webkit-mask-image: radial-gradient(
+    circle farthest-corner,
+    #000 calc(46.7% + 53.3% * (1 - var(--to-disc))),
+    transparent calc(70.7% + 29.3% * (1 - var(--to-disc)))
+  );
+  mask-image: radial-gradient(
+    circle farthest-corner,
+    #000 calc(46.7% + 53.3% * (1 - var(--to-disc))),
+    transparent calc(70.7% + 29.3% * (1 - var(--to-disc)))
+  );
+}
+
+/* The hairline: inside the rim at the top, on the picture's edge docked, and as thick as the disc's
+   at every scale. */
+.avatar .print::before {
+  inset: calc(var(--photo-rim) * (1 - var(--to-disc)));
+  border-width: calc(1px / var(--print-scale));
+  border-radius: calc(var(--print-corner) - var(--photo-rim) * (1 - var(--to-disc)));
+}
+
+/* The white rim, over the picture's edge, fading as the print becomes the disc. */
+.avatar .print::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: var(--photo-rim) solid var(--background-primary);
+  border-color: light-dark(var(--background-primary), var(--background-hover));
+  border-radius: inherit;
+  opacity: calc(1 - var(--to-disc));
+  pointer-events: none;
+}
+
+/* The portrait fades into its disc rather than being cut by it: a radial mask, solid to about
+   two thirds of the radius and gone at the edge, so the cutout's hat and shoulders dissolve into the
+   disc's ground instead of ending on a hard inner circle. It replaced a 3px inset, which drew
+   exactly that circle. */
+.disc img,
+.cardAvatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 999px;
+  -webkit-mask-image: radial-gradient(closest-side, #000 66%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 66%, transparent 100%);
+}
+
+/* The picture's hairline, drawn over its edge. */
+.disc::after,
+.cardAvatar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.identity {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  /* The name arrives last, as the capsule finishes forming, sliding in from the avatar's side. */
+  opacity: clamp(0, (var(--p) - 0.55) / 0.45, 1);
+  transform: translateX(calc((1 - clamp(0, (var(--p) - 0.55) / 0.45, 1)) * -8px));
+}
+
+/* Off the home page the header is simply formed. Leaving the home page from its top therefore
+   changes `--p` from 0 to 1 at once, so there — and only there, since on the opening the scroll is
+   the clock and a transition would only make it lag — the change is animated. */
+.bar:not([data-hero]) .avatar,
+.bar:not([data-hero]) .disc,
+.bar:not([data-hero]) .identity,
+.bar:not([data-hero]) .capsule::before {
+  transition: transform 420ms var(--ease-spring), opacity 220ms ease, scale 420ms var(--ease-spring);
+}
+
+/* Until it has formed, the name is not something to point at: no hover fill around the print. */
+.bar[data-hero]:not([data-formed]) .contact {
+  background-color: transparent;
+}
+
+.nameRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.name {
+  overflow: hidden;
+  color: var(--foreground-primary);
+  font-size: 14px;
+  font-weight: var(--weight-emphasis);
+  line-height: 18px;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.chevron {
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  color: var(--foreground-tertiary);
+  transition: transform 360ms var(--ease-spring);
+}
+
+.contact[aria-expanded="true"] .chevron {
+  transform: rotate(90deg);
+}
+
+.status {
+  overflow: hidden;
+  color: var(--foreground-secondary);
+  font-size: var(--secondary-type-size);
+  line-height: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.muted {
+  color: var(--foreground-tertiary);
+}
+
+/* The availability line: a static green presence dot before the words. The words are their own
+   span so a narrow phone can end them in an ellipsis while the dot stays whole. */
+.available {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.availableText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dot {
+  position: relative;
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background-color: var(--green);
+}
+
+
+/* ── Segments ───────────────────────────────────────────────────────────────
+   Two equal segments on the muted track, and one thumb on the page's ground sliding between them.
+   The thumb's offset is `--index` times its own width, so no label is measured. In dark the thumb
+   steps up to the hover surface, since the page's ground on the muted track would read as a hole. */
+.segments {
+  --segment: 76px;
+
+  position: relative;
+  display: grid;
+  flex-shrink: 0;
+  grid-auto-columns: var(--segment);
+  grid-auto-flow: column;
+  height: 36px;
+  padding: 3px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background-color: var(--background-muted);
+}
+
+/* ── The page switch and the CV, on the opening ──────────────────────────────
+   At the top of the home page they stand on the glow rather than in a capsule, and a muted grey
+   pill there read as a patch on the colour. So they start as glass — the page's ground at half
+   strength, blurred and saturated, with the lifted edge — which lets the gradient through, and
+   turn into the capsule's muted pills as it forms. They also start lower, beside the signature
+   and just above the introduction, and rise into the capsule's row with it.
+
+   Docked, both are bordered: a hairline in `--border`, which sets them off from the capsule's glass
+   as controls rather than as patches of grey. It is an outline drawn inside the edge
+   (`outline-offset: -1px`) rather than a border, so it moves nothing — the thumb's arithmetic
+   included. On the opening the same line starts as the glass's lifted edge and becomes it. */
+.segments,
+.cv {
+  --glass: color-mix(in srgb, var(--background-primary) 48%, transparent);
+
+  outline: 1px solid var(--border);
+  outline-offset: -1px;
+}
+
+.bar[data-hero] .segments,
+.bar[data-hero] .cv {
+  transform: translateY(calc((1 - var(--p)) * 40px));
+  outline: 1px solid color-mix(in srgb, var(--edge-ink) calc((1 - var(--p)) * 100%), var(--border));
+  background-color: color-mix(in srgb, var(--background-muted) calc(var(--p) * 100%), var(--glass));
+  -webkit-backdrop-filter: blur(14px) saturate(1.6);
+  backdrop-filter: blur(14px) saturate(1.6);
+  box-shadow: 0 2px 10px light-dark(rgba(2, 6, 23, calc((1 - var(--p)) * 0.06)), rgba(0, 0, 0, calc((1 - var(--p)) * 0.3)));
+}
+
+/* The scroll is the clock here; a colour transition would only trail it. */
+.bar[data-hero] .cv {
+  transition: color 150ms ease, scale 250ms var(--ease-spring);
+}
+
+.thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: var(--segment);
+  height: 30px;
+  border-radius: 999px;
+  /* The page's ink — near-black in light, near-white in dark — with the label in the page's ground:
+     the selection inverts what it sits on, the old tab bar's pill, on the glass and in the capsule
+     alike. */
+  background-color: var(--foreground-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+  transform: translateX(calc(var(--index) * 100%));
+  transition: transform 420ms var(--ease-spring);
+}
+
+.segment {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  color: var(--foreground-secondary);
+  font-size: 13px;
+  font-weight: var(--weight-action);
+  text-decoration: none;
+  transition: color 160ms ease, scale 250ms var(--ease-spring);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.segment:active {
+  scale: var(--press-scale);
+}
+
+.segment[data-active="true"] {
+  color: var(--background-primary);
+}
+
+@media (hover: hover) {
+  .segment:hover:not([data-active="true"]) {
+    color: var(--foreground-primary);
+  }
+}
+
+.segment:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+
+/* ── CV ─────────────────────────────────────────────────────────────────── */
+.cv {
+  position: relative;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background-color: var(--background-muted);
+  color: var(--foreground-secondary);
+  transition: background-color 150ms ease, color 150ms ease, scale 250ms var(--ease-spring);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cvIcon {
+  width: 16px;
+  height: 16px;
+}
+
+.cv:active {
+  scale: var(--press-scale);
+}
+
+@media (hover: hover) {
+  .cv:hover {
+    background-color: var(--background-hover);
+    color: var(--foreground-primary);
+  }
+
+  .cv:hover .tip {
+    --tip-y: 0px;
+    opacity: 1;
+  }
+}
+
+.cv:focus-visible,
+.bar[data-hero] .cv:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.cv:focus-visible .tip {
+  --tip-y: 0px;
+  opacity: 1;
+}
+
+.tip {
+  --tip-y: -4px;
+
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  transform: translateY(var(--tip-y));
+  padding: 4px 8px;
+  border-radius: 6px;
+  background-color: var(--foreground-primary);
+  color: var(--background-primary);
+  font-size: var(--secondary-type-size);
+  line-height: var(--line-height);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+
+/* ── The contact card ───────────────────────────────────────────────────────
+   Opened by the name, hanging under the capsule's left end: who, where, every way to reach them,
+   and the CV — the contact sheet a messaging app shows when you press the name at the top. */
+.card {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  width: min(320px, 100%);
+  box-sizing: border-box;
+  padding: 14px;
+  outline: 1px solid var(--edge-ink);
+  border-radius: 20px;
+  background-color: var(--background-primary);
+  box-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.04),
+    0 12px 32px rgba(0, 0, 0, 0.1);
+  box-shadow:
+    0 2px 4px light-dark(rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0.3)),
+    0 12px 32px light-dark(rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.45));
+  transform-origin: top left;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card {
+    animation: cardIn 320ms var(--ease-spring);
+  }
+}
+
+@keyframes cardIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 2px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.cardAvatar {
+  position: relative;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  background-color: var(--background-muted);
+}
+
+.cardName {
+  margin: 0;
+  color: var(--foreground-primary);
+  font-size: var(--type-size);
+  font-weight: var(--weight-emphasis);
+  line-height: 20px;
+}
+
+.cardLine {
+  margin: 0;
+  color: var(--foreground-secondary);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.cardList {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row,
+.cardCv {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  height: 38px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--foreground-primary);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 150ms ease, scale 250ms var(--ease-spring);
+}
+
+.row:active {
+  scale: 0.98;
+}
+
+@media (hover: hover) {
+  .row:hover,
+  .cardCv:hover {
+    background-color: var(--background-muted);
+  }
+}
+
+.row:focus-visible,
+.cardCv:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+
+.rowIcon {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  color: var(--foreground-secondary);
+}
+
+.rowPlatform {
+  font-weight: var(--weight-action);
+}
+
+/* The external-link arrow after a profile's handle: these rows leave the site. */
+.rowArrow {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--foreground-tertiary);
+}
+
+.rowHandle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--foreground-tertiary);
+  text-align: right;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.copyMark {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  color: var(--foreground-tertiary);
+}
+
+.copyGlyph,
+.checkGlyph {
+  grid-area: 1 / 1;
+  width: 14px;
+  height: 14px;
+  transition: opacity 160ms ease, transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.checkGlyph {
+  color: var(--green);
+  opacity: 0;
+  transform: scale(0.5);
+}
+
+.row[data-copied] .copyGlyph {
+  opacity: 0;
+  transform: scale(0.5);
+}
+
+.row[data-copied] .checkGlyph {
+  opacity: 1;
+  transform: none;
+}
+
+.cardCv {
+  justify-content: center;
+  margin-top: 8px;
+  background-color: var(--background-muted);
+  font-weight: var(--weight-action);
+}
+
+@media (hover: hover) {
+  .cardCv:hover {
+    background-color: var(--background-hover);
+  }
+}
+
+.air {
+  height: 24px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar,
+  .contact,
+  .chevron,
+  .thumb,
+  .segment,
+  .cv,
+  .tip {
+    transition: none;
+  }
+}
+
+/* On a phone the capsule keeps the name and the segments; the CV moves into the contact card,
+   where it already is, and the status line goes so the name has the room. */
+@media (max-width: 480px) {
+  /* The room for "Open to remote opportunities" under the name, found a few pixels at a time: it
+     needs 157px at 12px, and at 375px wide the name's column had 116. Narrower segments, tighter
+     insets and an 11px status line close the gap; a narrower phone still ends it in an ellipsis
+     rather than pushing into the segments. */
+  .capsule {
+    gap: 4px;
+    padding: 0 5px;
+  }
+
+  .segments {
+    --segment: 54px;
+  }
+
+  .contact {
+    gap: 8px;
+    padding: 0 4px 0 0;
+  }
+
+  .available {
+    gap: 5px;
+  }
+
+  .status {
+    font-size: 11px;
+  }
+
+  /* The dev deploy's badge is the one thing up here a visitor does not need, and beside the name it
+     cut the name to "Haythe…". */
+  .nameRow > :not(.name):not(.chevron) {
+    display: none;
+  }
+
+  .cv {
+    display: none;
+  }
+
+  /* The byline goes on a phone, so the name has the room; availability stays, being the line a
+     visitor most wants answered. */
+  .status:not(.available) {
+    display: none;
+  }
+}

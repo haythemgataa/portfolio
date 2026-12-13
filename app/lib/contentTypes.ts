@@ -109,9 +109,9 @@ export type ContactItem = {
  * The test is the URL's *scheme*, not the row's position or its label. That is the same choice
  * `section.key` makes over `section.label`: a rename or a reorder cannot invalidate it, where
  * "the first row" and "the one called Email" both can. It lives here beside the type, rather
- * than in `Profile.tsx`, because the Studio's canvas has to pick the same treatment for the same
- * row — an editor that shows one pill where the build emits the other is the single failure an
- * edit-in-place editor cannot have.
+ * than in one component, because the contact card, the home page and the Studio's canvas all
+ * have to pick the same treatment for the same row — an editor that shows one pill where the
+ * build emits the other is the single failure an edit-in-place editor cannot have.
  */
 export function isAddressContact(item: ContactItem): boolean {
   return item.url?.startsWith('mailto:') ?? false;
@@ -172,6 +172,12 @@ export type CvProfile = {
   location?: string;
   /** Markdown. */
   about?: string;
+  /**
+   * A short status, drawn under the name in the header with a green dot — "Open to remote opportunities".
+   * Content rather than markup because it is a fact about the person that changes, and omitted
+   * when it is not true: the header then shows the byline in that slot instead, with no dot.
+   */
+  availability?: string;
   /** Filename in the public/media/ pool. */
   photo: string;
   /**
@@ -185,6 +191,13 @@ export type CvProfile = {
    * Studio's `cvUses`) or the sweep will report these as orphans and delete them.
    */
   galleryPreview?: string[];
+  /**
+   * The companies at the top of the home page, as tiles: each a name (the tile's tooltip and
+   * accessible name) and a pool file, a square tile face (`*-tile.svg`). Ordered. A new kind of
+   * reference like `galleryPreview`, so it is counted in `collectReferences` and the Studio's
+   * `cvUses`, or the sweep would report the tiles as orphans.
+   */
+  companies?: { name: string; tile: string }[];
 };
 
 /**
@@ -323,7 +336,7 @@ export type ResolvedSection = {
   items: ResolvedItem[];
 };
 
-export type ResolvedProfile = Omit<CvProfile, 'photo' | 'galleryPreview'> & {
+export type ResolvedProfile = Omit<CvProfile, 'photo' | 'galleryPreview' | 'companies'> & {
   /** Absolute public URL. */
   profilePhoto: string;
   /**
@@ -332,6 +345,8 @@ export type ResolvedProfile = Omit<CvProfile, 'photo' | 'galleryPreview'> & {
    * the same way a missing gallery file is, so one bad name cannot fail the export.
    */
   galleryPreview: ResolvedMedia[];
+  /** `companies` with each tile resolved to its URL; a tile missing from the pool is dropped. */
+  companies: { name: string; tileUrl: string }[];
   /**
    * `byline` split into plain and muted runs — what actually renders. `byline` itself is the
    * brace-stripped plain string, which is what the metadata layer wants.
@@ -440,6 +455,26 @@ export function headingIconFiles(heading?: string): string[] {
   return splitHeading(heading)
     .filter((p): p is { kind: 'token'; file: string } => p.kind === 'token')
     .map((p) => p.file);
+}
+
+/**
+ * Every `![alt](file)` in a stretch of markdown, in document order — the pool references a case
+ * study and the home page's conversation hold in prose, and so both of what the sweep has to count.
+ * One parser for both, so a fix to what counts as a reference cannot reach one and miss the other.
+ *
+ * Only bare filenames count. An absolute or protocol-relative URL is somebody else's file, and
+ * naming it here would have the counter protecting something that is not in the pool. The regex is
+ * rebuilt per call for the `lastIndex` reason above.
+ */
+export function markdownImageFiles(markdown: string): string[] {
+  const pattern = /!\[[^\]]*\]\(\s*([^)\s]+)(?:\s+"[^"]*")?\s*\)/g;
+  const files: string[] = [];
+  for (let match = pattern.exec(markdown); match !== null; match = pattern.exec(markdown)) {
+    const src = match[1];
+    if (/^[a-z][a-z0-9+.-]*:/i.test(src) || src.startsWith('/')) continue;
+    files.push(src);
+  }
+  return files;
 }
 
 /**

@@ -9,9 +9,9 @@ import styles from "./StickyFade.module.css";
  * Two callers with two different ideas of "stuck", which is why the state can come from either
  * side:
  *
- * - **`Tabs` passes it in.** The bar already computes its own stuck state — the same flag drives
- *   its background and switches off the pill's glow reflection — so a second observer here would
- *   be a second answer to a question already answered.
+ * - **A header passes it in**: `ChatHeader`, and the CV's tab bar on the Studio's canvas. Each
+ *   already computes its own stuck state for its own band, so a second observer here would be a
+ *   second answer to a question already answered.
  * - **A case study leaves it out** and this observes for itself. There is no bar on that route,
  *   so nothing else needs to know, and the alternative was making the layout carry an effect for
  *   a purely visual detail.

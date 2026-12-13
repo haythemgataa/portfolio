@@ -1,0 +1,219 @@
+/* The chat input. `position: sticky` at the bottom of the window while the conversation is on
+   screen, docked under its last message once the reader reaches the end — the case study's demo
+   button's arrangement. It is the last child of the thread, so the thread is what bounds it: it
+   never floats over the footer. */
+.dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 14;
+  padding: 16px 0 20px;
+}
+
+/* The page's ground behind the input, fading out upwards, full-bleed, so the conversation scrolling
+   under it dissolves rather than being cut by the input's edge. Painted under the input only, and
+   click-through. */
+.dock::before {
+  content: "";
+  position: absolute;
+  top: -24px;
+  bottom: 0;
+  left: calc(50% - 50vw);
+  right: calc(50% - 50vw);
+  z-index: -1;
+  background: linear-gradient(
+    to top,
+    var(--background-primary) 0%,
+    var(--background-primary) 55%,
+    var(--background-primary-fade) 100%
+  );
+  pointer-events: none;
+}
+
+/* Turnstile's slot, empty for nearly everyone. When Cloudflare does want a click, the widget
+   appears here, directly above the input it is guarding. */
+.widget:not(:empty) {
+  margin-bottom: 8px;
+}
+
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 6px 6px 6px 16px;
+  /* The lifted edge (`--edge-ink`): an outline over the shadow rather than a border inside it, so
+     the shadow shows through where the two meet. */
+  outline: 1px solid var(--edge-ink);
+  border-radius: 24px;
+  background-color: var(--background-primary);
+  /* The floating demo button's lift, so the input reads as sitting over the page while it floats. */
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.04),
+    0 4px 16px rgba(0, 0, 0, 0.06);
+  box-shadow:
+    0 1px 2px light-dark(rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0.3)),
+    0 4px 16px light-dark(rgba(0, 0, 0, 0.06), rgba(0, 0, 0, 0.35));
+  transition: outline-color 150ms ease;
+}
+
+.composer:focus-within {
+  outline-color: color-mix(in srgb, var(--overlay-ink) 16%, transparent);
+}
+
+/* The fields carry no chrome of their own: the composer is the box. `max(16px, …)` because mobile
+   Safari zooms into any focused field under 16px and leaves the page zoomed afterwards. */
+.field {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 34px;
+  margin: 0;
+  padding: 7px 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--foreground-primary);
+  font: inherit;
+  font-size: max(16px, var(--type-size));
+  line-height: 20px;
+}
+
+.field::placeholder {
+  color: var(--foreground-tertiary);
+}
+
+.message {
+  height: auto;
+  min-height: 34px;
+  max-height: calc(20px * 6 + 14px);
+  resize: none;
+  overflow-y: auto;
+}
+
+/* The second step: name and email side by side, divided by a hairline, then Skip and Send. */
+.details .field + .field {
+  padding-left: 12px;
+  border-left: 1px solid var(--border);
+}
+
+.details {
+  align-items: center;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.skip {
+  height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--foreground-tertiary);
+  font: inherit;
+  font-size: var(--tab-type-size);
+  font-weight: var(--weight-action);
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+@media (hover: hover) {
+  .skip:hover {
+    background-color: var(--background-muted);
+    color: var(--foreground-primary);
+  }
+}
+
+/* Send: the sent bubble's orange, so the button and what it makes are one colour. Muted while
+   there is nothing to send. */
+.send {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background-color: var(--accent);
+  color: var(--on-accent);
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, transform 280ms var(--ease-spring);
+}
+
+.send svg {
+  width: 16px;
+  height: 16px;
+}
+
+.send:active:not(:disabled) {
+  transform: scale(0.9);
+}
+
+.send:disabled {
+  background-color: var(--background-muted);
+  color: var(--foreground-tertiary);
+  cursor: default;
+}
+
+.send:focus-visible,
+.skip:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.honeypot {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .composer,
+  .skip,
+  .send {
+    transition: none;
+  }
+}
+
+/* On a phone the two fields stack, each on a line of its own, with Skip and Send under them. */
+@media (max-width: 480px) {
+  .details {
+    flex-wrap: wrap;
+    border-radius: 20px;
+    padding-left: 14px;
+  }
+
+  .details .field {
+    flex-basis: 100%;
+  }
+
+  .details .field + .field {
+    padding-left: 0;
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .details .actions {
+    flex-basis: 100%;
+    justify-content: flex-end;
+  }
+}

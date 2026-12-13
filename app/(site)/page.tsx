@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
-import Profile from "../Profile";
+import Conversation from "../Conversation";
+import Hero from "../Hero";
 import { personJsonLd } from "../lib/agentReadable";
 import { loadProfileData } from "../lib/contentLoader";
+import { loadConversation } from "../lib/conversationLoader";
+import { loadGalleryItems } from "../lib/galleryLoader";
+import { isAddressContact } from "../lib/contentTypes";
 
 // Title and description are inherited from the root layout, which already names the CV. The
 // canonical has to be declared per route rather than there — see the note in `layout.tsx`.
@@ -10,7 +14,13 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  const cv = await loadProfileData();
+  const [cv, conversation, gallery] = await Promise.all([loadProfileData(), loadConversation(), loadGalleryItems()]);
+  // The opening's carousel is the gallery's pictures, in its order: each one's URL and shape. Videos
+  // are left out — a poster standing still in a row of pictures reads as a picture that will not
+  // load. Only what the carousel draws crosses to the client, not captions or tags.
+  const slides = gallery.flatMap((item) => (item.type === 'image'
+    ? [{ id: item.id, url: item.url, width: item.width, height: item.height }]
+    : []));
 
   return (
     <>
@@ -19,7 +29,7 @@ export default async function Home() {
 
           Rendered by this server component, so it is in the HTML whether or not the reader runs
           JavaScript, and on `/` only — the layout would hand it to `/gallery` as well. Not
-          inside `Profile`, which is a client component: the serialiser would then ship to every
+          inside `Conversation`, which is a client component: the serialiser would then ship to every
           browser for a block only the HTML needs. It changes nothing on screen: a script is
           `display: none`, and one typed as data is never run. React knows that too — it
           exempts data blocks from the warning it gives a script rendered on the client, which
@@ -28,7 +38,12 @@ export default async function Home() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: personJsonLd(cv) }}
       />
-      <Profile cv={cv} />
+      <Hero profile={cv.profile} slides={slides} />
+      <Conversation
+        conversation={conversation}
+        contactEmail={cv.contact.items.find(isAddressContact)?.handle}
+        photoUrl={cv.profile.profilePhoto}
+      />
     </>
   );
 }

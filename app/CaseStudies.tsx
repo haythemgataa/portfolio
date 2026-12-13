@@ -14,8 +14,8 @@ import type { ResolvedCaseStudy } from "./lib/contentTypes";
  * are the precedents, and an earlier `kind` discriminator was deleted precisely so that no entry
  * in the array could need different CSS.
  *
- * The `<section>` and its sticky `SectionHeader` stay up in `Profile.tsx`, exactly as the contact
- * block's do. Only the list is here, so the header geometry every sticky title depends on lives in
+ * The `<section>` and its sticky `SectionHeader` stay with the caller (the Studio's
+ * `CvCanvas.tsx`), exactly as the contact block's do. Only the list is here, so the header geometry every sticky title depends on lives in
  * one file.
  */
 

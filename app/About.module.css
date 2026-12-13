@@ -96,6 +96,12 @@
     animation: shimmer var(--shimmer-duration) linear var(--shimmer-delay) both;
   }
 
+  /* Once per page load, with the signature it follows: see `HeroMorph`. The hover sweep below is
+     the phrase's own and is unaffected. */
+  :global(:root[data-opening-played]) .description {
+    animation: none;
+  }
+
   .description strong {
     background-image:
       linear-gradient(

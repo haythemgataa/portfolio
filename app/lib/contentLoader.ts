@@ -133,10 +133,18 @@ async function resolveCaseStudies(
   return resolved;
 }
 
+/**
+ * `content/cv.json` as authored, unvalidated and unresolved: this loader's input, and the
+ * conversation's, which needs the raw headings and descriptions of the entries it names.
+ */
+export async function readCvFile(): Promise<CvFile> {
+  return JSON.parse(await fs.readFile(CV_PATH, 'utf8')) as CvFile;
+}
+
 export async function loadProfileData(): Promise<ResolvedCv> {
   let cv: CvFile;
   try {
-    cv = JSON.parse(await fs.readFile(CV_PATH, 'utf8')) as CvFile;
+    cv = await readCvFile();
   } catch (error) {
     throw new Error(`Failed to read content/cv.json: ${error}`);
   }

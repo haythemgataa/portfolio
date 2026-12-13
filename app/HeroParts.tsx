@@ -19,9 +19,16 @@ const MORPH_DISTANCE = 110;
  * Drives that morph. It renders nothing: it writes the scroll's progress through the distance above
  * (0 at the top, 1 once it is covered) to `--hero-p` on the two elements that read it — the header
  * and the hero's signature (`[data-hero-name]`) — which their stylesheets turn into the morph. One
- * number per frame, and every element it moves is either in the sticky header or fading — nothing
- * has to be repositioned against the scroll, which is the version that lags a frame behind the page
- * and judders.
+ * number per frame.
+ *
+ * **What moves is not on this clock where the engine has a better one.** This value reaches the
+ * page a frame after the compositor has scrolled it, and the segments and the CV rise against the
+ * docking header fast enough for that frame to show as a shake. So the parts that move — the print,
+ * the avatar's slot, the name, the segments and the CV, and the signature's fade — are also
+ * scroll-driven CSS animations over the same drop (`ChatHeader.module.css`, "The opening's
+ * movement"), which the compositor runs at the offset it draws. Where they are supported this value
+ * draws the rest — the capsule's surface, the colours, outlines and shadows, the print's corner and
+ * mask — and everywhere else it draws all of it.
  *
  * **Never on `<html>`, which is where it was.** A custom property is inherited, so a change on the
  * root is a style recalculation of every element in the document — about 1,800 on the home page —

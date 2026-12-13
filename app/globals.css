@@ -19,7 +19,9 @@
 
 /* The home page's opening progress, 0 at the top and 1 once the header has formed, written by
    `HeroMorph` once a frame onto the two elements that read it: the header (which derives its own,
-   inherited `--p` from it) and the hero's signature (its opacity).
+   inherited `--p` from it) and the hero's signature (its opacity). Where scroll-driven animations
+   are supported, what moves and fades is driven by those instead and this carries the colours and
+   shapes (see `ChatHeader.module.css`).
 
    **Registered so that it does *not* inherit, and that is the point of registering it.** An
    unregistered custom property is inherited, so a write restyles the whole subtree under the
@@ -208,6 +210,12 @@
   --chat-capsule-height: 52px;
   --chat-header-inset: 10px;
   --chat-header-height: calc(var(--chat-capsule-height) + 2 * var(--chat-header-inset));
+  /* The home page's opening drop: how far the header sits below its docked place at the top, and
+     so how far the page scrolls while it forms. Three things read it and must agree to the pixel:
+     the spacer that makes the drop (`.heroSpace`), the range of the scroll-driven animations that
+     move the header's parts and fade the signature, and `HeroMorph`, which measures the spacer for
+     the colours and shapes it still drives. Halved on a phone (below). */
+  --hero-drop: 110px;
   /* The tab labels' size, read by `.tab`, its `.pillLabel` twin (which must match it exactly or
      the handover smears) and the 404's Back pill, which restates `.tab`. A step under the prose's
      `--type-size`, at `--weight-action`: the tabs are controls rather than text, and at the
@@ -494,6 +502,9 @@
        beside it. The header's own 16px before the Show/Hide control is left alone: that gap
        separates two things which genuinely are separate. */
     --section-title-gap: 4px;
+    /* Half the opening's drop, where the introduction already wraps to twice the lines and the
+       whole opening has less height to spend. */
+    --hero-drop: 56px;
   }
 }
 

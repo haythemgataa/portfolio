@@ -17,18 +17,11 @@
 }
 
 /* The home page's opening drop: the capsule's row sits 120px from the top of the window (this, plus
-   the bar's own 10px) until the page scrolls it up to dock. `HeroMorph` reads its height as the
-   distance over which the header forms, so the two cannot disagree. */
+   the bar's own 10px) until the page scrolls it up to dock, 66px on a phone. `--hero-drop` is also
+   the range of the morph's scroll-driven animations, and `HeroMorph` measures this box, so the three
+   cannot disagree. */
 .heroSpace {
-  height: 110px;
-}
-
-/* Half the drop on a phone, where the introduction already wraps to twice the lines and the whole
-   opening has less height to spend. */
-@media (max-width: 480px) {
-  .heroSpace {
-    height: 56px;
-  }
+  height: var(--hero-drop);
 }
 
 /* Full-bleed: pulled out to the viewport's edges so its ground spans the window once stuck, with
@@ -54,10 +47,11 @@
    `--p` is how formed the header is: 1 everywhere, and on the home page the scroll's progress
    through the hero's opening (`--hero-p`, written onto this element by `HeroMorph`; 0 before it
    runs, which is where the page is when it loads). A frame is one variable, restyling this
-   subtree and nothing else; what changes with it is mostly transforms and opacities, but the
-   colours, outlines, shadows and the print's corner and mask below are interpolated too, so a frame
-   also repaints the header. The band behind the stuck header comes up with it rather than snapping
-   on at the first pixel of scroll. */
+   subtree and nothing else. What moves against the header is also a scroll-driven animation where
+   the engine has them, and that is what is on screen there (see "The opening's movement" below);
+   what `--p` still draws everywhere is the capsule's surface, the colours, outlines and shadows and
+   the print's corner and mask, so a frame repaints the header. The band behind the stuck header comes
+   up with it rather than snapping on at the first pixel of scroll. */
 .bar {
   --p: 1;
 }
@@ -427,6 +421,106 @@
 /* The scroll is the clock here; a colour transition would only trail it. */
 .bar[data-hero] .cv {
   transition: color 150ms ease, scale 250ms var(--ease-spring);
+}
+
+/* ── The opening's movement, on the scroll's own clock ───────────────────────
+   What moves against the header in the morph — the avatar's slot, the print's scale and tilt, the
+   name, the segments and the CV rising — is a scroll-driven animation over the drop, as well as the
+   `--p` rules above. Where the engine runs these (`@supports`), an animation outranks a
+   declaration, so the keyframes win; the `--p` rules stay as what an engine without them shows.
+
+   **On the main thread, these parts trailed the scroll.** The page and the docked header are moved
+   by the compositor as the finger moves, while `HeroMorph` only hears of the scroll afterwards, so
+   its value lands at least a frame late, and later whenever the main thread is busy. Most of the
+   morph sits still in the header, where lag cannot be seen; the segments and the CV are the
+   exception, rising 40px over a 56px drop on a phone, so a flick of 20px a frame leaves them 14px
+   out of place for that frame and they shake. Chromium runs a scroll-driven animation of
+   `transform` and `opacity` on the compositor, Safari threads them from 26.4, and either way they
+   are computed from the scroll offset the page is drawn at. Measured with the main thread held up
+   for 2.5s while the page was wheeled through the drop, on a screen grab taken outside the browser:
+   driven by `--p` the segments stayed 40px below their place, where `HeroMorph` had last left
+   them; as these animations they were where a page held still at that offset puts them, to the
+   pixel. Every one of them reports as composited in a trace.
+
+   Each keyframe set is the `--p` expression above, written as stops: a linear ramp between the same
+   values, with a hold where the expression clamps. Longhands rather than the `animation` shorthand,
+   which resets `animation-timeline` and `animation-range` and so has to come first, an ordering a
+   minifier is free to undo. The colours, outlines, shadows and the print's corner, rim, hairline and
+   mask stay on `--p`: they repaint rather than move, and a frame's lag in a colour is invisible.
+
+   **The capsule's surface stays on `--p` too, and it was one of these.** It fades and grows 3% in
+   place, so its lag cannot be seen either; and as an animation it lost the fade it does when the
+   home page is left from its top. Chromium starts no transition on a property whose animation is
+   removed in the same style change, so on the way to the gallery the surface snapped on instead of
+   fading in over its 220ms. */
+@supports (animation-timeline: scroll()) {
+  .bar[data-hero] .avatar,
+  .bar[data-hero] .print,
+  .bar[data-hero] .identity,
+  .bar[data-hero] .segments,
+  .bar[data-hero] .cv {
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: scroll(root);
+    animation-range: 0 var(--hero-drop);
+  }
+
+  .bar[data-hero] .avatar {
+    animation-name: heroAvatar;
+  }
+
+  .bar[data-hero] .print {
+    animation-name: heroPrint;
+  }
+
+  .bar[data-hero] .identity {
+    animation-name: heroIdentity;
+  }
+
+  .bar[data-hero] .segments,
+  .bar[data-hero] .cv {
+    animation-name: heroRise;
+  }
+}
+
+@keyframes heroAvatar {
+  from {
+    transform: translate(-8px, -2px);
+  }
+  to {
+    transform: translate(0, 0);
+  }
+}
+
+/* 52px → 36px, and the tilt straightened. */
+@keyframes heroPrint {
+  from {
+    transform: scale(1) rotate(-1.2deg);
+  }
+  to {
+    transform: scale(0.6923) rotate(0deg);
+  }
+}
+
+@keyframes heroIdentity {
+  from,
+  55% {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes heroRise {
+  from {
+    transform: translateY(40px);
+  }
+  to {
+    transform: translateY(0);
+  }
 }
 
 .thumb {

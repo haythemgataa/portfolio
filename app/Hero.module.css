@@ -32,6 +32,28 @@
   opacity: calc(1 - clamp(0, var(--hero-p, 0) / 0.6, 1));
 }
 
+/* The same fade on the scroll's own clock, where the engine has one: the header's moving parts do
+   the same, and `ChatHeader.module.css` says why. The rule above stays as the fallback. */
+@supports (animation-timeline: scroll()) {
+  .name {
+    animation-name: fadeName;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: scroll(root);
+    animation-range: 0 var(--hero-drop);
+  }
+}
+
+@keyframes fadeName {
+  from {
+    opacity: 1;
+  }
+  60%,
+  to {
+    opacity: 0;
+  }
+}
+
 .about {
   margin-top: 22px;
 }

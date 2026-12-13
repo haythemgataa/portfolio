@@ -913,11 +913,24 @@ whole of it.
 - **The header starts as part of the hero and forms as the page scrolls.** On `/` a
   `[data-hero-space]` block (110px, 56px on phones) sits above the sticky header, so the header
   rises with the page's own scrolling and docks by `position: sticky` — nothing is moved against
-  the scroll. `HeroMorph` writes the scroll's progress through that drop as `--hero-p` on `<html>`
-  (and `data-formed` on the header at 0.95), and the header's `--p` and the signature's opacity are
-  `calc()`s of it: transforms and opacities only, one variable a frame. It measures the drop up
-  front and on resize, never per frame, and stops writing once the value holds at 1, so the rest of
-  the page scrolls without restyling `<html>`.
+  the scroll. `HeroMorph` writes the scroll's progress through that drop as `--hero-p` onto the
+  two elements that read it, the header and the signature (`[data-hero-name]`), plus
+  `data-formed` on the header at 0.95; the header's `--p` and the signature's opacity are `calc()`s
+  of it. It measures the drop up front and on resize, never per frame, and stops writing once the
+  value holds at 1. Three things about it, all measured on an emulated phone at 4x CPU throttle:
+  - **Never on `<html>`, which is where it was, and that was the mobile jitter.** A custom property
+    inherits, so a write on the root restyled all ~1,800 elements every frame: a 57ms recalc per
+    frame, 53% of frames dropped through the morph. On the two readers it is 35 elements and 3.3ms,
+    and 3–7% dropped. The header region is pixel-identical either way.
+  - **`--hero-p` is registered `inherits: false` (`globals.css`)**, so the write on the signature
+    stops at the `<h1>` rather than restyling the 53 elements of its SVG. `--p` is the header's own
+    and does inherit, since its whole subtree reads it.
+  - **It is not transforms and opacities only.** The morph also interpolates colours, outlines,
+    shadows, the print's corner and its mask, so a frame repaints the header (about half of what a
+    frame now costs). And any scroll effect computed on the main thread lands a frame after the
+    compositor has moved the page, so the parts it moves can trail the scroll by a frame. Removing
+    that needs the moving parts as scroll-driven CSS animations (`animation-timeline: scroll()`),
+    which Chromium runs on the compositor and Safari threads from 26.4.
 - **The print is the header's, not the hero's, and it becomes the avatar rather than handing over
   to it.** At the top the avatar slot draws the old print (`.profilePhoto`, 52px, tilted) in the
   corner the hero starts from. A cross-fade into the separate 36px disc showed the face twice, at

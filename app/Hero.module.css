@@ -23,8 +23,9 @@
 }
 
 /* Above the header, so it crosses the print as it always did; faded out over the first part of the
-   morph, since by then the capsule is saying the name. `--hero-p` is written by `HeroMorph`; before
-   it runs the page is at the top, where it is 0. */
+   morph, since by then the capsule is saying the name. `--hero-p` is written onto this element by
+   `HeroMorph` (`data-hero-name`), never on an ancestor; before it runs the page is at the top, where
+   it is 0. */
 .name {
   z-index: 21;
   width: fit-content;

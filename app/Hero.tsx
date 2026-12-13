@@ -25,6 +25,7 @@ const Hero: React.FC<{ profile: ResolvedProfile; slides: HeroSlide[] }> = ({ pro
   <section className={styles.hero} aria-label="Introduction">
     <h1
       className={`${profileStyles.name} ${styles.name}`}
+      data-hero-name=""
       style={{ '--signature-pad': `${SIGNATURE.pad}px` } as React.CSSProperties}
     >
       <Signature label={profile.displayName} />

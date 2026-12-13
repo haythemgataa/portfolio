@@ -52,10 +52,12 @@
 
 /* ── The opening, on the home page ──────────────────────────────────────────
    `--p` is how formed the header is: 1 everywhere, and on the home page the scroll's progress
-   through the hero's opening (`--hero-p`, written by `HeroMorph`; 0 before it runs, which is where
-   the page is when it loads). Everything below that changes with it is a transform or an opacity,
-   so a frame is one variable and a composite. The band behind the stuck header comes up with it
-   rather than snapping on at the first pixel of scroll. */
+   through the hero's opening (`--hero-p`, written onto this element by `HeroMorph`; 0 before it
+   runs, which is where the page is when it loads). A frame is one variable, restyling this
+   subtree and nothing else; what changes with it is mostly transforms and opacities, but the
+   colours, outlines, shadows and the print's corner and mask below are interpolated too, so a frame
+   also repaints the header. The band behind the stuck header comes up with it rather than snapping
+   on at the first pixel of scroll. */
 .bar {
   --p: 1;
 }

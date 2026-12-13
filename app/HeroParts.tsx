@@ -17,10 +17,18 @@ const MORPH_DISTANCE = 110;
 
 /**
  * Drives that morph. It renders nothing: it writes the scroll's progress through the distance above
- * (0 at the top, 1 once it is covered) to `--hero-p` on `<html>`, which the header's and the hero's
- * stylesheets turn into transforms and opacities. One number per frame, and every element it moves
- * is either in the sticky header or fading — nothing has to be repositioned against the scroll,
- * which is the version that lags a frame behind the page and judders.
+ * (0 at the top, 1 once it is covered) to `--hero-p` on the two elements that read it — the header
+ * and the hero's signature (`[data-hero-name]`) — which their stylesheets turn into the morph. One
+ * number per frame, and every element it moves is either in the sticky header or fading — nothing
+ * has to be repositioned against the scroll, which is the version that lags a frame behind the page
+ * and judders.
+ *
+ * **Never on `<html>`, which is where it was.** A custom property is inherited, so a change on the
+ * root is a style recalculation of every element in the document — about 1,800 on the home page —
+ * on every frame of the morph. Traced on an emulated phone at 4x CPU throttle, that was a 57ms
+ * recalc per frame: the header formed at about 15 fps while the page under it scrolled at 60, which
+ * is what read as jitter. Written on the two readers, a frame recalculates the header's subtree and
+ * the signature's and nothing else.
  *
  * `data-formed` on the header marks the end, for the one thing that should switch rather than
  * fade: the name only behaves like a button once it is visible.
@@ -45,8 +53,9 @@ export const HeroMorph: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    const root = document.documentElement;
     const header = document.querySelector<HTMLElement>('[data-chat-header]');
+    const name = document.querySelector<HTMLElement>('[data-hero-name]');
+    const readers = [header, name].filter((el): el is HTMLElement => el !== null);
     const space = document.querySelector<HTMLElement>('[data-hero-space]');
     // The drop is measured up front and on resize, never per frame: a read there forces a layout
     // whenever anything else on the page has left one pending.
@@ -57,11 +66,11 @@ export const HeroMorph: React.FC = () => {
     const update = () => {
       frame = 0;
       const p = Math.min(1, Math.max(0, window.scrollY / distance));
-      // Past the opening the value holds at 1, so scrolling the rest of the page writes nothing —
-      // a write on `<html>` restyles everything under it.
+      // Past the opening the value holds at 1, so scrolling the rest of the page writes nothing.
       if (p === written) return;
       written = p;
-      root.style.setProperty('--hero-p', p.toFixed(4));
+      const value = p.toFixed(4);
+      for (const el of readers) el.style.setProperty('--hero-p', value);
       if (header) header.toggleAttribute('data-formed', p >= 0.95);
     };
     const onScroll = () => {
@@ -79,7 +88,7 @@ export const HeroMorph: React.FC = () => {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
       cancelAnimationFrame(frame);
-      root.style.removeProperty('--hero-p');
+      for (const el of readers) el.style.removeProperty('--hero-p');
       header?.removeAttribute('data-formed');
     };
   }, []);

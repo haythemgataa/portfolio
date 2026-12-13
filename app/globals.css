@@ -17,6 +17,21 @@
   initial-value: -15%;
 }
 
+/* The home page's opening progress, 0 at the top and 1 once the header has formed, written by
+   `HeroMorph` once a frame onto the two elements that read it: the header (which derives its own,
+   inherited `--p` from it) and the hero's signature (its opacity).
+
+   **Registered so that it does *not* inherit, and that is the point of registering it.** An
+   unregistered custom property is inherited, so a write restyles the whole subtree under the
+   element it lands on: under the signature that is the 53 elements of its SVG, none of which read
+   it. Non-inherited, a write restyles the element it was written on and nothing below it. The
+   initial value is the top of the page, where the morph starts before the script has run. */
+@property --hero-p {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
 :root {
   --type-size: 15px;
   --secondary-type-size: 12px;

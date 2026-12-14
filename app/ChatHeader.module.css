@@ -9,22 +9,15 @@
    rather than measured because every sticky element below parks at `--sticky-top`, which the layout
    sets to this, and the fade under the header pins on the same pixel. */
 
-/* Zero-height marker at the very top of the document. The header sits directly after it, so the
-   first pixel of scroll takes it out of view and the header counts as stuck. */
-.sentinel {
-  height: 1px;
-  margin-bottom: -1px;
-}
-
-/* The home page's opening drop: the capsule's row sits 120px from the top of the window (this, plus
-   the bar's own 10px) until the page scrolls it up to dock, 66px on a phone. `--hero-drop` is also
-   the range of the morph's scroll-driven animations, and `HeroMorph` measures this box, so the three
-   cannot disagree. */
+/* The opening's drop, on both pages: the capsule's row sits 120px from the top of the window (this,
+   plus the bar's own 10px) until the page scrolls it up to dock, 66px on a phone. `--hero-drop` is
+   also the range of the morph's scroll-driven animations, and `HeroMorph` measures this box, so the
+   three cannot disagree. */
 .heroSpace {
   height: var(--hero-drop);
 }
 
-/* Full-bleed: pulled out to the viewport's edges so its ground spans the window once stuck, with
+/* Full-bleed: pulled out to the viewport's edges so its ground spans the window once docked, with
    the capsule pushed back in to the column — the old tab bar's wrapper, for the same reasons. At
    rest it is transparent and the capsule floats over the glow. */
 .bar {
@@ -35,34 +28,57 @@
   height: var(--chat-header-height);
   margin: 0 calc(50% - 50vw);
   padding: var(--chat-header-inset) calc(50vw - 50%) 0;
-  background-color: transparent;
-  transition: background-color 160ms ease;
 }
 
-.bar[data-stuck="true"] {
+/* The page's ground behind the docked header, across the window. It comes up over the
+   `--header-band-rise` of scroll after the header docks, and the fade under the header with it
+   (`StickyFade`'s `rise`), so the glow and the dots at the top of the page are covered as they
+   scroll away. It used to switch on as the header docked, at full strength in one frame, which cut
+   the glow off along the band's lower edge.
+
+   On the scroll's own clock where the engine has one, like the morph's moving parts; elsewhere
+   `HeroMorph` writes how far it has come (`--hero-band`). An element of its own rather than the
+   bar's background, so that both are an `opacity`, which the compositor can run, and so the value
+   is written on this one element. The bar is a stacking context (sticky, with a z-index), so -1
+   puts it behind the capsule and inside the bar. */
+.band {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   background-color: var(--background-primary);
+  opacity: var(--hero-band);
+  pointer-events: none;
 }
 
-/* ── The opening, on the home page ──────────────────────────────────────────
-   `--p` is how formed the header is: 1 everywhere, and on the home page the scroll's progress
-   through the hero's opening (`--hero-p`, written onto this element by `HeroMorph`; 0 before it
-   runs, which is where the page is when it loads). A frame is one variable, restyling this
-   subtree and nothing else. What moves against the header is also a scroll-driven animation where
-   the engine has them, and that is what is on screen there (see "The opening's movement" below);
-   what `--p` still draws everywhere is the capsule's surface, the colours, outlines and shadows and
-   the print's corner and mask, so a frame repaints the header. The band behind the stuck header comes
-   up with it rather than snapping on at the first pixel of scroll. */
+@supports (animation-timeline: scroll()) {
+  .band {
+    animation-name: bandRise;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: scroll(root);
+    animation-range: var(--hero-drop) calc(var(--hero-drop) + var(--header-band-rise));
+  }
+}
+
+@keyframes bandRise {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ── The opening ─────────────────────────────────────────────────────────────
+   `--p` is how formed the header is: the scroll's progress through the opening's drop (`--hero-p`,
+   written onto this element by `HeroMorph`; 0 before it runs, which is where the page is when it
+   loads), on both pages. A frame is one variable, restyling this subtree and nothing else. What
+   moves against the header is also a scroll-driven animation where the engine has them, and that is
+   what is on screen there (see "The opening's movement" below); what `--p` still draws everywhere is
+   the capsule's surface, the colours, outlines and shadows and the print's corner and mask, so a
+   frame repaints the header. */
 .bar {
-  --p: 1;
-}
-
-.bar[data-hero] {
   --p: var(--hero-p, 0);
-}
-
-.bar[data-hero][data-stuck="true"] {
-  background-color: color-mix(in srgb, var(--background-primary) calc(var(--p) * 100%), transparent);
-  transition: none;
 }
 
 .capsule {
@@ -152,8 +168,8 @@
   outline-offset: 2px;
 }
 
-/* The avatar's slot. On the home page's opening it carries the print up and to the left, to the
-   corner the hero starts from (8px left and 2px up of where the disc sits), and brings it home as
+/* The avatar's slot. On the opening it carries the print up and to the left, to the corner the
+   signature starts from (8px left and 2px up of where the round avatar sits), and brings it home as
    the header forms. */
 .avatar {
   position: relative;
@@ -163,32 +179,19 @@
   transform: translate(calc((1 - var(--p)) * -8px), calc((1 - var(--p)) * -2px));
 }
 
-/* The photo is a cutout on transparency, so this fill is the ground it stands on: the page's raised
-   surface, `--background-muted` — light grey in light, dark grey in dark — the well the old
-   portfolio's print stood in. It was the page's ink, inverted against the page, which made the
-   portrait the darkest thing in a light capsule. On the home page it stays hidden and the print
-   becomes it (below); everywhere else it is the avatar. */
-.disc {
-  position: absolute;
-  inset: 0;
-  box-sizing: border-box;
-  border-radius: 999px;
-  background-color: var(--background-muted);
-}
-
-/* The print: 52px, tilted, at full size at the top, and by the end the disc itself — not a picture
-   fading into one. Two pictures cross-fading at different sizes and offsets showed the face twice as
-   the header docked; so on the home page the disc stays hidden and this one element becomes it.
-   Everything that differs is interpolated on `--p` and lands on the disc's value at 1: the corner
+/* The print: 52px, tilted, at full size at the top, and by the end the capsule's round avatar — not
+   a picture fading into one. A separate 36px disc cross-fading with it, at a different size and
+   offset, showed the face twice as the header docked, so this one element becomes the avatar.
+   Everything that differs is interpolated on `--p` and lands on the avatar's look at 1: the corner
    rounds from the print's 8px to a circle, the white rim and the shadow fade out, the hairline
    moves out from the rim's inner edge to the picture's, and the picture's edge softens into the
-   disc's radial fade. Its look at the top is `ProfileHeader.module.css`'s `.profilePhoto`, with the
-   rim moved from the border onto an overlay (`::after`) so the picture can fill the whole box, as
-   the disc's does. Only the corner, the hairline's place and the shadow repaint, on a 52px element. */
-.bar[data-hero] .disc {
-  opacity: 0;
-}
+   avatar's radial fade (`.cardAvatar`'s). Its look at the top is `ProfileHeader.module.css`'s
+   `.profilePhoto`, with the rim moved from the border onto an overlay (`::after`) so the picture can
+   fill the whole box. Only the corner, the hairline's place and the shadow repaint, on a 52px
+   element.
 
+   The photo is a cutout on transparency, so the fill is the ground it stands on: the page's raised
+   surface, `--background-muted`, the well the old portfolio's print stood in. */
 .avatar .print {
   /* 0 at the top, 1 docked: the scale is 52px → 36px. */
   --to-disc: var(--p);
@@ -200,7 +203,6 @@
   left: 0;
   border: 0;
   border-radius: var(--print-corner);
-  /* The disc's ground, so the cutout stands on the same grey as it does in the capsule. */
   background-color: var(--background-muted);
   box-shadow:
     0 1px 2px rgba(0, 0, 0, calc(0.06 * (1 - var(--to-disc)))),
@@ -210,10 +212,10 @@
   pointer-events: none;
 }
 
-/* The disc's radial fade, written against the farthest corner so it can start as no fade at all: at
-   the top the solid part reaches the corners and the picture is a plain rounded square; docked it
-   is solid to 46.7% and gone by 70.7% of the half-diagonal, which is the disc's 66% and 100% of its
-   radius. */
+/* The avatar's radial fade, written against the farthest corner so it can start as no fade at all:
+   at the top the solid part reaches the corners and the picture is a plain rounded square; docked it
+   is solid to 46.7% and gone by 70.7% of the half-diagonal, which is the round avatar's 66% and 100%
+   of its radius. */
 .avatar .print img {
   display: block;
   width: 100%;
@@ -232,8 +234,7 @@
   );
 }
 
-/* The hairline: inside the rim at the top, on the picture's edge docked, and as thick as the disc's
-   at every scale. */
+/* The hairline: inside the rim at the top, on the picture's edge docked, and 1px at every scale. */
 .avatar .print::before {
   inset: calc(var(--photo-rim) * (1 - var(--to-disc)));
   border-width: calc(1px / var(--print-scale));
@@ -252,11 +253,10 @@
   pointer-events: none;
 }
 
-/* The portrait fades into its disc rather than being cut by it: a radial mask, solid to about
-   two thirds of the radius and gone at the edge, so the cutout's hat and shoulders dissolve into the
-   disc's ground instead of ending on a hard inner circle. It replaced a 3px inset, which drew
-   exactly that circle. */
-.disc img,
+/* The contact card's portrait fades into its disc rather than being cut by it: a radial mask, solid
+   to about two thirds of the radius and gone at the edge, so the cutout's hat and shoulders dissolve
+   into the disc's ground instead of ending on a hard inner circle. It replaced a 3px inset, which
+   drew exactly that circle. The docked print ends on the same fade. */
 .cardAvatar img {
   display: block;
   width: 100%;
@@ -268,7 +268,6 @@
 }
 
 /* The picture's hairline, drawn over its edge. */
-.disc::after,
 .cardAvatar::after {
   content: "";
   position: absolute;
@@ -287,18 +286,8 @@
   transform: translateX(calc((1 - clamp(0, (var(--p) - 0.55) / 0.45, 1)) * -8px));
 }
 
-/* Off the home page the header is simply formed. Leaving the home page from its top therefore
-   changes `--p` from 0 to 1 at once, so there — and only there, since on the opening the scroll is
-   the clock and a transition would only make it lag — the change is animated. */
-.bar:not([data-hero]) .avatar,
-.bar:not([data-hero]) .disc,
-.bar:not([data-hero]) .identity,
-.bar:not([data-hero]) .capsule::before {
-  transition: transform 420ms var(--ease-spring), opacity 220ms ease, scale 420ms var(--ease-spring);
-}
-
 /* Until it has formed, the name is not something to point at: no hover fill around the print. */
-.bar[data-hero]:not([data-formed]) .contact {
+.bar:not([data-formed]) .contact {
   background-color: transparent;
 }
 
@@ -371,9 +360,8 @@
 
 
 /* ── Segments ───────────────────────────────────────────────────────────────
-   Two equal segments on the muted track, and one thumb on the page's ground sliding between them.
-   The thumb's offset is `--index` times its own width, so no label is measured. In dark the thumb
-   steps up to the hover surface, since the page's ground on the muted track would read as a hole. */
+   Two equal segments on the muted track (drawn below, with the opening), and one thumb sliding
+   between them. The thumb's offset is `--index` times its own width, so no label is measured. */
 .segments {
   --segment: 76px;
 
@@ -386,15 +374,14 @@
   padding: 3px;
   box-sizing: border-box;
   border-radius: 999px;
-  background-color: var(--background-muted);
 }
 
 /* ── The page switch and the CV, on the opening ──────────────────────────────
-   At the top of the home page they stand on the glow rather than in a capsule, and a muted grey
-   pill there read as a patch on the colour. So they start as glass — the page's ground at half
+   At the top of the page they stand on the glow rather than in a capsule, and a muted grey pill
+   there read as a patch on the colour. So they start as glass — the page's ground at half
    strength, blurred and saturated, with the lifted edge — which lets the gradient through, and
-   turn into the capsule's muted pills as it forms. They also start lower, beside the signature
-   and just above the introduction, and rise into the capsule's row with it.
+   turn into the capsule's muted pills as it forms. They also start lower, beside the signature,
+   and rise into the capsule's row with it.
 
    Docked, both are bordered: a hairline in `--border`, which sets them off from the capsule's glass
    as controls rather than as patches of grey. It is an outline drawn inside the edge
@@ -408,8 +395,8 @@
   outline-offset: -1px;
 }
 
-.bar[data-hero] .segments,
-.bar[data-hero] .cv {
+.bar .segments,
+.bar .cv {
   transform: translateY(calc((1 - var(--p)) * 40px));
   outline: 1px solid color-mix(in srgb, var(--edge-ink) calc((1 - var(--p)) * 100%), var(--border));
   background-color: color-mix(in srgb, var(--background-muted) calc(var(--p) * 100%), var(--glass));
@@ -418,10 +405,6 @@
   box-shadow: 0 2px 10px light-dark(rgba(2, 6, 23, calc((1 - var(--p)) * 0.06)), rgba(0, 0, 0, calc((1 - var(--p)) * 0.3)));
 }
 
-/* The scroll is the clock here; a colour transition would only trail it. */
-.bar[data-hero] .cv {
-  transition: color 150ms ease, scale 250ms var(--ease-spring);
-}
 
 /* ── The opening's movement, on the scroll's own clock ───────────────────────
    What moves against the header in the morph — the avatar's slot, the print's scale and tilt, the
@@ -448,37 +431,36 @@
    minifier is free to undo. The colours, outlines, shadows and the print's corner, rim, hairline and
    mask stay on `--p`: they repaint rather than move, and a frame's lag in a colour is invisible.
 
-   **The capsule's surface stays on `--p` too, and it was one of these.** It fades and grows 3% in
-   place, so its lag cannot be seen either; and as an animation it lost the fade it does when the
-   home page is left from its top. Chromium starts no transition on a property whose animation is
-   removed in the same style change, so on the way to the gallery the surface snapped on instead of
-   fading in over its 220ms. */
+   **The capsule's surface stays on `--p` too.** It fades and grows 3% in place, so its lag cannot be
+   seen either. (It was one of these once, and lost the fade it then did when the home page was left
+   from its top: Chromium starts no transition on a property whose animation is removed in the same
+   style change. The gallery opens the same way now, so nothing is removed on a switch.) */
 @supports (animation-timeline: scroll()) {
-  .bar[data-hero] .avatar,
-  .bar[data-hero] .print,
-  .bar[data-hero] .identity,
-  .bar[data-hero] .segments,
-  .bar[data-hero] .cv {
+  .bar .avatar,
+  .bar .print,
+  .bar .identity,
+  .bar .segments,
+  .bar .cv {
     animation-timing-function: linear;
     animation-fill-mode: both;
     animation-timeline: scroll(root);
     animation-range: 0 var(--hero-drop);
   }
 
-  .bar[data-hero] .avatar {
+  .bar .avatar {
     animation-name: heroAvatar;
   }
 
-  .bar[data-hero] .print {
+  .bar .print {
     animation-name: heroPrint;
   }
 
-  .bar[data-hero] .identity {
+  .bar .identity {
     animation-name: heroIdentity;
   }
 
-  .bar[data-hero] .segments,
-  .bar[data-hero] .cv {
+  .bar .segments,
+  .bar .cv {
     animation-name: heroRise;
   }
 }
@@ -572,6 +554,9 @@
 }
 
 /* ── CV ─────────────────────────────────────────────────────────────────── */
+/* Its surface is drawn with the opening's (above), so it has no hover fill of its own; the glyph
+   comes forward instead. No transition on the surface either: the scroll is the clock there, and a
+   colour transition would only trail it. */
 .cv {
   position: relative;
   display: grid;
@@ -580,9 +565,8 @@
   width: 36px;
   height: 36px;
   border-radius: 999px;
-  background-color: var(--background-muted);
   color: var(--foreground-secondary);
-  transition: background-color 150ms ease, color 150ms ease, scale 250ms var(--ease-spring);
+  transition: color 150ms ease, scale 250ms var(--ease-spring);
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -597,7 +581,6 @@
 
 @media (hover: hover) {
   .cv:hover {
-    background-color: var(--background-hover);
     color: var(--foreground-primary);
   }
 
@@ -607,8 +590,7 @@
   }
 }
 
-.cv:focus-visible,
-.bar[data-hero] .cv:focus-visible {
+.bar .cv:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
@@ -840,7 +822,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bar,
   .contact,
   .chevron,
   .thumb,

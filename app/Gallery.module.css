@@ -5,13 +5,10 @@
   display: flex;
   flex-direction: column;
   gap: 60px;
-  /* Nothing: the air below the tab bar is `--tab-bar-gap-bottom` now, and it is padding on the
-     bar's sticky wrapper rather than a margin, so anything here would *add* to it instead of
-     collapsing into it — and the CV's teaser, which declares none, would then start closer to
-     the bar than this list does. It used to be 36px and it used to be invisible, shadowed by
-     About's larger `margin-bottom` collapsing against it while About still rendered below the
-     bar. Removing it is what keeps the two routes starting at the same height. */
-  margin-top: 0;
+  /* The air under the signature, which opens this page as it opens the home page (the layout
+     renders it). The filter bar takes the same when it is shown, and this list then sits its
+     section gap under the bar instead (`.filter + .list`). */
+  margin-top: 32px;
   /* And its *last* section's trailing padding, so the footer below lands the same distance from
      the content on both routes. Without it the gallery's footer sat tight against the final
      caption while the CV's had 60px of section padding above it. */
@@ -360,6 +357,8 @@
   position: sticky;
   top: var(--sticky-top);
   z-index: 15;
+  /* The list's air under the signature, which the bar takes when it comes first. */
+  margin-top: 32px;
   /* `.sectionHeader`'s box, restated from the same tokens rather than from its resolved pixels —
      both pin at `--sticky-top`, so any difference here reads as one of them sitting closer to the
      tab bar than the other. With no padding at all this bar's label baseline sat 12.4px above a

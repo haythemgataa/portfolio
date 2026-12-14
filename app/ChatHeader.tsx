@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -14,6 +14,7 @@ import { isAddressContact, type ContactItem, type MutedSegment } from "./lib/con
 import { IS_DEV_BRANCH } from "./lib/site";
 import { track } from "./lib/analytics";
 import { useCopied } from "./useCopied";
+import { keepHeader, navigatesHere, takeKeptHeader } from "./keepHeader";
 
 type ChatHeaderProps = {
   photoUrl: string,
@@ -41,7 +42,9 @@ type ChatHeaderProps = {
  * with it, and on a phone they had to be moved down to another row anyway.
  *
  * Shared by `/` and `/gallery` through the layout, so it is never remounted by a tab switch, which
- * is what lets the segment's thumb travel on the press rather than on the route change.
+ * is what lets the segment's thumb travel on the press rather than on the route change. Both pages
+ * open with it lower down, as part of the opening, and a switch keeps it as it was: docked stays
+ * docked, and open stays open until the reader scrolls (see `keepHeader`).
  */
 const ChatHeader: React.FC<ChatHeaderProps> = ({
   photoUrl,
@@ -54,8 +57,7 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
   showGallery,
 }) => {
   const pathname = usePathname();
-  const sentinelRef = useRef<HTMLDivElement>(null);
-  const [stuck, setStuck] = useState(false);
+  const spaceRef = useRef<HTMLDivElement>(null);
   const [cardOpen, setCardOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -74,16 +76,16 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
   }
   const selected = pendingHref ?? pathname;
 
-  useEffect(() => {
-    const sentinel = sentinelRef.current;
-    if (!sentinel) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setStuck(!entry.isIntersecting),
-      { threshold: 0 },
-    );
-    observer.observe(sentinel);
-    return () => observer.disconnect();
-  }, []);
+  // A page switch keeps the header as it was (`keepHeader`). This runs once the new page is in the
+  // document and before it is painted, so no frame shows it at another offset. The scroll read here
+  // is the old page's, or the most the new page allows if it is shorter, which only happens far past
+  // the drop. Kept below the drop it is left alone, and the header is exactly as open as it was;
+  // past it, the new page goes to the end of the drop: its top, with the header docked.
+  useLayoutEffect(() => {
+    if (!takeKeptHeader(pathname)) return;
+    const drop = spaceRef.current?.offsetHeight ?? 0;
+    if (window.scrollY > drop) window.scrollTo(0, drop);
+  }, [pathname]);
 
   // The card closes on Escape (handing focus back to the name) and on a press anywhere outside it.
   useEffect(() => {
@@ -111,23 +113,22 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
     ...(showGallery || pathname === '/gallery' ? [{ href: '/gallery', label: 'Gallery' }] : []),
   ];
   const activeIndex = Math.max(0, tabs.findIndex((tab) => tab.href === selected));
-  // The home page opens with a hero, and the header starts there as part of it: the print in the
-  // corner, the page switch on the right, no capsule yet. Scrolling forms the capsule (`HeroMorph`).
-  // The hero's signature is then the page's heading, so the header's name is not a second one.
-  const hasHero = pathname === '/';
-  const Heading = hasHero ? 'div' : 'h1';
 
   return (
     <>
-      {/* On the home page the header starts lower, in the opening's air, and rises to dock at the
-          top as the page scrolls — by being placed lower in the document, so the rise is the page's
-          own scrolling and the docking is `position: sticky`'s, neither of them scripted. The
-          sentinel comes after it, so "stuck" means docked. */}
-      {hasHero && <div className={styles.heroSpace} data-hero-space="" aria-hidden="true" />}
-      <div ref={sentinelRef} className={styles.sentinel} aria-hidden="true" />
-      <header className={styles.bar} data-stuck={stuck} data-hero={hasHero || undefined} data-chat-header="">
+      {/* The header starts lower, in the opening's air, and rises to dock at the top as the page
+          scrolls, on both pages: by being placed lower in the document, so the rise is the page's own
+          scrolling and the docking is `position: sticky`'s, neither of them scripted. The opening
+          starts with the print in the corner, the page switch on the right and no capsule yet;
+          scrolling forms the capsule (`HeroMorph`). */}
+      <div ref={spaceRef} className={styles.heroSpace} data-hero-space="" aria-hidden="true" />
+      <header className={styles.bar} data-chat-header="">
+        {/* The page's ground behind the docked header, coming up as the page scrolls on past the
+            drop rather than switching on as it docks. See `.band`. */}
+        <span className={styles.band} data-header-band="" aria-hidden="true" />
         <div className={styles.capsule}>
-          <Heading className={styles.heading}>
+          {/* Not a heading: the signature under the header is the page's, on both pages. */}
+          <div className={styles.heading}>
             <button
               ref={triggerRef}
               type="button"
@@ -140,16 +141,11 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
               }}
             >
               <span className={styles.avatar}>
-                <span className={styles.disc}>
-                  <Image src={photoUrl} alt="" width={36} height={36} priority fetchPriority="high" />
+                {/* The old portfolio's print: drawn large in the corner at the top of the page,
+                    tilted, and turned into the capsule's round avatar as the page scrolls. */}
+                <span className={`${profile.profilePhoto} ${styles.print}`} aria-hidden="true">
+                  <Image src={photoUrl} alt="" width={48} height={48} priority fetchPriority="high" />
                 </span>
-                {/* The old portfolio's print, which the disc is at the top of the home page: drawn
-                    large in the corner, tilted, and turned into the disc as the page scrolls. */}
-                {hasHero && (
-                  <span className={`${profile.profilePhoto} ${styles.print}`} aria-hidden="true">
-                    <Image src={photoUrl} alt="" width={48} height={48} priority fetchPriority="high" />
-                  </span>
-                )}
               </span>
               <span className={styles.identity}>
                 <span className={styles.nameRow}>
@@ -179,7 +175,7 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
                 )}
               </span>
             </button>
-          </Heading>
+          </div>
 
           {/* A segmented control rather than tabs on a line: two equal segments and a thumb that
               slides between them. Equal widths are what let the thumb's position be derived
@@ -194,6 +190,9 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
               <Link
                 key={tab.href}
                 href={tab.href}
+                // The header puts the scroll where it keeps its look (see `keepHeader`), so the
+                // router is told to leave it alone.
+                scroll={false}
                 className={styles.segment}
                 data-active={selected === tab.href}
                 aria-current={pathname === tab.href ? 'page' : undefined}
@@ -201,10 +200,9 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
                   // Only a press that will navigate this tab moves the thumb early: a cmd-click
                   // opens a new tab and never changes this page's route, so nothing would ever
                   // reset it, and the thumb would sit on the other tab for the rest of the visit.
-                  if (event.defaultPrevented || event.button !== 0) return;
-                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                  if (tab.href === pathname) return;
+                  if (!navigatesHere(event) || tab.href === pathname) return;
                   setPendingHref(tab.href);
+                  keepHeader(tab.href);
                 }}
               >
                 {tab.label}
@@ -283,7 +281,7 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
           )}
         </div>
       </header>
-      <StickyFade stuck={stuck} />
+      <StickyFade rise />
       {/* Air under the header that scrolls away, so content starts clear of it at rest but the
           pinned header keeps only its own height. The old tab bar's `.airBottom`, for the same
           reason. */}

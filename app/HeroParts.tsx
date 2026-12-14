@@ -7,100 +7,7 @@ import { cloudflareImageUrl, DETAIL_QUALITY } from "./lib/cloudflareImage";
 import { PrintSkin, SmoothClip, SmoothSkin, printPaths } from "./smoothCorners";
 import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 import { useAdvanceHold } from "./useAdvanceHold";
-
-/**
- * How far the page scrolls while the opening header turns into the conversation header, when there
- * is no drop to read it from. Normally it is the header's drop (`[data-hero-space]`): the header
- * rises with the page and forms over exactly the distance it rises, so it is formed as it docks.
- */
-const MORPH_DISTANCE = 110;
-
-/**
- * Drives that morph. It renders nothing: it writes the scroll's progress through the distance above
- * (0 at the top, 1 once it is covered) to `--hero-p` on the two elements that read it — the header
- * and the hero's signature (`[data-hero-name]`) — which their stylesheets turn into the morph. One
- * number per frame.
- *
- * **What moves is not on this clock where the engine has a better one.** This value reaches the
- * page a frame after the compositor has scrolled it, and the segments and the CV rise against the
- * docking header fast enough for that frame to show as a shake. So the parts that move — the print,
- * the avatar's slot, the name, the segments and the CV, and the signature's fade — are also
- * scroll-driven CSS animations over the same drop (`ChatHeader.module.css`, "The opening's
- * movement"), which the compositor runs at the offset it draws. Where they are supported this value
- * draws the rest — the capsule's surface, the colours, outlines and shadows, the print's corner and
- * mask — and everywhere else it draws all of it.
- *
- * **Never on `<html>`, which is where it was.** A custom property is inherited, so a change on the
- * root is a style recalculation of every element in the document — about 1,800 on the home page —
- * on every frame of the morph. Traced on an emulated phone at 4x CPU throttle, that was a 57ms
- * recalc per frame: the header formed at about 15 fps while the page under it scrolled at 60, which
- * is what read as jitter. Written on the two readers, a frame recalculates the header's subtree and
- * the signature's and nothing else.
- *
- * `data-formed` on the header marks the end, for the one thing that should switch rather than
- * fade: the name only behaves like a button once it is visible.
- */
-/**
- * How long the opening's drawing takes — the signature, then the shimmer across "Product Designer
- * & Engineer" — with room over. After it, `<html>` is marked `data-opening-played`, and the two
- * stylesheets drop their entrance animations: a reader coming back from the gallery is shown the
- * finished opening rather than watching it drawn again, which read as the page loading slowly.
- * Their resting states are the finished ones, so dropping the animations changes nothing on screen
- * here. Set after the fact, not when the page is left, because React's development double mount
- * would otherwise set it before the first drawing had even started.
- */
-const OPENING_MS = 4000;
-
-export const HeroMorph: React.FC = () => {
-  useEffect(() => {
-    const played = window.setTimeout(() => {
-      document.documentElement.dataset.openingPlayed = '';
-    }, OPENING_MS);
-    return () => window.clearTimeout(played);
-  }, []);
-
-  useEffect(() => {
-    const header = document.querySelector<HTMLElement>('[data-chat-header]');
-    const name = document.querySelector<HTMLElement>('[data-hero-name]');
-    const readers = [header, name].filter((el): el is HTMLElement => el !== null);
-    const space = document.querySelector<HTMLElement>('[data-hero-space]');
-    // The drop is measured up front and on resize, never per frame: a read there forces a layout
-    // whenever anything else on the page has left one pending.
-    let distance = MORPH_DISTANCE;
-    const measure = () => { distance = space?.offsetHeight || MORPH_DISTANCE; };
-    let written = -1;
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const p = Math.min(1, Math.max(0, window.scrollY / distance));
-      // Past the opening the value holds at 1, so scrolling the rest of the page writes nothing.
-      if (p === written) return;
-      written = p;
-      const value = p.toFixed(4);
-      for (const el of readers) el.style.setProperty('--hero-p', value);
-      if (header) header.toggleAttribute('data-formed', p >= 0.95);
-    };
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    const onResize = () => {
-      measure();
-      onScroll();
-    };
-    measure();
-    update();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onResize);
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onResize);
-      cancelAnimationFrame(frame);
-      for (const el of readers) el.style.removeProperty('--hero-p');
-      header?.removeAttribute('data-formed');
-    };
-  }, []);
-  return null;
-};
+import { keepHeader, navigatesHere } from "./keepHeader";
 
 /** A company's tile: the conversation's tile at the hero's size, its name under the pointer. */
 const COMPANY_TILE = printPaths(36, 36, 10, 2);
@@ -142,13 +49,6 @@ const LOADED_RANGE = 2;
 /** A slide's shape is its picture's, kept between these so a tall icon or a panorama stays a card. */
 const MIN_RATIO = 0.75;
 const MAX_RATIO = 1.8;
-
-/**
- * How large a picture beside the front one is drawn. Smaller than the front, so the front reads as
- * the subject and the others as the rest of the reel; `.slide` scales about each picture's centre,
- * and `placeOf` sums the *scaled* widths, so the gaps between pictures stay even.
- */
-const SIDE_SCALE = 0.82;
 
 /**
  * The heights, in device pixels, a slide's picture is offered at. The slide is anywhere from 164px
@@ -252,18 +152,18 @@ export const HeroSlideshow: React.FC<{ slides: HeroSlide[] }> = ({ slides }) => 
     return ((i - index + size + half) % size) - half;
   };
   /**
-   * Where a slide's unscaled box sits, from the track's centre, in slide heights (`shift`) and gaps
-   * (`gaps`), and how large it is drawn. The front is centred at full size. A picture beside it is
-   * centred where its *scaled* width puts it, so scaling it about its centre leaves exactly one gap
-   * between neighbours, however wide each is.
+   * Where a slide's left edge sits from the track's centre, in slide heights (`shift`) and gaps
+   * (`gaps`). The front is centred; the others follow it outwards, each one gap past its neighbour,
+   * however wide each is. Every slide is drawn at the front's size; the ones beside it used to be
+   * drawn smaller, at 0.82.
    */
   const placeOf = (offset: number) => {
     const at = (k: number) => ratios[(index + k + size) % size];
-    if (offset === 0) return { shift: -at(0) / 2, gaps: 0, scale: 1 };
+    if (offset === 0) return { shift: -at(0) / 2, gaps: 0 };
     const side = Math.sign(offset);
-    let centre = at(0) / 2 + (SIDE_SCALE * at(offset)) / 2;
-    for (let k = 1; k < Math.abs(offset); k += 1) centre += SIDE_SCALE * at(side * k);
-    return { shift: side * centre - at(offset) / 2, gaps: offset, scale: SIDE_SCALE };
+    let centre = at(0) / 2 + at(offset) / 2;
+    for (let k = 1; k < Math.abs(offset); k += 1) centre += at(side * k);
+    return { shift: side * centre - at(offset) / 2, gaps: offset };
   };
   const go = (step: number) => setIndex((i) => (i + step + size) % size);
 
@@ -287,15 +187,17 @@ export const HeroSlideshow: React.FC<{ slides: HeroSlide[] }> = ({ slides }) => 
         {slides.map((slide, i) => {
           const offset = offsetOf(i);
           if (Math.abs(offset) > MOUNTED_RANGE) return null;
-          const { shift, gaps, scale } = placeOf(offset);
+          const { shift, gaps } = placeOf(offset);
           const front = offset === 0;
           return (
             <Link
               key={slide.id}
               href="/gallery"
+              // Opening the gallery keeps the header as it is, as the page switch does.
+              scroll={false}
               className={styles.slide}
               data-front={front || undefined}
-              style={{ '--ratio': ratios[i], '--shift': shift, '--gaps': gaps, '--scale': scale } as React.CSSProperties}
+              style={{ '--ratio': ratios[i], '--shift': shift, '--gaps': gaps } as React.CSSProperties}
               tabIndex={front ? 0 : -1}
               aria-hidden={front ? undefined : true}
               aria-label={front ? 'Open the gallery' : undefined}
@@ -310,6 +212,7 @@ export const HeroSlideshow: React.FC<{ slides: HeroSlide[] }> = ({ slides }) => 
                   if (!press.current?.swiped && !front) go(offset);
                 }
                 press.current = null;
+                if (navigatesHere(event)) keepHeader('/gallery');
               }}
             >
               {/* The edge is a squircle ring in the slide's 1px border, outside the picture as the

@@ -5,6 +5,8 @@ import Analytics from "../Analytics";
 import EdgeGlow from "../EdgeGlow";
 import GlowReturnScript, { returnColours } from "../GlowReturnScript";
 import ChatHeader from "../ChatHeader";
+import HeroMorph from "../HeroMorph";
+import { HeroSignature } from "../Hero";
 import SiteFooter from "../SiteFooter";
 import ThemeScript from "../ThemeScript";
 import HoverIntentScript from "../HoverIntentScript";
@@ -176,8 +178,8 @@ export default async function RootLayout({
                 moved the bar by exactly that much between the two tabs. */}
             {/* The conversation header: a floating capsule with the name (which opens a contact
                 card holding the links), the pages as a segmented control, and the CV. It replaces
-                the signature block, About and the old tab bar, whose message button became the
-                chat input on `/`. */}
+                the old tab bar, whose message button became the chat input on `/`. Its drop, which
+                is the one thing above it, is the same on both routes. */}
             <ChatHeader
               photoUrl={cv.profile.profilePhoto}
               displayName={cv.profile.displayName}
@@ -190,6 +192,13 @@ export default async function RootLayout({
               cv={cvUrl ? { url: cvUrl, filename: `${cv.profile.displayName} CV.pdf` } : null}
               showGallery={showGallery}
             />
+            {/* The name, written across the header's print: the opening's other half, and the
+                page's heading. Here rather than in each page because both pages open with it, and
+                in the layout a switch leaves it drawn where it is instead of drawing it again. */}
+            <HeroSignature displayName={cv.profile.displayName} />
+            {/* Renders nothing: it turns the scroll into the header's morph and the signature's
+                fade. Here for the same reason as the two it drives, so a switch leaves it running. */}
+            <HeroMorph />
             {children}
             {/* Below the bar, so unlike the header it does not have to be identical per route —
                 it is here rather than in the home page because it closes *every* page, and the

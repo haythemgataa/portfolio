@@ -880,19 +880,33 @@ the map, and the parts that are load-bearing across files.
 
 A capsule pinned `--chat-header-inset` (10px) from the top of the window: the avatar and the name
 (with the `beta` badge on the dev deploy and the availability line under it), the pages as a
-segmented control, and the CV download. Six things:
+segmented control, and the CV download. Seven things:
 
 - **It is the layout's, so a tab switch never remounts it**, which is what lets the segment's thumb
   move on the press rather than on the route change: a `pendingHref` set by a plain primary click
   that will really navigate, dropped during render when the pathname catches up — the old tab
   bar's pattern, for its reasons (written out in the component).
+- **A page switch keeps it as it was: docked stays docked, and open stays open until the reader
+  scrolls.** Both pages open the same way (see **The opening**), so how it looks is decided by the
+  scroll alone, and a navigation sent the new page to its top, reopening a docked header. A press
+  on a segment, or on the carousel's front picture, calls `keepHeader` (`keepHeader.ts`) and its
+  `<Link>` carries `scroll={false}`; once the new page is in the document, a layout effect in
+  `ChatHeader` leaves the scroll where it was if it is inside the drop, so the header is exactly as
+  formed as it was, and otherwise sets it to the drop, the new page's top with the header docked.
+  The request names the page it is for and is spent on the next arrival, and `navigatesHere` keeps
+  a cmd-click from making one. Measured frame by frame on both pages, phone and desktop, from 0,
+  40px and deep in the page: the first frame of the new page is already at the kept offset. Back and
+  forward are left to the router.
 - **The thumb's position is derived, not measured**: equal segments, offset `--index` times its own
   width.
 - **Its height is a token, and everything sticky parks at it.** `--chat-header-height` is
   `--chat-capsule-height` plus the inset above and below (72px), and `(site)/layout.tsx` sets
   `--sticky-top` to it on both routes and drops the column's top padding, since a chat header
-  starts at the window's edge. The band behind it is full-bleed and transparent until
-  `data-stuck`, which follows a sentinel, and `StickyFade` is handed the same flag.
+  starts at the window's edge. The band behind it is full-bleed, and it and the fade under it
+  (`StickyFade`'s `rise`) come up over the `--header-band-rise` (160px) of scroll after the header
+  docks, rather than switching on as it docks, which cut off the glow and the dots at the top of the
+  page in one frame. Each is an element's `opacity`, a scroll-driven animation where supported
+  (composited, measured) and `--hero-band` from `HeroMorph` elsewhere.
 - **The links moved off the bar into a contact card**, opened by pressing the name, as pressing a
   name does in a messaging app: five marks beside the name competed with it, and on a phone they
   needed a row of their own anyway. The card holds the byline, the availability, the location,
@@ -901,22 +915,26 @@ segmented control, and the CV download. Six things:
 - **`profile.availability`** (optional, in `cv.json`) is the presence line: a static `--green` dot
   and the words, ending in an ellipsis on a narrow phone rather than pushing into the segments.
   Without it the byline takes that slot. On a phone the CV moves into the card.
-- **The name is the `h1` on `/gallery` and a `div` on `/`**, where the hero's signature is the
-  page's heading.
+- **The name is a `div`**: the signature under the header is the page's heading, on both pages.
 
-#### The opening (`Hero.tsx`, `HeroParts.tsx`)
+#### The opening (`Hero.tsx`, `HeroParts.tsx`, `HeroMorph.tsx`)
 
-The signature, `profile.about` (through `About.tsx`), a "Worked with" row of company tiles, and the
-gallery as a carousel — air before the chat, which the page had lost when the conversation was the
-whole of it.
+On both pages: the header lower down, with the print in its corner, and the signature written
+across the print (`HeroSignature`). The layout renders the signature and `HeroMorph`, so a page
+switch leaves them where they are, drawn and running. Then, on `/` only, `profile.about` (through
+`About.tsx`), a "Worked with" row of company tiles, and the gallery as a carousel (`Hero`) — air
+before the chat, which the page had lost when the conversation was the whole of it. On `/gallery`
+the list follows the signature after 32px.
 
-- **The header starts as part of the hero and forms as the page scrolls.** On `/` a
+- **The header starts as part of the opening and forms as the page scrolls.** A
   `[data-hero-space]` block (`--hero-drop`: 110px, 56px on phones) sits above the sticky header, so
   the header rises with the page's own scrolling and docks by `position: sticky`. `HeroMorph` writes
   the scroll's progress through that drop as `--hero-p` onto the two elements that read it, the
-  header and the signature (`[data-hero-name]`), plus `data-formed` on the header at 0.95; the
-  header's `--p` and the signature's opacity are `calc()`s of it. It measures the drop up front and
-  on resize, never per frame, and stops writing once the value holds at 1. Five things about it:
+  header and the signature (`[data-hero-name]`), plus `data-formed` on the header at 0.95 and
+  `data-faded` on the signature at 0.6, where it has faded out and stops taking presses (lying
+  invisible across the docked header, it swallowed presses on the name). The header's `--p` and the
+  signature's opacity are `calc()`s of it. It measures the drop up front and on resize, never per
+  frame, and stops writing once the value holds at 1. Five things about it:
   - **What moves is a scroll-driven CSS animation as well** (`animation-timeline: scroll(root)`,
     `animation-range: 0 var(--hero-drop)`, behind `@supports`): the avatar's slot, the print's
     scale and tilt, the header's name, the segments and the CV, and the signature's fade. Where
@@ -929,8 +947,8 @@ whole of it.
     since a colour that lags cannot be seen.
   - **The capsule's surface was one of those animations and came back to `--p`.** Chromium starts no
     transition on a property whose animation is removed in the same style change, so leaving the
-    home page from its top snapped the surface on instead of fading it in. It fades in place, so it
-    loses nothing to the main thread's lag.
+    home page from its top, back when the gallery opened with the header docked, snapped the surface
+    on instead of fading it in. It fades in place, so it loses nothing to the main thread's lag.
   - **Test that sync on production, or with the theme switch hidden.** On any other build the theme
     switch carries a lit edge, a `background-attachment: fixed` ring (see **Lit edges**), and that
     makes Chromium scroll the whole page on the main thread: in the test above the page did not move
@@ -945,28 +963,29 @@ whole of it.
   - **`--hero-p` is registered `inherits: false` (`globals.css`)**, so the write on the signature
     stops at the `<h1>` rather than restyling the 53 elements of its SVG. `--p` is the header's own
     and does inherit, since its whole subtree reads it.
-- **The print is the header's, not the hero's, and it becomes the avatar rather than handing over
-  to it.** At the top the avatar slot draws the old print (`.profilePhoto`, 52px, tilted) in the
-  corner the hero starts from. A cross-fade into the separate 36px disc showed the face twice, at
-  two sizes and offsets, as the header docked; so on `/` the disc is hidden and the print morphs on
-  `--p` into exactly the disc's look — the corner rounds from 8px to a circle, the rim, tilt and
-  shadow fade, the hairline moves out to the picture's edge (at a constant 1px through the scale),
-  and the picture's edge softens into the disc's radial fade, written against the farthest corner
-  so it can start as no fade at all. Both stand on `--background-muted`, the old print's well, not
-  the page's ink. The segments and the CV start lower, as glass on the glow, become the capsule's
-  pills, and are bordered once docked (a `--border` outline at `-1px` offset, so nothing moves).
-  `.hero` is pulled up by `--chat-header-height` so the signature lands on the print with the old
-  overlap (see **The signature**).
+- **The print is the header's, and it becomes the avatar rather than handing over to it.** At the
+  top the avatar slot draws the old print (`.profilePhoto`, 52px, tilted) in the corner the
+  signature starts from. A cross-fade into a separate 36px disc showed the face twice, at two sizes
+  and offsets, as the header docked, so there is no disc: the print morphs on `--p` into a round
+  avatar — the corner rounds from 8px to a circle, the rim, tilt and shadow fade, the hairline moves
+  out to the picture's edge (at a constant 1px through the scale), and the picture's edge softens
+  into the contact card avatar's radial fade, written against the farthest corner so it can start as
+  no fade at all. It stands on `--background-muted`, the old print's well, not the page's ink. The
+  segments and the CV start lower, as glass on the glow, become the capsule's pills, and are
+  bordered once docked (a `--border` outline at `-1px` offset, so nothing moves). The CV has no
+  hover fill, only its glyph coming forward, since its surface is the opening's. `.opening` is
+  pulled up by `--chat-header-height` so the signature lands on the print with the old overlap (see
+  **The signature**).
 - **The company tiles** are `profile.companies` (`{ name, tile }`, tile a `*-tile.svg` in the pool),
   resolved through `resolveIcon` like any icon, and a new kind of reference, so counted in
   `collectReferences` and the Studio's `cvUses`.
 - **The carousel is the gallery's pictures**, in `gallery.json`'s order, videos left out — a
   poster standing still among pictures read as one that would not load. The page passes each
   one's URL and shape and nothing else. Slides keep their own ratio, clamped to 0.75–1.8, and are
-  placed by transform from the track's centre (`--shift`, `--gaps`, `--scale`), so a step is every
-  slide's transform changing at once, on a 900ms ease-out with no overshoot. The front is full
-  size; the others are drawn at 0.82 about their own centres, and `placeOf` sums the *scaled*
-  widths so the 14px gaps stay even. A mask fades them out towards the window's edges, opaque
+  placed by transform from the track's centre (`--shift`, `--gaps`), so a step is every slide's
+  transform changing at once, on a 900ms ease-out with no overshoot. Every slide is the front's
+  height (the others were drawn at 0.82 until December 2026), with 14px between neighbours and the
+  ones beside the front at 70% opacity. A mask fades them out towards the window's edges, opaque
   across 1.15 slide heights either side of the centre, which covers the widest front. The edge and
   shadow are the gallery's, on squircles: the line is `SmoothSkin`'s ring in the slide's 1px border,
   outside the picture, and the shadow a `drop-shadow` filter on the slide, which follows what was
@@ -976,17 +995,21 @@ whole of it.
   each side of the front are mounted and two carry a picture; the front one is eager and high
   priority, and each is offered at five heights with a `sizes` that restates the slide's CSS width,
   so a phone or a short window no longer downloads the 1080px-tall version. A picture that loads
-  within 150ms of mounting was cached and is shown without its 400ms fade (`CACHED_MS`). The front opens `/gallery`, a neighbour steps
-  forward, a 40px drag is a swipe. It advances every 4.2s, held by `useAdvanceHold` (shared with a
+  within 150ms of mounting was cached and is shown without its 400ms fade (`CACHED_MS`). The front
+  opens `/gallery`, keeping the header as the segments do, a neighbour steps forward, a 40px drag is
+  a swipe. It advances every 4.2s, held by `useAdvanceHold` (shared with a
   case study's image group): a real pointer over it, keyboard focus in it, under 30% on screen, or
   a hidden tab. Under reduced motion it does not advance on its own.
-- **The opening draws once per page load.** Four seconds after the hero mounts, `HeroMorph` marks
-  `<html>` `data-opening-played`, and the signature's strokes and About's shimmer drop their
-  entrance animations, whose resting states are the finished ones. Coming back from the gallery
-  the opening is simply there; redrawn each time, it read as the page loading slowly. A timer
-  rather than the unmount, because React's development double mount would set it at once.
+- **The opening draws once per page load.** The signature is the layout's, so it is drawn once
+  whichever page is loaded first and a switch never redraws it. Four seconds after the layout mounts,
+  `HeroMorph` marks `<html>` `data-opening-played`, and About's shimmer (and the signature's strokes,
+  to no visible effect) drop their entrance animations, whose resting states are the finished ones.
+  Coming back from the gallery the opening is simply there; redrawn each time, it read as the page
+  loading slowly. A timer rather than the unmount, because React's development double mount would
+  set it at once.
 - **On a desktop the conversation starts at 78% of the window's height, at any height.** `.hero` is
-  a flex column with `min-height: calc(78vh - 134px)` (134px is the drop plus the header's air), and
+  a flex column with `min-height: calc(78vh - 214px)` (214px is the drop, the header's air and the
+  signature's block above it), and
   the carousel's vertical margins are `auto`, so whatever the content leaves over becomes air around
   the pictures. The picture's height is `clamp(210px, 56vh - 240px, 540px)`, so a taller window gets
   a larger picture as well as more air. Measured: 78% at 900, 1080 and 1117px tall (pictures 264,
@@ -1433,10 +1456,11 @@ states; what paints there are the tab pills. Its stuck background comes from
 **The fade itself now lives in `StickyFade.tsx`, shared with the case study route.** That page has
 no bar, so its section titles pin straight to the viewport edge with the document scrolling visibly
 behind them — the same band, the same nine-stop ramp, and two copies of that would drift invisibly.
-The component takes `stuck` either way: `ChatHeader` passes its own (as `Tabs` did, and as the
-canvas's bar still does), because the same flag already drives the header's band and a second
-observer would be a second answer to a settled question; a case study omits it and the component
-observes its own sentinel, since nothing else on that route needs to know.
+The canvas's bar passes `stuck` in (as `Tabs` did), because the same flag already drives its band
+and a second observer would be a second answer to a settled question; a case study omits it and the
+component observes its own sentinel, since nothing else on that route needs to know. `ChatHeader`
+passes neither: it asks for `rise`, and the fade comes up with the scroll after the header docks,
+with the header's band (see **The header**).
 
 The fade is a sibling of the bar rather than the bar's own `::after`, and that matters: the
 CV's sticky section headers park inside the fade's band and have to paint over it, which a
@@ -1993,8 +2017,9 @@ a `--edge-glow-strength` that is then never written.
 
 **The name is drawn, not set.** `app/Signature.tsx` renders an inline SVG whose outlines
 `scripts/gen-signature.mjs` traced once from The Prestige Signature (Sigit Dwipa / Nirmana
-Visual) and wrote into `app/lib/signature.ts`; `Hero.tsx` lays it over the header's print on the
-home page, and the Studio's canvas over the photo as the old header did. Nothing
+Visual) and wrote into `app/lib/signature.ts`; `HeroSignature` in `Hero.tsx` lays it over the
+header's print on `/` and `/gallery`, from the layout, and the Studio's canvas over the photo as the
+old header did. Nothing
 at runtime — on the site or in the Studio — reads a font file, and none is committed.
 
 That is a licensing constraint answered by a technical one, and both point the same way. The face
@@ -2141,11 +2166,11 @@ quarter of the picture. It was `-14px` against the 48px well before the rim and 
 the rim, so the face is crossed by the same amount. Enough for the `H`'s flourish to read as crossing it, little enough that
 none of the face is covered.
 
-**On the home page the photo is the header's print, and the arithmetic is unchanged.**
-`ChatHeader`'s avatar slot wears `.profilePhoto` at the same 52px while the page is at the top, and
-the hero is pulled up by `--chat-header-height` (`.hero` in `Hero.module.css`, with 44px of padding)
+**On the site the photo is the header's print, and the arithmetic is unchanged.** `ChatHeader`'s
+avatar slot wears `.profilePhoto` at the same 52px while the page is at the top, and the signature's
+block is pulled up by `--chat-header-height` (`.opening` in `Hero.module.css`, with 44px of padding)
 so `.name` lands against it as it did against the old header's well. The difference is that the
-print moves: `HeroMorph` turns it into the capsule's 36px disc as the page scrolls, and the
+print moves: `HeroMorph` turns it into the capsule's 36px round avatar as the page scrolls, and the
 signature fades over the first part of that (see **The home page**). The print carries no lit edge,
 so the `data-edge-glow-local="always"` bullet below no longer has a host.
 
@@ -3240,7 +3265,7 @@ an `fs` import would follow it into the browser bundle.
 
 - **Server components** (async): `layout.tsx`, `page.tsx`, `[slug]/page.tsx` — handle data loading
 - **Client components** (`"use client"`): `Conversation.tsx`, `ChatHeader.tsx`, `ChatComposer.tsx`,
-  `HeroParts.tsx`, `smoothCorners.tsx`, `Attachments.tsx`, `Lightbox.tsx`, `Gallery.tsx`,
+  `HeroParts.tsx`, `HeroMorph.tsx` (renders nothing), `smoothCorners.tsx`, `Attachments.tsx`, `Lightbox.tsx`, `Gallery.tsx`,
   `GalleryPreview.tsx` (the canvas's), `ProseImage.tsx`, `StickyFade.tsx`, `ThemeSwitch.tsx`,
   `LastUpdated.tsx`, `LocalTime.tsx`, `Colophon.tsx`, `EdgeGlow.tsx` (renders nothing — see **Lit
   edges**), and the hooks `useCopied.ts` and `useAdvanceHold.ts`. `Hero.tsx`, `RichText.tsx` and
@@ -3907,9 +3932,9 @@ the only new elements are a `<link>` in `<head>` and a `display: none` script.
 
 Three things found while doing it:
 
-- **The name's visible text is the header's.** On `/` the page's heading is the hero's signature,
-  a drawing that reaches a text-only reader through its `aria-label`; the header's capsule sets the
-  name as real text beside it (a `<div>` there, the `h1` on `/gallery`). No hidden copy was added
+- **The name's visible text is the header's.** The page's heading is the signature, on `/` and
+  `/gallery`, a drawing that reaches a text-only reader through its `aria-label`; the header's
+  capsule sets the name as real text beside it, in a `<div>`. No hidden copy was added
   for agents, which is exactly what one is right to distrust; the name also reaches them through
   `<title>` and the Person block.
 - **Cloudflare's Email Address Obfuscation hides the address from these readers.** The live HTML

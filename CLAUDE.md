@@ -1078,6 +1078,20 @@ finished URLs — `RichText`'s split, for the same reason. Five things:
   reader's side shows receipts — one check delivered, two read — stamped with the time the page
   was opened, from a `useSyncExternalStore` with an empty server snapshot, since the export was
   built long before anyone reads it.
+- **A bubble of text is narrowed to its widest line, by script** (`useFitWidth.ts`). CSS sizes a
+  wrapped box to what is available, not to the lines it wrapped into, so a two-line message kept
+  the bubble's whole cap with the end of its first line left empty — up to 87px on a 402px phone,
+  and worse in Safari, whose `text-wrap: pretty` evens the lines out and shortens them. The hook
+  reads the right edge of every word (not a whole text node: in `pre-wrap` the space before a
+  break hangs past the line), tile and padded inline, and sets the width; if the bubble then comes
+  out taller (a whole-paragraph wrapping choosing new breaks at the new width), it is put back. It
+  fits every reader's message and only my text-only ones: a thread's foot, a pile and a forwarded
+  card set widths of their own, and a link card makes it give up. All bubbles are measured in one
+  batch, on mount (a microtask, before the paint), when their `.message` changes width, and on a
+  font's `loadingdone`. Measured in Chromium, and with `text-wrap: balance` forced to stand in for
+  Safari's re-breaking: every wrapped bubble within a pixel of its widest line, no height changed;
+  correct mid-opening too, since the rects are divided by the 0.98 scale the messages enter at. The
+  server HTML is unfitted, so a bubble on screen before hydration narrows once.
 - **A thread opens inside its bubble.** The button rolls "View 5 highlights" into "Hide highlights"
   with Scritto, which keeps the glyphs two labels share, at `--weight-action` like every control
   label, beside the avatar on the page's ground with the disc's hairline; the body is the CV's own collapse
@@ -3286,7 +3300,7 @@ an `fs` import would follow it into the browser bundle.
   `HeroParts.tsx`, `HeroMorph.tsx` (renders nothing), `smoothCorners.tsx`, `Attachments.tsx`, `Lightbox.tsx`, `Gallery.tsx`,
   `GalleryPreview.tsx` (the canvas's), `ProseImage.tsx`, `StickyFade.tsx`, `ThemeSwitch.tsx`,
   `LastUpdated.tsx`, `LocalTime.tsx`, `Colophon.tsx`, `EdgeGlow.tsx` (renders nothing — see **Lit
-  edges**), and the hooks `useCopied.ts` and `useAdvanceHold.ts`. `Hero.tsx`, `RichText.tsx` and
+  edges**), and the hooks `useCopied.ts`, `useAdvanceHold.ts` and `useFitWidth.ts`. `Hero.tsx`, `RichText.tsx` and
   `About.tsx` are server components.
 - **`SiteFooter.tsx` is in the root layout**, below the bar, so it closes both routes — the gallery
   would otherwise just stop after its last item. It is a stack against a control: the place above

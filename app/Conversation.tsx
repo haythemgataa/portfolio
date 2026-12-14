@@ -34,6 +34,7 @@ import { track } from "./lib/analytics";
 import { MESSAGES_ENABLED } from "./turnstile";
 import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 import { useCopied } from "./useCopied";
+import { useFitWidth } from "./useFitWidth";
 import { PrintHairline, PrintSkin, SmoothClip, SmoothSkin, TILE, TileSkin, printPaths } from "./smoothCorners";
 import styles from "./Conversation.module.css";
 
@@ -507,18 +508,7 @@ const BubbleView: React.FC<{
   }
 
   if (from === 'visitor') {
-    return (
-      <div className={styles.message} style={style}>
-        <div className={styles.sent} data-pos={position ?? undefined}>
-          <SmoothSkin className={styles.skin} plain={tail ? 'bottomRight' : undefined} />
-          {/* A plain message's text in a span of its own, so it can keep its line height where the
-              bubble's is the time's: see `.metaSpacer`. */}
-          {bubble.kind === 'plain' ? <span>{bubble.text}</span> : <MessageText text={bubble.message.text} />}
-          {bubble.meta && <InlineMeta text={bubble.meta.time} status={bubble.meta.status} />}
-          {tail && <BubbleTail side="sent" />}
-        </div>
-      </div>
-    );
+    return <SentMessage bubble={bubble} position={position} tail={tail} style={style} />;
   }
 
   // Mine are always markdown: the reader's own words are the only plain ones.
@@ -531,6 +521,30 @@ const BubbleView: React.FC<{
       photoUrl={photoUrl}
       style={style}
     />
+  );
+};
+
+/** One of the reader's messages, narrowed to its widest line: see `useFitWidth`. */
+const SentMessage: React.FC<{
+  bubble: Exclude<Bubble, { kind: 'works' }>;
+  position: RunPosition | null;
+  tail: boolean;
+  style: React.CSSProperties;
+}> = ({ bubble, position, tail, style }) => {
+  const frameRef = useRef<HTMLDivElement>(null);
+  const bubbleRef = useRef<HTMLDivElement>(null);
+  useFitWidth(bubbleRef, frameRef);
+  return (
+    <div ref={frameRef} className={styles.message} style={style}>
+      <div ref={bubbleRef} className={styles.sent} data-pos={position ?? undefined}>
+        <SmoothSkin className={styles.skin} plain={tail ? 'bottomRight' : undefined} />
+        {/* A plain message's text in a span of its own, so it can keep its line height where the
+            bubble's is the time's: see `.metaSpacer`. */}
+        {bubble.kind === 'plain' ? <span>{bubble.text}</span> : <MessageText text={bubble.message.text} />}
+        {bubble.meta && <InlineMeta text={bubble.meta.time} status={bubble.meta.status} />}
+        {tail && <BubbleTail side="sent" />}
+      </div>
+    </div>
   );
 };
 
@@ -614,6 +628,11 @@ const ReceivedMessage: React.FC<{
     : details ? 'details' : `${photos} ${photos === 1 ? 'photo' : 'photos'}`;
   const label = open ? `Hide ${bullets > 1 ? 'highlights' : noun.replace(/^\d+ /, '')}` : `View ${noun}`;
   const tail = position === 'last' || position === 'single';
+  // Only a bubble of text is narrowed to its lines: a thread's foot, a pile or a forwarded card each
+  // sets a width of its own.
+  const frameRef = useRef<HTMLDivElement>(null);
+  const bubbleRef = useRef<HTMLDivElement>(null);
+  useFitWidth(bubbleRef, frameRef, !hasThread && !stackFiles?.length && !forwarded);
 
   const toggle = () => {
     if (!open) track('Thread opened', { message: trackAs ?? 'message' });
@@ -633,9 +652,9 @@ const ReceivedMessage: React.FC<{
   };
 
   return (
-    <div className={styles.message} style={style} data-open={open || undefined} data-pause={pause || undefined}>
+    <div ref={frameRef} className={styles.message} style={style} data-open={open || undefined} data-pause={pause || undefined}>
       <div className={styles.stack}>
-        <div className={styles.received} data-pos={position}>
+        <div ref={bubbleRef} className={styles.received} data-pos={position}>
           <SmoothSkin className={styles.skin} edge plain={tail ? 'bottomLeft' : undefined} />
           {forwarded ? <ForwardedCard forwarded={forwarded} text={text} /> : <MessageText text={text} />}
           {stackFiles?.length ? (

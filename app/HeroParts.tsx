@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import styles from "./Hero.module.css";
 import { cloudflareImageUrl, DETAIL_QUALITY } from "./lib/cloudflareImage";
@@ -8,6 +8,7 @@ import { PrintSkin, SmoothClip, SmoothSkin, printPaths } from "./smoothCorners";
 import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 import { useAdvanceHold } from "./useAdvanceHold";
 import { keepHeader, navigatesHere } from "./keepHeader";
+import { createParticleStage, EDGE_DISSOLVE, type ParticleEntry, type ParticleStage } from "./heroParticles";
 
 /** A company's tile: the conversation's tile at the hero's size, its name under the pointer. */
 const COMPANY_TILE = printPaths(36, 36, 10, 2);
@@ -60,72 +61,43 @@ const SLIDE_HEIGHTS = [240, 360, 540, 720, 1080];
 
 export type HeroSlide = { id: string; url: string; width: number; height: number };
 
-/**
- * The side fade as a pixel dissolve. The fade is `.carousel`'s own gradient — solid across
- * `SOLID_HEIGHTS` slide heights either side of the centre, nothing at the window's edges — worked
- * out per square of `DISSOLVE_GRAIN` CSS pixels, and each square is then either kept or dropped
- * against a fixed noise: kept where the noise is under the fade, so squares go one by one, more of
- * them the further out. That is mixed with the plain fade, so a kept square is not quite solid and
- * a dropped one not quite gone, and the mix leans on the squares only towards the window's edge:
- * `DISSOLVE_STRENGTH` times the square of how far the fade has gone. Across the whole fade at 0.5
- * the squares were a checkerboard over the darker pictures beside the front one; this way the
- * pictures nearest the front only fade, and the dissolve is where they are already going. The
- * average is always the gradient's, so the fade keeps its shape.
- *
- * Drawn on a canvas one pixel per square and handed to CSS as the mask (`.carousel[data-dissolve]`),
- * scaled back up with `image-rendering: pixelated`: about 2ms to draw, and a data URL of 22 KB at
- * 1440px wide, 61 KB at 2560, held in memory and never downloaded. The noise is keyed to a square's place from the centre, not from the window's edge,
- * so resizing the window grows or trims the pattern rather than reshuffling it.
- *
- * It only exists where there is a fade to break up: on a phone the front picture's solid stretch
- * runs past both edges, and below `DISSOLVE_MIN` of fade the squares would be too few to read.
- */
-const DISSOLVE_GRAIN = 4;
-const DISSOLVE_STRENGTH = 0.6;
-const DISSOLVE_MIN = 64;
-const SOLID_HEIGHTS = 1.15;
-
-/** A fixed value in [0, 1) for each square: an integer hash, so the pattern is the same every time. */
-const noise = (x: number, y: number) => {
-  let h = Math.imul(x, 0x27d4eb2d) ^ Math.imul(y, 0x165667b1);
-  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
-  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+/** Signed distance from the front around the loop: 0 is the front, ±1 beside it. */
+const offsetIn = (i: number, index: number, size: number) => {
+  const half = Math.floor(size / 2);
+  return ((i - index + size + half) % size) - half;
 };
 
-/** The dissolve for a carousel of this size, as an image and the size to draw it at; null for none. */
-function dissolveMask(width: number, height: number, slideHeight: number) {
-  const fadeWidth = width / 2 - slideHeight * SOLID_HEIGHTS;
-  if (fadeWidth < DISSOLVE_MIN) return null;
-  // An even number of columns, so the centre falls between two of them and the squares sit the same
-  // way round it on both sides.
-  const half = Math.ceil(width / 2 / DISSOLVE_GRAIN);
-  const columns = half * 2;
-  const rows = Math.ceil(height / DISSOLVE_GRAIN);
-  const canvas = document.createElement('canvas');
-  canvas.width = columns;
-  canvas.height = rows;
-  const context = canvas.getContext('2d');
-  if (!context) return null;
-  const image = context.createImageData(columns, rows);
-  for (let column = 0; column < columns; column += 1) {
-    const fromCentre = column - half;
-    const fromEdge = width / 2 - Math.abs((fromCentre + 0.5) * DISSOLVE_GRAIN);
-    const fade = Math.min(1, Math.max(0, fromEdge / fadeWidth));
-    const mix = DISSOLVE_STRENGTH * (1 - fade) ** 2;
-    for (let row = 0; row < rows; row += 1) {
-      const kept = noise(fromCentre, row) < fade ? 1 : 0;
-      const alpha = (1 - mix) * fade + mix * kept;
-      image.data[(row * columns + column) * 4 + 3] = Math.round(alpha * 255);
-    }
-  }
-  context.putImageData(image, 0, 0);
-  return {
-    url: canvas.toDataURL(),
-    width: columns * DISSOLVE_GRAIN,
-    height: rows * DISSOLVE_GRAIN,
-  };
-}
+/**
+ * Where a slide's left edge sits from the track's centre, in slide heights (`shift`) and gaps
+ * (`gaps`). The front is centred; the others follow it outwards, each one gap past its neighbour,
+ * however wide each is. Every slide is drawn at the front's size; the ones beside it used to be
+ * drawn smaller, at 0.82.
+ */
+const placeIn = (ratios: number[], index: number, offset: number) => {
+  const size = ratios.length;
+  const at = (k: number) => ratios[(((index + k) % size) + size) % size];
+  if (offset === 0) return { shift: -at(0) / 2, gaps: 0 };
+  const side = Math.sign(offset);
+  let centre = at(0) / 2 + at(offset) / 2;
+  for (let k = 1; k < Math.abs(offset); k += 1) centre += at(side * k);
+  return { shift: side * centre - at(offset) / 2, gaps: offset };
+};
+
+/**
+ * Which pictures the grain dissolve takes. The carousel is whole in the middle and ends in one
+ * picture coming apart on each side, the same number of pictures whole on either side of the front:
+ * as many as fit on the window with `EDGE_ROOM` to spare, so long as the picture past them still
+ * shows at least `EDGE_SHOWN` of itself — a picture coming apart as a sliver at the window's edge
+ * reads as a picture cut off, not as one coming apart. Everything further out is gone.
+ *
+ * In practice the gallery's pictures are wide, and the front and the two beside it already span a
+ * laptop's window, so on most windows only the front is whole and the pictures beside it are the
+ * ones coming apart; on a phone, where they only peek in, they still are. A gallery of narrower
+ * pictures on a wide window keeps more of them whole.
+ */
+const MAX_WHOLE = 2;
+const EDGE_ROOM = 16;
+const EDGE_SHOWN = 0.5;
 
 /** A slide's picture, fading in once it has decoded so a cold load is the card's own ground first. */
 /**
@@ -204,7 +176,10 @@ export const HeroSlideshow: React.FC<{ slides: HeroSlide[] }> = ({ slides }) => 
   const reduceMotion = usePrefersReducedMotion();
   const press = useRef<{ x: number; swiped: boolean } | null>(null);
   const trackRef = useRef<HTMLDivElement>(null);
-  const ratios = slides.map((slide) => Math.min(MAX_RATIO, Math.max(MIN_RATIO, slide.width / slide.height)));
+  const ratios = useMemo(
+    () => slides.map((slide) => Math.min(MAX_RATIO, Math.max(MIN_RATIO, slide.width / slide.height))),
+    [slides],
+  );
 
   useEffect(() => {
     if (size < 2 || !running || reduceMotion) return;
@@ -212,70 +187,99 @@ export const HeroSlideshow: React.FC<{ slides: HeroSlide[] }> = ({ slides }) => 
     return () => window.clearTimeout(timer);
   }, [index, size, running, reduceMotion]);
 
-  // The dissolve, drawn for the carousel's size and drawn again when that changes. Written straight
-  // onto the element, which React leaves alone: it is a few kilobytes of image, and nothing renders
-  // from it. A resize is drawn once it settles; the first draw is at once.
-  useEffect(() => {
+  // The grain dissolve (`heroParticles.ts`): a WebGL canvas over the track, made once, that draws
+  // the pictures at the carousel's two ends coming apart. Where it cannot be made the CSS fade on
+  // `.carousel` stays, as it is before this runs and without JavaScript. A resize settles before it
+  // is measured again (`layout`), since which pictures fit on the window can change with it.
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const stageRef = useRef<ParticleStage | null>(null);
+  const [layout, setLayout] = useState(0);
+  // Layout effects, both of them, so a slide mounted by a step is told what it is before it is
+  // painted: a slide arriving gone would otherwise show whole for a frame.
+  useLayoutEffect(() => {
     const root = rootRef.current;
-    const track = trackRef.current;
-    if (!root || !track) return;
-    const wide = window.matchMedia('(min-width: 481px)');
+    const canvas = canvasRef.current;
+    if (!root || !canvas) return;
+    let stage: ParticleStage | null = null;
+    const stop = () => {
+      stage?.destroy();
+      stage = null;
+      stageRef.current = null;
+      delete root.dataset.particles;
+    };
+    stage = createParticleStage(canvas, stop);
+    if (!stage) return;
+    stageRef.current = stage;
+    root.dataset.particles = '';
     let timer = 0;
-    let drawn = '';
-    const draw = () => {
-      timer = 0;
-      const width = root.offsetWidth;
-      const height = root.offsetHeight;
-      const slideHeight = track.offsetHeight;
-      const key = `${wide.matches} ${width} ${height} ${slideHeight}`;
-      if (key === drawn) return;
-      drawn = key;
-      const mask = wide.matches ? dissolveMask(width, height, slideHeight) : null;
-      if (!mask) {
-        delete root.dataset.dissolve;
-        root.style.removeProperty('--dissolve');
-        root.style.removeProperty('--dissolve-size');
-        return;
-      }
-      root.style.setProperty('--dissolve', `url("${mask.url}")`);
-      root.style.setProperty('--dissolve-size', `${mask.width}px ${mask.height}px`);
-      root.dataset.dissolve = '';
-    };
-    const queue = () => {
+    const observer = new ResizeObserver(() => {
+      stage?.resize();
       window.clearTimeout(timer);
-      timer = window.setTimeout(draw, drawn ? 120 : 0);
-    };
-    const observer = new ResizeObserver(queue);
+      timer = window.setTimeout(() => setLayout((n) => n + 1), 120);
+    });
     observer.observe(root);
-    wide.addEventListener('change', queue);
     return () => {
       window.clearTimeout(timer);
       observer.disconnect();
-      wide.removeEventListener('change', queue);
+      stop();
     };
   }, [rootRef, size]);
 
+  useLayoutEffect(() => {
+    const stage = stageRef.current;
+    const root = rootRef.current;
+    const track = trackRef.current;
+    if (!stage || !root || !track || !size) return;
+    const height = track.offsetHeight;
+    const gap = parseFloat(getComputedStyle(root).getPropertyValue('--slide-gap')) || 0;
+    const box = track.getBoundingClientRect();
+    const centre = box.left + box.width / 2;
+    const reach = Math.min(centre, document.documentElement.clientWidth - centre);
+    const mounted = new Set(slides.map((_, i) => offsetIn(i, index, size)));
+    // A picture's two edges from the centre, inner and outer, on its own side.
+    const span = (offset: number) => {
+      const { shift, gaps } = placeIn(ratios, index, offset);
+      const left = height * shift + gap * gaps;
+      const right = left + height * ratios[(((index + offset) % size) + size) % size];
+      return offset < 0 ? { inner: -right, outer: -left } : { inner: left, outer: right };
+    };
+    const shown = (offset: number) => {
+      const { inner, outer } = span(offset);
+      return Math.min(1, Math.max(0, (reach - inner) / (outer - inner)));
+    };
+    let whole = 0;
+    for (let r = MAX_WHOLE; r >= 1 && !whole; r -= 1) {
+      const fits = [-1, 1].every((side) => {
+        for (let k = 1; k <= r; k += 1) {
+          if (!mounted.has(side * k) || span(side * k).outer > reach - EDGE_ROOM) return false;
+        }
+        return mounted.has(side * (r + 1)) && shown(side * (r + 1)) >= EDGE_SHOWN;
+      });
+      if (fits) whole = r;
+    }
+    const targetOf = (offset: number) => {
+      const distance = Math.abs(offset);
+      if (distance <= whole) return 0;
+      return distance === whole + 1 && shown(offset) > 0 ? EDGE_DISSOLVE : 1;
+    };
+    const order = new Map(slides.map((slide, i) => [slide.id, i]));
+    const entries: ParticleEntry[] = [];
+    for (const element of track.querySelectorAll<HTMLElement>('[data-slide]')) {
+      const i = order.get(element.dataset.slide ?? '');
+      if (i === undefined) continue;
+      const offset = offsetIn(i, index, size);
+      entries.push({ id: slides[i].id, element, target: targetOf(offset), side: offset < 0 ? -1 : 1 });
+    }
+    stage.update(entries, {
+      instant: reduceMotion,
+      settled: document.documentElement.hasAttribute('data-opening-played'),
+    });
+  }, [rootRef, slides, ratios, index, size, layout, reduceMotion]);
+
   if (!size) return null;
 
-  /** Signed distance from the front around the loop: 0 is the front, ±1 beside it. */
-  const offsetOf = (i: number) => {
-    const half = Math.floor(size / 2);
-    return ((i - index + size + half) % size) - half;
-  };
-  /**
-   * Where a slide's left edge sits from the track's centre, in slide heights (`shift`) and gaps
-   * (`gaps`). The front is centred; the others follow it outwards, each one gap past its neighbour,
-   * however wide each is. Every slide is drawn at the front's size; the ones beside it used to be
-   * drawn smaller, at 0.82.
-   */
-  const placeOf = (offset: number) => {
-    const at = (k: number) => ratios[(index + k + size) % size];
-    if (offset === 0) return { shift: -at(0) / 2, gaps: 0 };
-    const side = Math.sign(offset);
-    let centre = at(0) / 2 + at(offset) / 2;
-    for (let k = 1; k < Math.abs(offset); k += 1) centre += at(side * k);
-    return { shift: side * centre - at(offset) / 2, gaps: offset };
-  };
+  const offsetOf = (i: number) => offsetIn(i, index, size);
+  const placeOf = (offset: number) => placeIn(ratios, index, offset);
   const go = (step: number) => setIndex((i) => (i + step + size) % size);
 
   return (
@@ -307,6 +311,7 @@ export const HeroSlideshow: React.FC<{ slides: HeroSlide[] }> = ({ slides }) => 
               // Opening the gallery keeps the header as it is, as the page switch does.
               scroll={false}
               className={styles.slide}
+              data-slide={slide.id}
               data-front={front || undefined}
               style={{ '--ratio': ratios[i], '--shift': shift, '--gaps': gaps } as React.CSSProperties}
               tabIndex={front ? 0 : -1}
@@ -339,6 +344,7 @@ export const HeroSlideshow: React.FC<{ slides: HeroSlide[] }> = ({ slides }) => 
             </Link>
           );
         })}
+        <canvas ref={canvasRef} className={styles.particles} aria-hidden />
       </div>
     </div>
   );

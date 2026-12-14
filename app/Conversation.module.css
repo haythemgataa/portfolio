@@ -53,6 +53,9 @@
   max-width: 78%;
   box-sizing: border-box;
   padding: 8px 14px 9px;
+  /* Edged in the orange the page sets text in, a step brighter than the fill, where the received
+     side takes the page's hairline. The same 1px, so the two sides are the same size. */
+  border: 1px solid var(--sent-ink);
   border-radius: 18px;
   background-color: var(--sent);
   color: var(--on-accent);
@@ -80,14 +83,25 @@
   border-top-right-radius: 10px;
 }
 
+/* Drawn as the received tail is, with its fill and its edge, and pulled out by the border as well
+   as by its own 6px: the SVG's coordinates put the bubble's outer edge at x = 10 and its outer bottom
+   at y = 18. */
 .tail {
   position: absolute;
-  right: -6px;
-  bottom: 0;
+  right: -7px;
+  bottom: -1px;
   width: 16px;
   height: 18px;
-  color: var(--sent);
+  overflow: visible;
   pointer-events: none;
+}
+
+.tail .tailFill {
+  fill: var(--sent);
+}
+
+.tail .tailStroke {
+  stroke: var(--sent-ink);
 }
 
 /* The received side's tail, mirrored onto the bottom-left corner. Positioned from the padding box,
@@ -205,6 +219,7 @@
 
 .sent {
   --skin-fill: var(--sent);
+  --skin-edge: var(--sent-ink);
 }
 
 .received,
@@ -214,6 +229,7 @@
 }
 
 .sent:has(> .skin[data-ready]) {
+  border-color: transparent;
   background-color: transparent;
 }
 

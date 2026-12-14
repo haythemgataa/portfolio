@@ -537,7 +537,7 @@ const SentMessage: React.FC<{
   return (
     <div ref={frameRef} className={styles.message} style={style}>
       <div ref={bubbleRef} className={styles.sent} data-pos={position ?? undefined}>
-        <SmoothSkin className={styles.skin} plain={tail ? 'bottomRight' : undefined} />
+        <SmoothSkin className={styles.skin} edge plain={tail ? 'bottomRight' : undefined} />
         {/* A plain message's text in a span of its own, so it can keep its line height where the
             bubble's is the time's: see `.metaSpacer`. */}
         {bubble.kind === 'plain' ? <span>{bubble.text}</span> : <MessageText text={bubble.message.text} />}
@@ -1065,7 +1065,8 @@ const TypingDots: React.FC<React.HTMLAttributes<HTMLSpanElement>> = ({ className
 const BubbleTail: React.FC<{ side: 'sent' | 'received' }> = ({ side }) => (
   side === 'sent' ? (
     <svg className={styles.tail} viewBox="0 0 16 18" aria-hidden="true">
-      <path d="M0 0H10V6C10 12 12.4 16.3 16 18H0Z" fill="currentColor" />
+      <path className={styles.tailFill} d="M0 0H10V6C10 12 12.4 16.3 16 18H0Z" />
+      <path className={styles.tailStroke} d="M9.5 0V6C9.5 12 11.8 16 15.3 17.5H0" />
     </svg>
   ) : (
     <svg className={styles.tailReceived} viewBox="0 0 16 18" aria-hidden="true">

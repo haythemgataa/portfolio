@@ -50,33 +50,129 @@ function cornersOf(style: CSSStyleDeclaration, inset: number, plain?: Corner): P
   return corners;
 }
 
-/** Lays an SVG over the host's border box, which its own containing block (the padding box) is not. */
-function place(svg: SVGSVGElement, width: number, height: number, border: number) {
-  svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
-  svg.style.left = `${-border}px`;
+/**
+ * Lays an SVG over the host's border box, which its own containing block (the padding box) is not,
+ * widened on the tail's side, if it has one, by as far as the tail reaches past the box.
+ */
+function place(svg: SVGSVGElement, width: number, height: number, border: number, tail?: Tail) {
+  const left = tail === 'left' ? TAIL_REACH : 0;
+  const total = width + (tail ? TAIL_REACH : 0);
+  svg.setAttribute('viewBox', `${-left} 0 ${total} ${height}`);
+  svg.style.left = `${-border - left}px`;
   svg.style.top = `${-border}px`;
-  svg.style.width = `${width}px`;
+  svg.style.width = `${total}px`;
   svg.style.height = `${height}px`;
+}
+
+/**
+ * A chat bubble's tail, on its bottom-left or bottom-right corner.
+ *
+ * Drawn in the skin rather than as an SVG of its own laid over the corner, and that is a fix. Two
+ * SVGs are two boxes, and WebKit snaps each to the device pixels on its own: a bubble's height is
+ * rarely a whole number of pixels (its lines are 21.75px), so the tail's bottom and the bubble's
+ * landed up to a device pixel apart, and the edge stepped where they met. The bubble's own tail SVG
+ * stays as the stand-in for before the skin is measured, and steps aside once it is.
+ *
+ * And it is not laid over the squircle either, but joined to it: the tail is a second contour in the
+ * same path, outer with outer and inner with inner, so the two are one shape with one edge. Drawn as
+ * layers on top, the tail's own anti-aliased sides fell where the bubble's fill already was and left
+ * a faint line down its square half. Both contours run clockwise, which is what makes the overlap a
+ * union under the non-zero rule rather than a hole; the left tail is mirrored and so is traced
+ * backwards to keep it so.
+ *
+ * The geometry is the right-hand tail's, in a 16 x 18 box whose x = 10 is the bubble's outer edge
+ * and whose bottom is the bubble's: a square half that covers the corner (which is why that corner
+ * is kept a circular arc under 10px), and a curve out to a tip 6px past the edge.
+ */
+type Tail = 'left' | 'right';
+type Point = readonly [number, number];
+
+const TAIL_EDGE = 10;
+const TAIL_HEIGHT = 18;
+/** How far the tip reaches past the bubble's edge. */
+const TAIL_REACH = 6;
+/** The outside of the tail, from the bubble's edge down to the tip. */
+const TAIL_CURVE = [[10, 6], [10, 12], [12.4, 16.3], [16, 18]] as const;
+
+/**
+ * The tail's outline, clockwise from the corner inside the bubble: as drawn with no inset, and pulled
+ * in by the border along the curve and up from the bottom for the inner contour — the squircle's own
+ * construction, a ring the border's width between the two. The curve's offset is not a cubic, so
+ * both are traced as polylines; at 24 steps over 13px of curve that is indistinguishable from exact.
+ */
+const tailOutline = (() => {
+  const cache = new Map<number, Point[]>();
+  return (inset: number) => {
+    const cached = cache.get(inset);
+    if (cached) return cached;
+    const [p0, p1, p2, p3] = TAIL_CURVE;
+    const bottom = TAIL_HEIGHT - inset;
+    const points: Point[] = [[0, 0], [TAIL_EDGE - inset, 0]];
+    let previous: Point | null = null;
+    const STEPS = 24;
+    for (let i = 0; i <= STEPS; i++) {
+      const t = i / STEPS;
+      const u = 1 - t;
+      const at = (k: 0 | 1) => u * u * u * p0[k] + 3 * u * u * t * p1[k] + 3 * u * t * t * p2[k] + t * t * t * p3[k];
+      const slope = (k: 0 | 1) => 3 * u * u * (p1[k] - p0[k]) + 6 * u * t * (p2[k] - p1[k]) + 3 * t * t * (p3[k] - p2[k]);
+      const dx = slope(0);
+      const dy = slope(1);
+      const length = Math.hypot(dx, dy) || 1;
+      // Inwards: the tail lies to the left of the curve as it runs down to the tip.
+      const point: Point = [at(0) - (dy / length) * inset, at(1) + (dx / length) * inset];
+      if (point[1] >= bottom) {
+        // Where the curve meets the bottom: the tip itself, or short of it for the inner contour.
+        if (previous) {
+          const k = (bottom - previous[1]) / (point[1] - previous[1]);
+          points.push([previous[0] + k * (point[0] - previous[0]), bottom]);
+        }
+        break;
+      }
+      points.push(point);
+      previous = point;
+    }
+    points.push([0, bottom]);
+    cache.set(inset, points);
+    return points;
+  };
+})();
+
+const round = (value: number) => Math.round(value * 1000) / 1000;
+
+/**
+ * The tail as a contour on a `width` x `height` bubble, inset by `inset`, in the coordinates of a
+ * path that is itself shifted by `shift` (the inner contour's, which sits at the border).
+ */
+function tailPath(tail: Tail, width: number, height: number, inset = 0, shift = 0) {
+  const top = height - TAIL_HEIGHT - shift;
+  let points = tailOutline(inset).map(([x, y]): Point => (
+    tail === 'right' ? [width - TAIL_EDGE + x - shift, top + y] : [TAIL_EDGE - x - shift, top + y]
+  ));
+  if (tail === 'left') points = points.reverse();
+  return `M${points.map(([x, y]) => `${round(x)} ${round(y)}`).join('L')}Z`;
 }
 
 /**
  * A squircle surface behind its parent's content: `fill`, then with `edge` a ring the width of the
  * parent's border, drawn as the outer shape and an inner one inset by the border — Lisse's own
  * answer to a CSS border thinning at a smooth corner. The ring is the border's colour laid over the
- * fill, as a CSS border is over its background.
+ * fill, as a CSS border is over its background. A chat bubble's `tail` is a second contour in each
+ * of those shapes (see `Tail`), and keeps the corner it covers a circular arc.
  *
  * The parent must be positioned and a stacking context (the skin sits at `z-index: -1`), and should
  * drop its own background and border colour once the skin reports `data-ready`.
  */
-export const SmoothSkin: React.FC<{ className: string; edge?: boolean; plain?: Corner }> = ({
+export const SmoothSkin: React.FC<{ className: string; edge?: boolean; plain?: Corner; tail?: Tail }> = ({
   className,
   edge = false,
   plain,
+  tail,
 }) => {
   const svgRef = useRef<SVGSVGElement>(null);
   const fillRef = useRef<SVGPathElement>(null);
   const edgeRef = useRef<SVGPathElement>(null);
   const innerRef = useRef<SVGPathElement>(null);
+  const arc = plain ?? (tail === 'left' ? 'bottomLeft' : tail === 'right' ? 'bottomRight' : undefined);
 
   useLayoutEffect(() => {
     const svg = svgRef.current;
@@ -89,20 +185,22 @@ export const SmoothSkin: React.FC<{ className: string; edge?: boolean; plain?: C
       const { width, height } = measured;
       const style = getComputedStyle(host);
       const border = parseFloat(style.borderTopWidth) || 0;
-      place(svg, width, height, border);
-      const outer = generatePath(width, height, cornersOf(style, 0, plain));
+      place(svg, width, height, border, tail);
+      const outer = generatePath(width, height, cornersOf(style, 0, arc))
+        + (tail ? tailPath(tail, width, height) : '');
       fillRef.current?.setAttribute('d', outer);
       if (edge && border > 0) {
         edgeRef.current?.setAttribute('d', outer);
         innerRef.current?.setAttribute(
           'd',
-          generatePath(width - 2 * border, height - 2 * border, cornersOf(style, border, plain)),
+          generatePath(width - 2 * border, height - 2 * border, cornersOf(style, border, arc))
+            + (tail ? tailPath(tail, width, height, border, border) : ''),
         );
         innerRef.current?.setAttribute('transform', `translate(${border} ${border})`);
       }
       svg.dataset.ready = '';
     });
-  }, [edge, plain]);
+  }, [edge, arc, tail]);
 
   return (
     <svg ref={svgRef} className={className} aria-hidden="true">

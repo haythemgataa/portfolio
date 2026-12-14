@@ -1083,15 +1083,29 @@ finished URLs — `RichText`'s split, for the same reason. Five things:
   the bubble's whole cap with the end of its first line left empty — up to 87px on a 402px phone,
   and worse in Safari, whose `text-wrap: pretty` evens the lines out and shortens them. The hook
   reads the right edge of every word (not a whole text node: in `pre-wrap` the space before a
-  break hangs past the line), tile and padded inline, and sets the width; if the bubble then comes
-  out taller (a whole-paragraph wrapping choosing new breaks at the new width), it is put back. It
-  fits every reader's message and only my text-only ones: a thread's foot, a pile and a forwarded
-  card set widths of their own, and a link card makes it give up. All bubbles are measured in one
-  batch, on mount (a microtask, before the paint), when their `.message` changes width, and on a
-  font's `loadingdone`. Measured in Chromium, and with `text-wrap: balance` forced to stand in for
-  Safari's re-breaking: every wrapped bubble within a pixel of its widest line, no height changed;
-  correct mid-opening too, since the rects are divided by the 0.98 scale the messages enter at. The
-  server HTML is unfitted, so a bubble on screen before hydration narrows once.
+  break hangs past the line), tile and padded inline. It fits every reader's message and only my
+  text-only ones: a thread's foot, a pile and a forwarded card set widths of their own, and a link
+  card makes it give up. All bubbles are measured in one batch, on mount (a microtask, before the
+  paint), when their `.message` changes width, and on a font's `loadingdone`. The server HTML is
+  unfitted, so a bubble on screen before hydration narrows once. Three things:
+  - **The narrowing is a search, because of Safari**, and the first version, one step and an undo,
+    did nothing there at all. Safari's `pretty` weighs the whole paragraph and does not keep the
+    fewest lines: set to its own widest line, a bubble re-broke into one line more nearly every
+    time, so the height check put it back. Each bubble now keeps the narrowest width known to hold
+    its height and the widest known to add a line, probes its widest line first (all Chromium
+    needs: its `pretty` only weighs the last lines and keeps their number), then halves between
+    the two, one layout per round for every bubble at once. It never ends taller than it began.
+  - **Safari's line count is a step function of the width**, measured in WebKitGTK 2.52 at 402px:
+    one pixel under the narrowest width that holds, the bubble takes a line more and its widest line
+    drops by 50px or so, and nothing narrower holds again. So the search finds the real minimum,
+    and a few bubbles keep 6–15px beside their widest line there: that margin is what `pretty` asks
+    for to lay out those lines, mostly beside the time in the corner. Plain wrapping is tight to the
+    pixel in WebKit too. Closing the rest would mean giving up `pretty` in Safari.
+  - **Test Safari in WebKit, not with Chromium standing in.** `text-wrap: balance` forced in Chromium
+    was the stand-in for the first version, and it passed: balance keeps the line count, and
+    Safari's `pretty` does not. `apt-get install webkit2gtk-driver xvfb` gives `WebKitWebDriver`
+    and MiniBrowser; under Xvfb with `GDK_SCALE=3` it renders at an iPhone's density, and an iframe
+    sets a phone's width, since the window will not go below about 450px.
 - **A thread opens inside its bubble.** The button rolls "View 5 highlights" into "Hide highlights"
   with Scritto, which keeps the glyphs two labels share, at `--weight-action` like every control
   label, beside the avatar on the page's ground with the disc's hairline; the body is the CV's own collapse
@@ -1138,7 +1152,16 @@ Bubbles, cards, prints and tiles are squircles through Lisse (`@lisse/core`), at
 Not Lisse's own `clip-path`, which would cut off a bubble's tail: `SmoothSkin` draws only the
 surface, an SVG behind the content measured to the element, with the radii read from its CSS
 `border-radius` — so CSS stays the one place they are written, and is what shows before the
-script runs. `plain` keeps the corner under a tail a circular arc. `SmoothClip` clips where the
+script runs. `plain` keeps a corner a circular arc. **A bubble's tail is drawn by its skin**
+(`tail`), as a second contour in the skin's own paths, outer with outer and inner with inner, so
+bubble and tail are one shape with one edge; it keeps the corner it covers plain. As an SVG of its
+own over the corner, WebKit snapped it to the device pixels apart from the skin, and on an iPhone its
+bottom edge stepped up to a device pixel off the bubble's where the two met (reproduced in WebKitGTK
+at 3x on three bubbles in twenty, none after). Laid over the skin as layers instead, its anti-aliased
+sides left a faint line down its square half. Both contours run clockwise, which is what makes the
+overlap a union under the non-zero rule; the mirrored left tail is traced backwards to stay so. The
+bubble's own `BubbleTail` SVG is the stand-in until the skin is measured, and with no script.
+`SmoothClip` clips where the
 picture has to follow the corner (the link card) and redraws the border on top. Fixed sizes take
 precomputed `printPaths`: `PrintSkin` draws the outline, rim and face in the print's defaults
 (`--edge-ink`, the page's ground, nothing), which a host changes through `--print-outline`,

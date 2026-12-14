@@ -537,7 +537,7 @@ const SentMessage: React.FC<{
   return (
     <div ref={frameRef} className={styles.message} style={style}>
       <div ref={bubbleRef} className={styles.sent} data-pos={position ?? undefined}>
-        <SmoothSkin className={styles.skin} edge plain={tail ? 'bottomRight' : undefined} />
+        <SmoothSkin className={styles.skin} edge tail={tail ? 'right' : undefined} />
         {/* A plain message's text in a span of its own, so it can keep its line height where the
             bubble's is the time's: see `.metaSpacer`. */}
         {bubble.kind === 'plain' ? <span>{bubble.text}</span> : <MessageText text={bubble.message.text} />}
@@ -655,7 +655,7 @@ const ReceivedMessage: React.FC<{
     <div ref={frameRef} className={styles.message} style={style} data-open={open || undefined} data-pause={pause || undefined}>
       <div className={styles.stack}>
         <div ref={bubbleRef} className={styles.received} data-pos={position}>
-          <SmoothSkin className={styles.skin} edge plain={tail ? 'bottomLeft' : undefined} />
+          <SmoothSkin className={styles.skin} edge tail={tail ? 'left' : undefined} />
           {forwarded ? <ForwardedCard forwarded={forwarded} text={text} /> : <MessageText text={text} />}
           {stackFiles?.length ? (
             <WorksPile
@@ -1043,24 +1043,26 @@ const WorksPile: React.FC<{
 /** My dots while a reply is being written: a bubble of my own, three dots and my side's tail. */
 const TypingDots: React.FC<React.HTMLAttributes<HTMLSpanElement>> = ({ className, ...rest }) => (
   <span className={className ? `${styles.typing} ${className}` : styles.typing} {...rest}>
-    <SmoothSkin className={styles.skin} edge plain="bottomLeft" />
+    <SmoothSkin className={styles.skin} edge tail="left" />
     <span /><span /><span />
     <BubbleTail side="received" />
   </span>
 );
 
 /**
- * The tail on a bubble's bottom corner, the same shape on both sides, mirrored.
+ * The tail on a bubble's bottom corner, the same shape on both sides, mirrored — as it shows before
+ * the bubble's skin has measured itself, and with no script. Once the skin is drawn it draws the tail
+ * too, in its own coordinates (see `Tail` in smoothCorners.tsx), and this one steps aside: as a box
+ * of its own it was snapped to the device pixels apart from the skin, and its bottom edge could land
+ * a pixel off the bubble's.
  *
  * An SVG laid over the corner rather than the two-pseudo-element trick, which carves the curve with
  * a patch of the page's colour and would show over the dot texture. Its square half sits inside the
  * bubble, which is why each bubble's corner radius under it is kept below the tail's 10px.
  *
- * The received side has to carry the bubble's hairline round the curve, so it is two paths: the fill
- * covers the corner — the bubble's own border there included — and a stroke redraws that border
- * along the tail's outside, half a pixel in so it lands exactly on the bubble's 1px border where the
- * two meet. Both are the bubble's own tokens, and the stroke is the same translucent ink over the
- * same fill, so the join cannot show.
+ * It carries the bubble's border round the curve, so it is two paths: the fill covers the corner —
+ * the bubble's own border there included — and a stroke redraws that border along the tail's
+ * outside, half a pixel in so it lands on the bubble's 1px border where the two meet.
  */
 const BubbleTail: React.FC<{ side: 'sent' | 'received' }> = ({ side }) => (
   side === 'sent' ? (

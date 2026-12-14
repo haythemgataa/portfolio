@@ -43,10 +43,11 @@
 }
 
 /* ── The reader's messages ───────────────────────────────────────────────────
-   A sent message: fully round, and the last of a run carries the tail. The tail is an SVG laid over
-   the bubble's bottom-right corner rather than the two-pseudo-element trick, which needs a patch of
-   the page's colour to carve the curve and would show over the dot texture. Its square half sits
-   inside the bubble, so that corner's radius is kept under the tail's 10px. */
+   A sent message: fully round, and the last of a run carries the tail. The tail is drawn in SVG —
+   by the bubble's skin, as part of its outline, once the skin has measured itself, and by an SVG of
+   its own over the corner before that — rather than with the two-pseudo-element trick, which needs
+   a patch of the page's colour to carve the curve and would show over the dot texture. Its square
+   half sits inside the bubble, so that corner's radius is kept under the tail's 10px. */
 .sent {
   position: relative;
   isolation: isolate;
@@ -238,6 +239,12 @@
 .forwardedCard:has(> .skin[data-ready]) {
   border-color: transparent;
   background-color: transparent;
+}
+
+/* The skin draws the tail as well, in the same coordinates as the bubble's edge, so the bubble's own
+   tail SVG is only the stand-in for before it. See `BubbleTail`. */
+:is(.sent, .received, .typing):has(> .skin[data-ready]) > :is(.tail, .tailReceived) {
+  display: none;
 }
 
 /* A bubble is its own stacking context, for the skin behind it; an inline picture zoomed under the

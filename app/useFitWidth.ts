@@ -16,18 +16,23 @@ import { useLayoutEffect, type RefObject } from "react";
  * Word by word rather than a whole text node at a time, because in `pre-wrap` the space before a
  * soft break hangs past the line and would be counted as part of it.
  *
- * Narrowing is checked rather than assumed. A line that fitted at the wider width fits at the
- * narrower one, but a wrapping that weighs the whole paragraph (`pretty`, in Safari) can choose
- * different breaks at a new width; if the bubble comes out taller, it is put back as it was.
+ * Narrowing is a search, not a single step, because of Safari. Its `text-wrap: pretty` weighs the
+ * whole paragraph and does not keep the fewest lines: given a width, it re-breaks the paragraph for
+ * an even rag, and at the widest line's own width that is very often one line more. So each bubble
+ * keeps two widths, the narrowest known to hold its line count and the widest known to add a line,
+ * and is probed between them: first at its widest line, which is all Chromium ever needs (its
+ * `pretty` only weighs the last lines and keeps their number), then halving. A width that holds is
+ * measured again, since the breaks it chose may leave a shorter widest line still. It never ends
+ * taller than it started.
  *
  * It gives up on anything that is not text in paragraphs — a link card, a row of pictures — whose
  * width is not a line's. Everything absolutely positioned (the skin, the tail, the time pinned to
  * the corner) is not in the lines and is skipped.
  *
- * All bubbles are done together, in two layouts: the reads of every bubble, then the writes, then
- * the check. On mount (in a microtask, so a commit's bubbles are one batch, before the frame is
- * painted), when the column's width changes, and when a font arrives, since the lines were measured
- * in whatever face was standing in.
+ * All bubbles are done together, one layout per round however many there are: the probes of every
+ * bubble written, then every bubble read. On mount (in a microtask, so a commit's bubbles are one
+ * batch, before the frame is painted), when the column's width changes, and when a font arrives,
+ * since the lines were measured in whatever face was standing in.
  */
 export function useFitWidth(
   bubbleRef: RefObject<HTMLElement | null>,
@@ -108,6 +113,24 @@ function onResize(entries: ResizeObserverEntry[]) {
   if (pending.size) flush();
 }
 
+/** A bubble being narrowed: the widths it has been probed at, in border-box pixels. */
+type Search = {
+  bubble: HTMLElement;
+  /** Its height at the width the browser gave it, which no narrowing may exceed. */
+  height: number;
+  /** That width. */
+  natural: number;
+  /** The narrowest width known to keep that height. */
+  holds: number;
+  /** The widest width known to add a line, or 0. */
+  breaks: number;
+  /** Where to look next, or null once it is found. */
+  probe: number | null;
+};
+
+/** Enough for Safari's halving to reach a pixel from a column's width; Chromium needs one. */
+const MAX_ROUNDS = 12;
+
 function flush() {
   scheduled = false;
   const bubbles = [...pending].filter((bubble) => bubble.isConnected);
@@ -124,11 +147,41 @@ function flush() {
     if (entry) entry.width = frame.clientWidth;
   }
 
-  const plans = bubbles.map((bubble) => ({ bubble, height: bubble.offsetHeight, width: measure(bubble) }));
-  for (const { bubble, width } of plans) if (width != null) bubble.style.width = `${width}px`;
-  for (const { bubble, height, width } of plans) {
-    if (width != null && bubble.offsetHeight > height + 1) bubble.style.width = "";
+  const searches: Search[] = [];
+  for (const bubble of bubbles) {
+    const probe = measure(bubble);
+    if (probe == null) continue;
+    const natural = parseFloat(getComputedStyle(bubble).width);
+    searches.push({ bubble, height: bubble.offsetHeight, natural, holds: natural, breaks: 0, probe });
   }
+
+  for (let round = 0; round < MAX_ROUNDS; round++) {
+    const active = searches.filter((search) => search.probe != null);
+    if (!active.length) break;
+    for (const { bubble, probe } of active) bubble.style.width = `${probe}px`;
+    for (const search of active) {
+      const probe = search.probe as number;
+      if (search.bubble.offsetHeight > search.height + 1) {
+        search.breaks = probe;
+        search.probe = halve(search);
+        continue;
+      }
+      search.holds = probe;
+      // Held: the breaks at this width may leave the widest line shorter than the width. Null when
+      // they do not, which is the end of it.
+      const tighter = measure(search.bubble);
+      search.probe = tighter == null ? null : tighter > search.breaks ? tighter : halve(search);
+    }
+  }
+
+  for (const { bubble, natural, holds } of searches) {
+    bubble.style.width = holds < natural - 0.5 ? `${holds}px` : "";
+  }
+}
+
+/** The middle of what is left to try, or null when that is under a pixel. */
+function halve({ holds, breaks }: Search): number | null {
+  return holds - breaks > 1 ? Math.ceil((holds + breaks) / 2) : null;
 }
 
 /** The width the bubble takes with its widest line, or null when it already does. */

@@ -147,13 +147,14 @@
 
 /* ── The pictures ────────────────────────────────────────────────────────────
    The gallery's pictures as a wide carousel: full-bleed, the front one centred on the column and the
-   ones either side, the same height, fading out towards the window's edges. `HeroSlideshow` places
+   ones either side, the same height, out to the window's edges. `HeroSlideshow` places
    each slide from the track's centre by the shapes between it and the front (`--shift`, in slide
    heights, plus `--gaps`), so a step is every slide's transform changing at once and nothing is laid
    out.
 
-   The pictures either side are as solid as the front one; they used to be drawn at 70%. The ones
-   at the two ends come apart into a grain of their own pixels (`heroParticles.ts`).
+   The pictures either side are as solid as the front one, out to the window's edges: they used to
+   be drawn at 70%, and to fade out towards the edges, once through a pixel dissolve and once
+   breaking into grain.
 
    The picture's height follows the window's (56vh, less 240px for what sits above it), so a taller
    window shows a larger picture as well as more air; it stays between 210px (a 800px-tall window,
@@ -174,24 +175,6 @@
   padding: 44px 0 48px;
   overflow-x: clip;
   touch-action: pan-y;
-  /* The fade: opaque across the front picture's widest possible shape (0.9 slide heights either
-     side of the centre) and a little more, then out to nothing at the window's edges. It is what
-     shows before the grain dissolve has started (below), without JavaScript, and wherever WebGL 2
-     is not there to draw it. */
-  mask-image: linear-gradient(
-    90deg,
-    transparent,
-    #000 calc(50% - var(--slide-height) * 1.15),
-    #000 calc(50% + var(--slide-height) * 1.15),
-    transparent
-  );
-}
-
-/* The grain dissolve (`heroParticles.ts`) takes the place of the fade once it is running: the
-   pictures at the two ends are drawn coming apart on the canvas, and nothing on the carousel is
-   masked. */
-.carousel[data-particles] {
-  mask-image: none;
 }
 
 .track {
@@ -230,21 +213,9 @@
      wobble, and a long tail is what makes a step feel like a glide rather than a jump. */
   transition:
     transform 900ms cubic-bezier(0.22, 1, 0.36, 1),
-    scale 300ms var(--ease-spring),
-    opacity 150ms linear;
+    scale 300ms var(--ease-spring);
   -webkit-tap-highlight-color: transparent;
   -webkit-user-drag: none;
-}
-
-/* While the canvas is drawing a picture coming apart, the picture itself steps aside. It still takes
-   a press, which brings it forward; once it has gone altogether it no longer does, so a press on
-   empty page cannot. */
-.slide[data-dissolved] {
-  opacity: 0;
-}
-
-.slide[data-dissolved="gone"] {
-  pointer-events: none;
 }
 
 .slide:has(> .slideSkin[data-ready]) {
@@ -316,18 +287,6 @@
 /* Already in the cache: shown, not faded in. See `CACHED_MS`. */
 .slideImage[data-instant] {
   transition: none;
-}
-
-/* The grain dissolve's canvas, over the slides and across the whole track, with a quarter of a
-   picture's height above and below for the grain that drifts off a picture as it goes. */
-.particles {
-  position: absolute;
-  z-index: 1;
-  left: 0;
-  top: calc(var(--slide-height) * -0.25);
-  width: 100%;
-  height: calc(var(--slide-height) * 1.5);
-  pointer-events: none;
 }
 
 /* On a phone the introduction wraps to twice as many lines, so the pictures give back some height. */

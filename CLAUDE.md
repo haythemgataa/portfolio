@@ -994,49 +994,20 @@ the list follows the signature after 32px.
   placed by transform from the track's centre (`--shift`, `--gaps`), so a step is every slide's
   transform changing at once, on a 900ms ease-out with no overshoot. Every slide is the front's
   height and as solid (the others were drawn at 0.82 and 70% until December 2026), with 14px
-  between neighbours. **The pictures at the two ends come apart into a grain of their own pixels**
-  (`heroParticles.ts`, after shadcnblocks' Gallery 133, studied from a screen recording since the
-  site turns automated browsers away). It replaced a pixel-dissolve mask over the whole carousel,
-  which read as a fade with squares in it rather than as pictures coming apart. Six things:
-  - **It is per picture, and it takes time.** Each picture has one number, its dissolve (0 whole,
-    1 gone), and travels to a target on its own schedule (`plan`): a picture slides to the end whole
-    and comes apart once it is nearly there, the one leaving at the far end flies off at once, the
-    one coming in gathers itself as it slides, and a new one at the end appears once the step has
-    settled. Tied to position instead, a picture would come apart as it slid, which is the old mask.
-  - **Which pictures, `HeroParts.tsx` decides** (`MAX_WHOLE`, `EDGE_ROOM`, `EDGE_SHOWN`): the same
-    number whole on each side of the front, as many as fit on the window, so long as the picture past
-    them still shows half of itself; that one comes apart and the rest are gone. The gallery's
-    pictures are wide, so on most windows only the front is whole and the two beside it come apart;
-    a rule of "the front and its neighbours whole" left the ends as slivers at 1440px, mostly off the
-    window, where a picture coming apart reads as one cut off.
-  - **The grain is WebGL points, one per cell**, a sixtieth of the picture's height (3–7px). Each
-    cell draws its own piece of the picture, so at rest a cell is the picture exactly and the
-    hand-over from the `<img>` cannot be seen. How far a cell has gone is the dissolve pushed further
-    on the outer side (`SPREAD`); a cell drops out past its own random threshold, and before that it
-    shrinks, rounds into a dot, pales and drifts out and away from the picture's middle. All of it is
-    in the vertex shader from the one number: nothing per cell is stored and a picture is one draw
-    call. Measured: about 50 frames a second in SwiftShader, software rendering.
-  - **The page keeps the pictures**: the slides stay links, laid out and moved by CSS, and the canvas
-    lies over the track, reading where each picture is on every frame it draws. While it draws one,
-    the slide is hidden (`data-dissolved`, written by the stage, which React leaves alone), and a
-    gone one also stops taking presses. Nothing draws while nothing moves: the canvas keeps its last
-    frame. The updates are layout effects, so a slide mounted by a step is hidden before it paints.
-  - **A texture needs same-origin pixels**, which these are (`/media/`, `/cdn-cgi/image/`). A picture
-    that has not loaded yet waits, its clock started when its texture exists; the `load` that ends
-    the wait wakes the canvas. The opening's entrance (the ends gathering in) is skipped once
-    `data-opening-played` is set, as the rest of the opening is.
-  - **The CSS gradient is the fallback**: before the script, without JavaScript, and where WebGL 2 is
-    missing or its context is lost (`data-particles` on `.carousel` is what turns the mask off).
-    Verified in Chromium and in WebKitGTK; light pictures come apart faintly on the light theme and
-    as bright static on the dark one, which is what the pictures are.
-
-  The edge and shadow are the gallery's, on squircles: the line is `SmoothSkin`'s ring in the slide's 1px border,
+  between neighbours, **out to the window's edges with no fade**. Three fades were tried and
+  dropped, each one more than the last: a gradient mask (opaque across 1.15 slide heights either
+  side of the centre), the same mask broken into a pixel dissolve, and the end pictures breaking
+  into a grain of their own pixels on a WebGL canvas, after shadcnblocks' Gallery 133 (in git
+  history, `857e885`), which was too much. With no fade, every picture on the window is drawn, so
+  the mounted slides have to reach the edges: the gallery's pictures are 1.13–1.8 wide, so the two
+  each side that carry a picture cover a window up to about 3400px. A gallery of narrower pictures
+  would need `LOADED_RANGE` raised, or a slide on a very wide window shows its ground. The edge and
+  shadow are the gallery's, on squircles: the line is `SmoothSkin`'s ring in the slide's 1px border,
   outside the picture, and the shadow a `drop-shadow` filter on the slide, which follows what was
   drawn — a `box-shadow` traced the circular corner and left a sliver of page between it and the
   squircle. The picture is an inner face clipped by `SmoothClip`, since a clip on the slide takes
   its shadow with it. The corner is 4.5% of the slide's height, between 10px and 18px. Only three
-  each side of the front are mounted and two carry a picture (a picture leaving keeps its texture
-  until it has flown off); the front one is eager and high
+  each side of the front are mounted and two carry a picture; the front one is eager and high
   priority, and each is offered at five heights with a `sizes` that restates the slide's CSS width,
   so a phone or a short window no longer downloads the 1080px-tall version. A picture that loads
   within 150ms of mounting was cached and is shown without its 400ms fade (`CACHED_MS`). The front

@@ -22,8 +22,9 @@
   }
 }
 
-/* Above the header, so it crosses the print as it always did; faded out over the first part of the
-   morph, since by then the capsule is saying the name. `--hero-p` is written onto this element by
+/* Above the header, so it crosses the print as it always did, except while the contact card is open
+   (the header goes over it then, `.bar[data-card]`); faded out over the first part of the morph,
+   since by then the capsule is saying the name. `--hero-p` is written onto this element by
    `HeroMorph` (`data-hero-name`), never on an ancestor; before it runs the page is at the top, where
    it is 0. */
 .name {
@@ -151,6 +152,8 @@
    heights, plus `--gaps`), so a step is every slide's transform changing at once and nothing is laid
    out.
 
+   The pictures either side are as solid as the front one; they used to be drawn at 70%.
+
    The picture's height follows the window's (56vh, less 240px for what sits above it), so a taller
    window shows a larger picture as well as more air; it stays between 210px (a 800px-tall window,
    where the conversation would otherwise start behind the pinned input) and 540px, and narrow
@@ -171,7 +174,9 @@
   overflow-x: clip;
   touch-action: pan-y;
   /* The fade: opaque across the front picture's widest possible shape (0.9 slide heights either
-     side of the centre) and a little more, then out to nothing at the window's edges. */
+     side of the centre) and a little more, then out to nothing at the window's edges. On a wide
+     window `HeroSlideshow` replaces it with the same fade broken into a pixel dissolve (below); this
+     is what shows before it has run, on a phone, and without JavaScript. */
   mask-image: linear-gradient(
     90deg,
     transparent,
@@ -179,6 +184,23 @@
     #000 calc(50% + var(--slide-height) * 1.15),
     transparent
   );
+}
+
+/* The dissolve: the fade above, worked out per square of `DISSOLVE_GRAIN` px, one canvas pixel per
+   square (see `dissolveMask`), and drawn back up square by square. `pixelated` is what keeps the
+   squares sharp; an engine that ignores it on a mask draws them soft, which is a grainier fade
+   rather than a broken one. The property inherits, so the track puts the pictures back to smooth
+   scaling. */
+.carousel[data-dissolve] {
+  mask-image: var(--dissolve);
+  mask-size: var(--dissolve-size);
+  mask-position: 50% 0;
+  mask-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+
+.carousel[data-dissolve] .track {
+  image-rendering: auto;
 }
 
 .track {
@@ -208,13 +230,11 @@
     drop-shadow(0 1px 2px rgba(2, 6, 23, 0.05))
     drop-shadow(0 4px 14px rgba(2, 6, 23, 0.07));
   transform: translateX(calc(var(--slide-height) * var(--shift) + var(--slide-gap) * var(--gaps)));
-  opacity: 0.7;
   cursor: pointer;
   /* An ease-out with no overshoot: a slide travels a picture's width, where any spring reads as a
      wobble, and a long tail is what makes a step feel like a glide rather than a jump. */
   transition:
     transform 900ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 700ms ease,
     scale 300ms var(--ease-spring);
   -webkit-tap-highlight-color: transparent;
   -webkit-user-drag: none;
@@ -222,10 +242,6 @@
 
 .slide:has(> .slideSkin[data-ready]) {
   border-color: transparent;
-}
-
-.slide[data-front] {
-  opacity: 1;
 }
 
 .slide[data-front]:active {
@@ -315,6 +331,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .slide {
-    transition: opacity 300ms ease;
+    transition: none;
   }
 }

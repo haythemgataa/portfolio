@@ -185,7 +185,6 @@ export default async function RootLayout({
               displayName={cv.profile.displayName}
               status={cv.profile.bylineSegments}
               availability={cv.profile.availability}
-              location={cv.profile.locationSegments}
               contacts={cv.contact.items}
               // `public/cv.pdf`, if one has been put there: chrome at the `public/` root rather
               // than in the media pool. Named for the person on the way out.

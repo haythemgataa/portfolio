@@ -23,8 +23,6 @@ type ChatHeaderProps = {
   status: MutedSegment[],
   /** "Available for work", drawn under the name with a green dot. */
   availability?: string,
-  /** Where you are, for the contact card. */
-  location: MutedSegment[],
   /** The whole contact row: the address and every profile. They live in the contact card. */
   contacts: ContactItem[],
   /** The downloadable CV, or null when `public/cv.pdf` is absent. */
@@ -51,7 +49,6 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
   displayName,
   status,
   availability,
-  location,
   contacts,
   cv,
   showGallery,
@@ -122,7 +119,10 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
           starts with the print in the corner, the page switch on the right and no capsule yet;
           scrolling forms the capsule (`HeroMorph`). */}
       <div ref={spaceRef} className={styles.heroSpace} data-hero-space="" aria-hidden="true" />
-      <header className={styles.bar} data-chat-header="">
+      {/* `data-card` lifts the whole header over the signature while the card is open: the signature
+          is drawn above the header so it can cross the print, and at the top of the page it lay
+          across the card. */}
+      <header className={styles.bar} data-chat-header="" data-card={cardOpen || undefined}>
         {/* The page's ground behind the docked header, coming up as the page scrolls on past the
             drop rather than switching on as it docks. See `.band`. */}
         <span className={styles.band} data-header-band="" aria-hidden="true" />
@@ -219,33 +219,8 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
           )}
 
           {cardOpen && (
+            // Only the ways to reach me and the CV: the capsule above it already says who.
             <div ref={cardRef} id={cardId} className={styles.card} role="group" aria-label="Contact">
-              <div className={styles.cardHead}>
-                <span className={styles.cardAvatar}>
-                  <Image src={photoUrl} alt="" width={48} height={48} />
-                </span>
-                <div>
-                  <p className={styles.cardName}>{displayName}</p>
-                  {status.length > 0 && (
-                    <p className={styles.cardLine}>{status.map((segment) => segment.text).join('')}</p>
-                  )}
-                  {availability && (
-                    <p className={`${styles.cardLine} ${styles.available}`}>
-                      <span className={styles.dot} aria-hidden="true" />
-                      {availability}
-                    </p>
-                  )}
-                  {location.length > 0 && (
-                    <p className={styles.cardLine}>
-                      {location.map((segment, i) => (
-                        <span key={i} className={segment.kind === 'muted' ? styles.muted : undefined}>
-                          {segment.text}
-                        </span>
-                      ))}
-                    </p>
-                  )}
-                </div>
-              </div>
               <ul className={styles.cardList}>
                 {contacts.map((item) => (
                   <li key={item.id}>

@@ -880,7 +880,7 @@ the map, and the parts that are load-bearing across files.
 
 A capsule pinned `--chat-header-inset` (10px) from the top of the window: the avatar and the name
 (with the `beta` badge on the dev deploy and the availability line under it), the pages as a
-segmented control, and the CV download. Seven things:
+segmented control, and the CV download. Eight things:
 
 - **It is the layout's, so a tab switch never remounts it**, which is what lets the segment's thumb
   move on the press rather than on the route change: a `pendingHref` set by a plain primary click
@@ -909,9 +909,18 @@ segmented control, and the CV download. Seven things:
   (composited, measured) and `--hero-band` from `HeroMorph` elsewhere.
 - **The links moved off the bar into a contact card**, opened by pressing the name, as pressing a
   name does in a messaging app: five marks beside the name competed with it, and on a phone they
-  needed a row of their own anyway. The card holds the byline, the availability, the location,
-  every contact row (the address copies through `useCopied`; profiles carry `Arrow12`) and the CV.
-  It closes on Escape, handing focus back to the name, and on a press outside it.
+  needed a row of their own anyway. The card holds every contact row (the address copies through
+  `useCopied`; profiles carry `Arrow12`) and the CV, and nothing else: it had a head repeating the
+  avatar and the name with the byline, the availability and the location, which went in December
+  2026, since the capsule above it says who and the footer says where. On a phone it is the
+  capsule's full width. It closes on Escape, handing focus back to the name, and on a press outside
+  it. **While it is open the header's `z-index` goes from 20 to 22** (`data-card`): the signature is
+  drawn at 21 so that it crosses the print, and at the top of the page it lay across the card.
+- **The capsule's contents sit 8px from its edges on all four sides**, phone and desktop: the
+  avatar 2px inside its button, so it is centred in the hover pill's rounded end. On a phone the
+  sides were 5px, and the room that took back (with segments of 58px rather than 54, 82px on a
+  desktop) leaves the availability line about a pixel to spare at 375px wide, measured from the
+  old comment's Switzer figure since the face cannot be fetched here; narrower, it ellipsises.
 - **`profile.availability`** (optional, in `cv.json`) is the presence line: a static `--green` dot
   and the words, ending in an ellipsis on a narrow phone rather than pushing into the segments.
   Without it the byline takes that slot. On a phone the CV moves into the card.
@@ -984,9 +993,18 @@ the list follows the signature after 32px.
   one's URL and shape and nothing else. Slides keep their own ratio, clamped to 0.75–1.8, and are
   placed by transform from the track's centre (`--shift`, `--gaps`), so a step is every slide's
   transform changing at once, on a 900ms ease-out with no overshoot. Every slide is the front's
-  height (the others were drawn at 0.82 until December 2026), with 14px between neighbours and the
-  ones beside the front at 70% opacity. A mask fades them out towards the window's edges, opaque
-  across 1.15 slide heights either side of the centre, which covers the widest front. The edge and
+  height and as solid (the others were drawn at 0.82 and 70% until December 2026), with 14px
+  between neighbours. A mask fades them out towards the window's edges, opaque across 1.15 slide
+  heights either side of the centre, which covers the widest front. **On a wide window that fade is
+  a pixel dissolve** (`dissolveMask` in `HeroParts.tsx`): the gradient worked out per 4px square,
+  each square kept or dropped against a fixed noise, mixed with the plain fade more towards the
+  edge (`0.6 × (1 − fade)²`, so the pictures by the front only fade; across the whole fade it was a
+  checkerboard on the darker ones), drawn one canvas pixel per square and scaled back up as the
+  mask with `image-rendering: pixelated`, which the track resets so the pictures stay smooth. About
+  2ms to draw, a 22 KB data URL at 1440px wide and 61 KB at 2560; redrawn once a resize settles.
+  Where the front's solid stretch reaches both edges, a phone or a portrait tablet, there is no
+  fade and none is drawn; the CSS gradient is what shows there, before the script, and without it.
+  Verified crisp in Chromium; an engine that ignores `pixelated` on a mask draws it soft. The edge and
   shadow are the gallery's, on squircles: the line is `SmoothSkin`'s ring in the slide's 1px border,
   outside the picture, and the shadow a `drop-shadow` filter on the slide, which follows what was
   drawn — a `box-shadow` traced the circular corner and left a sliver of page between it and the

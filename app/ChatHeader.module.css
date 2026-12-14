@@ -30,6 +30,13 @@
   padding: var(--chat-header-inset) calc(50vw - 50%) 0;
 }
 
+/* The signature is drawn over the header (`Hero.module.css`, z-index 21) so that it crosses the
+   print, and at the top of the page the open contact card hangs where the signature is: it covered
+   the card. While the card is open the header goes over it instead. */
+.bar[data-card] {
+  z-index: 22;
+}
+
 /* The page's ground behind the docked header, across the window. It comes up over the
    `--header-band-rise` of scroll after the header docks, and the fade under the header with it
    (`StickyFade`'s `rise`), so the glow and the dots at the top of the page are covered as they
@@ -185,7 +192,7 @@
    Everything that differs is interpolated on `--p` and lands on the avatar's look at 1: the corner
    rounds from the print's 8px to a circle, the white rim and the shadow fade out, the hairline
    moves out from the rim's inner edge to the picture's, and the picture's edge softens into the
-   avatar's radial fade (`.cardAvatar`'s). Its look at the top is `ProfileHeader.module.css`'s
+   avatar's radial fade. Its look at the top is `ProfileHeader.module.css`'s
    `.profilePhoto`, with the rim moved from the border onto an overlay (`::after`) so the picture can
    fill the whole box. Only the corner, the hairline's place and the shadow repaint, on a 52px
    element.
@@ -212,10 +219,11 @@
   pointer-events: none;
 }
 
-/* The avatar's radial fade, written against the farthest corner so it can start as no fade at all:
-   at the top the solid part reaches the corners and the picture is a plain rounded square; docked it
-   is solid to 46.7% and gone by 70.7% of the half-diagonal, which is the round avatar's 66% and 100%
-   of its radius. */
+/* The avatar's radial fade, so the cutout's hat and shoulders dissolve into the disc's ground rather
+   than ending on a hard inner circle. Written against the farthest corner so it can start as no fade
+   at all: at the top the solid part reaches the corners and the picture is a plain rounded square;
+   docked it is solid to 46.7% and gone by 70.7% of the half-diagonal, which is 66% and 100% of the
+   disc's radius. */
 .avatar .print img {
   display: block;
   width: 100%;
@@ -250,30 +258,6 @@
   border-color: light-dark(var(--background-primary), var(--background-hover));
   border-radius: inherit;
   opacity: calc(1 - var(--to-disc));
-  pointer-events: none;
-}
-
-/* The contact card's portrait fades into its disc rather than being cut by it: a radial mask, solid
-   to about two thirds of the radius and gone at the edge, so the cutout's hat and shoulders dissolve
-   into the disc's ground instead of ending on a hard inner circle. It replaced a 3px inset, which
-   drew exactly that circle. The docked print ends on the same fade. */
-.cardAvatar img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: 999px;
-  -webkit-mask-image: radial-gradient(closest-side, #000 66%, transparent 100%);
-  mask-image: radial-gradient(closest-side, #000 66%, transparent 100%);
-}
-
-/* The picture's hairline, drawn over its edge. */
-.cardAvatar::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border: 1px solid var(--border);
-  border-radius: 999px;
   pointer-events: none;
 }
 
@@ -363,7 +347,7 @@
    Two equal segments on the muted track (drawn below, with the opening), and one thumb sliding
    between them. The thumb's offset is `--index` times its own width, so no label is measured. */
 .segments {
-  --segment: 76px;
+  --segment: 82px;
 
   position: relative;
   display: grid;
@@ -620,15 +604,17 @@
 }
 
 /* ── The contact card ───────────────────────────────────────────────────────
-   Opened by the name, hanging under the capsule's left end: who, where, every way to reach them,
-   and the CV — the contact sheet a messaging app shows when you press the name at the top. */
+   Opened by the name, hanging under the capsule's left end: every way to reach me, and the CV. It
+   had a head of its own, the avatar and the name again with the byline, the availability and the
+   place; the capsule it hangs from already says who, and the place is in the footer. The rows sit
+   6px inside it, their corner the card's less that, so the two curves are concentric. */
 .card {
   position: absolute;
   top: calc(100% + 8px);
   left: 0;
   width: min(320px, 100%);
   box-sizing: border-box;
-  padding: 14px;
+  padding: 6px;
   outline: 1px solid var(--edge-ink);
   border-radius: 20px;
   background-color: var(--background-primary);
@@ -654,41 +640,8 @@
   }
 }
 
-.cardHead {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0 2px 12px;
-  border-bottom: 1px solid var(--border);
-}
-
-.cardAvatar {
-  position: relative;
-  flex-shrink: 0;
-  box-sizing: border-box;
-  width: 48px;
-  height: 48px;
-  border-radius: 999px;
-  background-color: var(--background-muted);
-}
-
-.cardName {
-  margin: 0;
-  color: var(--foreground-primary);
-  font-size: var(--type-size);
-  font-weight: var(--weight-emphasis);
-  line-height: 20px;
-}
-
-.cardLine {
-  margin: 0;
-  color: var(--foreground-secondary);
-  font-size: 13px;
-  line-height: 18px;
-}
-
 .cardList {
-  margin: 8px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -701,9 +654,9 @@
   width: 100%;
   box-sizing: border-box;
   height: 38px;
-  padding: 0 10px;
+  padding: 0 12px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 14px;
   background: transparent;
   color: var(--foreground-primary);
   font: inherit;
@@ -794,7 +747,7 @@
 
 .cardCv {
   justify-content: center;
-  margin-top: 8px;
+  margin-top: 6px;
   background-color: var(--background-muted);
   font-weight: var(--weight-action);
 }
@@ -836,21 +789,29 @@
    where it already is, and the status line goes so the name has the room. */
 @media (max-width: 480px) {
   /* The room for "Open to remote opportunities" under the name, found a few pixels at a time: it
-     needs 157px at 12px, and at 375px wide the name's column had 116. Narrower segments, tighter
-     insets and an 11px status line close the gap; a narrower phone still ends it in an ellipsis
-     rather than pushing into the segments. */
+     needs 157px at 12px, and at 375px wide the name's column had 116. Narrower segments and an
+     11px status line close the gap, leaving about a pixel at 375px now that the sides are 8px and
+     the segments 58px; a narrower phone still ends it in an ellipsis rather than pushing into the
+     segments. */
+  /* 8px round the sides, as above and below: the avatar 2px inside its button, as on a desktop, and
+     the segments 8px from the end. It was 5px each side, which read as the capsule pinching in. */
   .capsule {
     gap: 4px;
-    padding: 0 5px;
+    padding: 0 8px 0 6px;
   }
 
   .segments {
-    --segment: 54px;
+    --segment: 58px;
   }
 
   .contact {
     gap: 8px;
-    padding: 0 4px 0 0;
+    padding: 0 4px 0 2px;
+  }
+
+  /* The capsule's width, under the whole of it, rather than 320px hanging off its left end. */
+  .card {
+    width: 100%;
   }
 
   .available {

@@ -7,7 +7,7 @@ Nothing above the first marker is shown.
 Hey! What have you been working on lately?
 
 <!-- me cv="product-designer-at-instadeep" -->
-Hi! I just wrapped up four years as a Product Designer at [[instadeep-logo.svg] InstaDeep](https://instadeep.com), a BioNTech company. I worked on AI products there, including tools for cancer vaccine research.
+Hey! 👋 I just wrapped up four years as a Product Designer at [[instadeep-logo.svg] InstaDeep](https://instadeep.com), a BioNTech company. I designed AI products there, from tools for cancer vaccine research to the one I spent most of my time on 👇
 
 <!-- works label="InstaDeep" -->
 ![Patients list for a cancer vaccine programme](main-screen.webp)
@@ -20,12 +20,15 @@ Hi! I just wrapped up four years as a Product Designer at [[instadeep-logo.svg] 
 ![Grid of articles](home-grid-view.webp)
 
 <!-- me study="deeppcb" -->
-Most of that time went into [[deeppcb-logo.svg] DeepPCB](/deeppcb), an AI that routes circuit boards in minutes instead of days. I owned its design end to end, and the redesign tripled monthly board uploads in a year.
+[[deeppcb-logo.svg] DeepPCB](/deeppcb), an AI that routes circuit boards in minutes instead of days. I designed it end to end, from the beta I inherited to a redesign that tripled monthly board uploads in a year. There's a demo if you want to play with it:
 
 [Try the DeepPCB demo ![The DeepPCB board viewer](board-view-running.webp)](https://deeppcb.haythem.cv "Optimized for desktop, mobile in progress")
 
+<!-- visitor -->
+Tripled, nice! And before InstaDeep?
+
 <!-- me cv="ui-designer-at-weare-moon" -->
-Before that, two years as a UI Designer at [[wearemoon-logo.svg] Weare Moon](https://www.facebook.com/WeareMoonUX/), across 30+ client projects. One of them won Silver at the Tunisia Digital Awards.
+Two years as a UI Designer at [[wearemoon-logo.svg] Weare Moon](https://www.facebook.com/WeareMoonUX/) in Sousse, on 30+ client projects, from landing pages to full products. One of them even won an award, more on that later 😉
 
 <!-- works label="Weare Moon" -->
 ![Groupado Pro landing page](groupado-pro-learning-hero.webp)
@@ -34,16 +37,16 @@ Before that, two years as a UI Designer at [[wearemoon-logo.svg] Weare Moon](htt
 ![Rizouya job matching homepage](rizouya-job-matching-homepage.webp)
 
 <!-- me cv="ux-instructor-part-time-at-gomycode, ux-ui-teacher-part-time-at-ecole-polytechnique-sousse" -->
-Alongside it, I taught UX: 4 cohorts at [[gomycode-logo.svg] GoMyCode](https://gomycode.com/), and the full course at [[polytechnique-logo.svg] Ecole Polytechnique Sousse](https://polytechsousse.tn/) as a guest lecturer.
+Meanwhile, I was also teaching UX: four cohorts at [[gomycode-logo.svg] GoMyCode](https://gomycode.com/), and the whole course at [[polytechnique-logo.svg] Ecole Polytechnique Sousse](https://polytechsousse.tn/) as a guest lecturer.
 
 <!-- works label="Teaching" in="thread" -->
 ![Teaching the UX course at Ecole Polytechnique Sousse](ecole-polytechnique-sousse.webp)
 
 <!-- visitor -->
-What's it like to work with you?
+That's a lot of teams! What's it like to work with you?
 
 <!-- me -->
-I'll let the people I've worked with answer that one 👀
+I'm biased, so I'll let the people I've worked with answer that one 👀
 
 <!-- me forwarded="Nabil Chouba" role="DeepPCB Product Owner · InstaDeep" source="LinkedIn" avatar="avatar-nabil.webp" -->
 I had the pleasure of working with Haythem for four years at InstaDeep, where he was our GUI and web designer on DeepPCB, our AI-powered PCB design platform. He was there when DeepPCB was born, and he pushed it towards maturity every single day with a work ethic the whole team could count on.
@@ -56,17 +59,17 @@ Any team building ambitious AI products would be lucky to have him. I recommend 
 I had the pleasure of working with Haythem on a UI/UX project. ==He was an absolute pleasure to work with.== Delivers great work, exceptional UI, great UX and delivers. Highly recommended. Very reliable high standard work.
 
 <!-- visitor -->
-What do you do outside work?
+Love that. And when you're not working?
 
 <!-- me cv="design-ruler" -->
-I build the tools I wish I had. [[design-ruler-icon.png] Design Ruler](https://github.com/haythemgataa/design-ruler) is an open-source macOS app for measuring and aligning UI, pixel by pixel.
+I build the tools I wish I had 🛠️ [[design-ruler-icon.png] Design Ruler](https://github.com/haythemgataa/design-ruler) started as a personal need: an open-source Mac app for measuring and aligning UI, pixel by pixel.
 
 <!-- works label="Design Ruler" -->
 ![Design Ruler measuring a window](design-ruler-measure.webm)
 ![Design Ruler alignment guides](design-ruler-alignment-guides.webm)
 
 <!-- me cv="files-shelf" continues -->
-[[files-shelf-icon.png] Files Shelf](https://www.raycast.com/haythem_gataa/files-shelf) is a Raycast extension: collect files from anywhere on your Mac, then move, copy or rename them in one go. 300+ installs so far.
+Then another itch to scratch: [[files-shelf-icon.png] Files Shelf](https://www.raycast.com/haythem_gataa/files-shelf), a Raycast extension that gathers files from anywhere on your Mac so you can move, copy or rename them in one go. It's past 300 installs now.
 
 <!-- works label="Files Shelf" -->
 ![Files Shelf](files-shelf-1.webp)
@@ -74,38 +77,38 @@ I build the tools I wish I had. [[design-ruler-icon.png] Design Ruler](https://g
 ![Files Shelf renaming](files-shelf-3.webp)
 
 <!-- me cv="table-lamp-mod" continues -->
-And I love tech and tinkering in general. I have a lamp that was sold as USB-C rechargeable and wasn't. I opened it up, gave it a bigger battery and a proper charger, and made it smart with an ESP32 and HomeKit.
+Sometimes it's hardware. I bought a lamp sold as USB-C rechargeable, and it wasn't 🙃 I liked the design, so I opened it up and gave it a bigger battery and a proper charger. While I was in there, I made it smart with an ESP32 and HomeKit. I still use it every day.
 
 <!-- works label="Table lamp" -->
 ![The finished table lamp](table-lamp-mod-finished.webp)
 ![The lamp's breadboard prototype](table-lamp-mod-breadboard.webp)
 
 <!-- visitor -->
-Designer and Engineer? Is that an AI thing?
+Wait, a designer who builds Mac apps and hacks lamps? Is that an AI thing?
 
 <!-- me cv="bachelor-in-computer-science-at-higher-institute-of-computer-science-and-management-of-kairouan, master-in-software-engineering-at-ecole-polytechnique-sousse" -->
-Ha, no, it goes back further. I have two software degrees: BSc in Computer Science and MSc in Software Engineering.
+Ha, partly! But it goes back further: I have two software degrees, a BSc in Computer Science and an MSc in Software Engineering.
 
 <!-- me -->
-Design became the job, and development stayed the extra I do on the side. AI just brought the two closer: I prototype in real code now instead of static mockups.
+Design became the job, and code stayed the thing I did on the side. AI brought the two back together.
 
 <!-- visitor -->
-What tools do you use?
+How so? What does that look like day to day?
 
 <!-- me time="Daily" -->
-Most of my design work starts in [claude-logo.svg] Claude now. I explore ideas with it, then prototype them in real code instead of static mockups, from quick artifacts I share with the dev team to full apps and tools.
+Most of my design work starts in [claude-logo.svg] Claude now. I explore ideas with it, then prototype them in real code instead of static mockups: quick artifacts I share with the dev team, or full apps and tools.
 
 <!-- me time="Daily" -->
-[figma-logo.svg] Figma is still the GOAT, just with a different job: it's where directions get refined, down to the visual polish. After years with it, tweaking the details and sending Claude a screenshot is faster than explaining them in text.
+[figma-logo.svg] Figma is still the GOAT though, just with a new job: it's where directions get refined, down to the visual polish. After years in it, tweaking the details and sending Claude a screenshot beats explaining them in words.
 
 <!-- me time="Occasionally" -->
-[rive-logo.svg] Rive and [framer-logo.svg] Framer come out for the rarer cases: Rive when motion needs a state machine, Framer for landing pages with very specific interactions.
+And for the rarer cases, [rive-logo.svg] Rive when motion needs a state machine, and [framer-logo.svg] Framer for landing pages with very specific interactions.
 
 <!-- visitor -->
-Any awards?
+You mentioned an award earlier 👀
 
 <!-- me cv="best-website-design-silver-award-from-tunisia-digital-awards" nothread -->
-Silver for Best Website Design at the Tunisia Digital Awards, for Sehaty Online, a social network for health volunteers I designed at Weare Moon.
+Yes! Silver for Best Website Design at the Tunisia Digital Awards 2021, for Sehaty Online, a social network for health volunteers I designed at Weare Moon.
 
 <!-- works label="Tunisia Digital Awards" -->
 ![Tunisia Digital Awards 2021](tunisia-digital-awards-1.webp)
@@ -113,17 +116,17 @@ Silver for Best Website Design at the Tunisia Digital Awards, for Sehaty Online,
 ![Tunisia Digital Awards 2021](tunisia-digital-awards-3.webp)
 
 <!-- me cv="1st-place-winner-of-innovation-camp-from-injaz-tunisia, 1st-place-winner-of-code-camping-from-mentor-nations" continues nothread -->
-And two first places in 2019: Injaz Tunisia's Innovation Camp, and Code Camping with Mentor Nations.
+And going back a bit, two first places in 2019: Injaz Tunisia's Innovation Camp, and Code Camping with Mentor Nations.
 
 <!-- works label="2019 competitions" -->
 ![Innovation Camp with Injaz Tunisia](injaz-tunisia.webp)
 ![Code Camping with Mentor Nations](code-camping.webp)
 
 <!-- visitor -->
-Do you give talks?
+You taught UX too. Do you give talks as well?
 
 <!-- me cv="design-for-non-designers-at-rna-ai-with-biontech, design-for-non-designers-at-gomycode-hackathon" nothread -->
-A few. Design for non-designers is the one I've given most: at RNA.AI with BioNTech in Mainz, and at a GoMyCode hackathon in Sousse.
+Now and then! The one I've given most is Design for non-designers: at RNA.AI with BioNTech in Mainz, and at a GoMyCode hackathon in Sousse.
 
 <!-- works label="Talks" -->
 ![Speaking at RNA.AI in Mainz](conference-talk.webm)
@@ -131,13 +134,13 @@ A few. Design for non-designers is the one I've given most: at RNA.AI with BioNT
 ![At the GoMyCode hackathon](gomycode-hackathon-2.webp)
 
 <!-- me cv="designer-s-toolbox-tips-and-tricks-at-ellevate-women, design-boost-at-google-developers-group-event" continues nothread -->
-Also a designer's toolbox session at Ellevate Women in Tunis, and Design Boost at a Google Developers Group event.
+Plus a designer's toolbox session at Ellevate Women in Tunis, and Design Boost at a Google Developers Group event.
 
 <!-- visitor -->
-And outside of all that?
+Is there anything you don't do? 😄
 
 <!-- me cv="graphic-designer-at-i-rise" -->
-I volunteered as a graphic designer for I Rise for five years: social media and print for their events, and an initiative that turned a neglected forest into a green space for families.
+Ha! There's one more side to it: for five years I volunteered as a graphic designer for I Rise, on social media and print for their events, and an initiative that turned a neglected forest into a green space for families.
 
 <!-- works label="I Rise" in="thread" -->
 ![I Rise rebrand teaser](irise-rebrand-teaser.webp)
@@ -146,13 +149,13 @@ I volunteered as a graphic designer for I Rise for five years: social media and 
 ![Archery camp photos](irise-archery-camp-photos.webp)
 
 <!-- me cv="graphic-designer-at-mouch-shih, co-founder-and-head-of-design-at-google-club-isigk" continues -->
-Plus visuals for Mouch Shih, a COVID-19 fact-checking project, and leading design for the Google Club I co-founded at university.
+During COVID, I made visuals for Mouch Shih, a fact-checking project. And at university, I co-founded a Google Club and led its design.
 
 <!-- works label="Mouch Shih" in="thread" cv="graphic-designer-at-mouch-shih" -->
 ![Mouch Shih campaign mockups](mouch-shih-campaign-mockups.webp)
 
 <!-- me cv="photographer-and-designer-at-we-are-kairouan-a-tunivision-initiative" continues -->
-And I photograph: Kairouan's heritage for We Are Kairouan, and photos on [Unsplash](https://unsplash.com/@haythemgataa) that have reached 17M+ views.
+And I take photos 📷 I shot Kairouan's heritage for We Are Kairouan, and my photos on [Unsplash](https://unsplash.com/@haythemgataa) have passed 17M views and 120k downloads.
 
 <!-- works label="Photography" in="thread" -->
 ![A mosque in Kairouan](kairouan-mosque-photos.webp)
@@ -161,7 +164,7 @@ And I photograph: Kairouan's heritage for We Are Kairouan, and photos on [Unspla
 ![Sidi Amor Abada](we-are-kairouan-sidi-amor-abada.webp)
 
 <!-- visitor -->
-How can I reach you?
+Great chatting! How can I reach you?
 
 <!-- me -->
-Email [hello@haythem.cv](mailto:hello@haythem.cv), find me on [LinkedIn](https://linkedin.com/in/haythemgataa), or just type below 👇
+Likewise! Email [hello@haythem.cv](mailto:hello@haythem.cv), find me on [LinkedIn](https://linkedin.com/in/haythemgataa), or just type below 👇

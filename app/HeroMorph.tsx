@@ -60,7 +60,10 @@ const OPENING_MS = 4000;
  *
  * `data-formed` on the header marks the end, for the one thing that should switch rather than
  * fade: the name only behaves like a button once it is visible. `data-faded` on the signature marks
- * where it has gone, so it stops taking presses (`NAME_GONE`).
+ * where it has gone, so it stops taking presses (`NAME_GONE`). Both also hand their element back
+ * from the scroll-driven animations to this value, which draws the same end state: an animation
+ * left at its end for the whole read is one threaded WebKit redrew from its start after a page
+ * switch (`ChatHeader.module.css`, "The opening's movement").
  */
 const HeroMorph: React.FC = () => {
   useEffect(() => {

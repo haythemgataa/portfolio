@@ -418,7 +418,18 @@
    **The capsule's surface stays on `--p` too.** It fades and grows 3% in place, so its lag cannot be
    seen either. (It was one of these once, and lost the fade it then did when the home page was left
    from its top: Chromium starts no transition on a property whose animation is removed in the same
-   style change. The gallery opens the same way now, so nothing is removed on a switch.) */
+   style change. The gallery opens the same way now, so nothing is removed on a switch.)
+
+   **Formed, the header is the `--p` rules' again** (`data-formed`, from 0.95): the animations are
+   only on while the morph is happening. Docked, `--p` is 1 and the rules draw exactly the keyframes'
+   end, and a docked header has nothing left to move, so the compositor has nothing to keep in step.
+   Left on, the animations sat at 100% for the whole read, which WebKit counts as finished, and
+   threaded (iOS from 26.4) that is a state it gets wrong: switching from Home to Gallery with the
+   header docked, an iPhone drew the avatar, the name, the segments and the signature back at the
+   top's positions, inside a docked capsule, while every computed style said formed. WebKitGTK
+   does not thread them and did not reproduce it. None of these parts transitions `transform` or
+   `opacity`, so the hand-over animates nothing; the trade is that a scroll back up from a docked
+   header, with the main thread held up, opens on `--p` until it hears of the scroll. */
 @supports (animation-timeline: scroll()) {
   .bar .avatar,
   .bar .print,
@@ -446,6 +457,14 @@
   .bar .segments,
   .bar .cv {
     animation-name: heroRise;
+  }
+
+  .bar[data-formed] .avatar,
+  .bar[data-formed] .print,
+  .bar[data-formed] .identity,
+  .bar[data-formed] .segments,
+  .bar[data-formed] .cv {
+    animation-name: none;
   }
 }
 

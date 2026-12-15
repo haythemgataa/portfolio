@@ -943,7 +943,7 @@ the list follows the signature after 32px.
   `data-faded` on the signature at 0.6, where it has faded out and stops taking presses (lying
   invisible across the docked header, it swallowed presses on the name). The header's `--p` and the
   signature's opacity are `calc()`s of it. It measures the drop up front and on resize, never per
-  frame, and stops writing once the value holds at 1. Five things about it:
+  frame, and stops writing once the value holds at 1. Six things about it:
   - **What moves is a scroll-driven CSS animation as well** (`animation-timeline: scroll(root)`,
     `animation-range: 0 var(--hero-drop)`, behind `@supports`): the avatar's slot, the print's
     scale and tilt, the header's name, the segments and the CV, and the signature's fade. Where
@@ -958,6 +958,15 @@ the list follows the signature after 32px.
     transition on a property whose animation is removed in the same style change, so leaving the
     home page from its top, back when the gallery opened with the header docked, snapped the surface
     on instead of fading it in. It fades in place, so it loses nothing to the main thread's lag.
+  - **The animations are only on while the morph is happening.** At `data-formed` the header's
+    parts go back to `--p`, and at `data-faded` the signature does, and those rules draw exactly the
+    keyframes' end. Left on, they sat at 100% for the whole read, which WebKit counts as finished,
+    and threaded WebKit (iOS from 26.4) gets that state wrong: an iPhone switching from Home to
+    Gallery with the header docked drew the avatar, the name, the segments and the signature at the
+    top's positions inside a docked capsule, while every computed style said formed. WebKitGTK does
+    not thread these animations and never showed it, so the fix is verified on an iPhone or not at
+    all. The trade: scrolling back up from a docked header with the main thread held up, the header
+    opens on `--p` until the main thread hears of the scroll.
   - **Test that sync on production, or with the theme switch hidden.** On any other build the theme
     switch carries a lit edge, a `background-attachment: fixed` ring (see **Lit edges**), and that
     makes Chromium scroll the whole page on the main thread: in the test above the page did not move

@@ -42,7 +42,10 @@
 }
 
 /* The same fade on the scroll's own clock, where the engine has one: the header's moving parts do
-   the same, and `ChatHeader.module.css` says why. The rule above stays as the fallback. */
+   the same, and `ChatHeader.module.css` says why. The rule above stays as the fallback, and takes
+   over again once the fade is done (`data-faded`), for the reason the header's parts hand back to
+   `--p` once formed: an iPhone left the signature drawn over the docked header after a page
+   switch, where an animation sitting at its end had been redrawn from its start. */
 @supports (animation-timeline: scroll()) {
   .name {
     animation-name: fadeName;
@@ -50,6 +53,10 @@
     animation-fill-mode: both;
     animation-timeline: scroll(root);
     animation-range: 0 var(--hero-drop);
+  }
+
+  .name[data-faded] {
+    animation-name: none;
   }
 }
 

@@ -42,8 +42,13 @@ import styles from "./Conversation.module.css";
 const THUMB_HEIGHT = 22;
 /** How far a thumbnail grows under the pointer; the request is sized for this, not for rest. */
 const THUMB_PEEK = 2.4;
-/** How long the dots run before an automatic reply lands, in ms. */
-const TYPING_MS = 900;
+/**
+ * The least a send shows its clock for, in ms, so a fast delivery still reads as a message going out
+ * rather than a bubble that skipped a step.
+ */
+const SENDING_MS = 700;
+/** The beat before a system note follows what prompted it, in ms; none under reduced motion. */
+const NOTE_MS = 350;
 /** A row of images between messages: taller than the CV's 90px, since here the row is the picture. */
 const ROW_HEIGHT = 150;
 /** A row inside a thread, a step smaller under the bullets it illustrates. */
@@ -57,6 +62,7 @@ const ROW_RIM = 4;
 
 type ChatContextValue = {
   media: Record<string, ResolvedMedia>;
+  darkMedia: Record<string, string>;
   icons: Record<string, ResolvedIcon>;
   tiles: Record<string, TileStyle>;
   platformTiles: Record<string, string>;
@@ -66,6 +72,7 @@ type ChatContextValue = {
 
 const ChatContext = createContext<ChatContextValue>({
   media: {},
+  darkMedia: {},
   icons: {},
   tiles: {},
   platformTiles: {},
@@ -83,20 +90,44 @@ const MessageFilesContext = createContext<string[]>([]);
 // The live half: what the reader writes in the input, and the replies it gets
 // ---------------------------------------------------------------------------
 
-type LiveMessage = { id: number; from: ConversationSender; text: string; sentAt: string };
+/**
+ * Where a message the reader wrote has got to. A draft first, faded, while a note asks for a name and
+ * an email: nothing has left the page yet, and the bubble says so. Sending once they are given or
+ * skipped, with a clock where the time will be; delivered once the server has it, with the time it
+ * arrived and one check. It never gets the second, read check: nobody has read it yet.
+ */
+type SendState = 'draft' | 'sending' | 'delivered';
+
+/**
+ * What the input adds to the conversation: the reader's messages, and notes from the chat itself —
+ * centred, in no one's voice, the way a chat app says a message was not sent or a call was missed.
+ * The asking for a name and the thanks are notes rather than replies of mine, because I have not
+ * read anything yet and a reply in my name would say I had.
+ */
+type LiveMessage =
+  | { id: number; kind: 'sent'; text: string; state: SendState; sentAt: string | null }
+  | { id: number; kind: 'note'; text: string };
 
 /** Where the input is in its two-step flow. */
 export type ComposerStep = 'compose' | 'details' | 'sending';
 
 export type Details = { name: string; email: string };
 
+/** A message the reader has written and not yet sent: its bubble's id, and its words. */
+type Unsent = { id: number; text: string };
+
 type Session = {
   live: LiveMessage[];
   step: ComposerStep;
-  /** The message written but not yet sent — held while the name and email are asked for. */
-  pending: string;
+  /** The draft held while the name and email are asked for. */
+  unsent: Unsent | null;
   /** Name and email once given (or skipped), so a second message in a visit is not asked again. */
   details: Details | null;
+  /**
+   * Whether the thanks has been said. Once a visit: a second message gets its check and nothing
+   * more, where the same note under every message read as a form confirming itself.
+   */
+  thanked: boolean;
 };
 
 /**
@@ -105,7 +136,7 @@ type Session = {
  * what they wrote. Not persisted beyond the page load — a chat that remembered a stranger's message
  * across visits would be a stranger thing than one that forgot it.
  */
-let session: Session = { live: [], step: 'compose', pending: '', details: null };
+let session: Session = { live: [], step: 'compose', unsent: null, details: null, thanked: false };
 let nextId = 1;
 
 /**
@@ -138,9 +169,21 @@ function useOpenedAt(): string {
   return useSyncExternalStore(noSubscription, openedAtSnapshot, () => '');
 }
 
-/** Escapes a visitor's own words before they go into a reply that is rendered as markdown. */
+/** Escapes a visitor's own words before they go into a note that is rendered as markdown. */
 function literal(text: string): string {
   return text.replace(/([\\`*_{}[\]()#+\-.!<>|~])/g, '\\$1');
+}
+
+/**
+ * The note after a delivery: thanks, by first name if one was given, and what happens next — a reply
+ * to the address, or, without one, that there is nowhere to send one.
+ */
+function thanks({ name, email }: Details): string {
+  const first = name.split(/\s+/)[0];
+  const opening = first ? `Thanks, ${literal(first)}!` : 'Thanks!';
+  return email
+    ? `${opening} Your message is with Haythem, who'll reply to ${literal(email)}.`
+    : `${opening} Your message is with Haythem. Without an email there's no way to reply, but it will be read.`;
 }
 
 // ---------------------------------------------------------------------------
@@ -148,20 +191,23 @@ function literal(text: string): string {
 // ---------------------------------------------------------------------------
 
 /**
- * The reader's send time and its receipt: one check when delivered, two when read — the checkmarks
- * a chat draws instead of the words, which say the same in less room.
+ * The reader's send time and its receipt: a clock while sending, one check when delivered, two when
+ * read — the marks a chat draws instead of the words, which say the same in less room. A message
+ * still sending has no time yet.
  */
-type Receipt = { time: string; status: 'delivered' | 'seen' };
+type Receipt = { time: string; status: 'sending' | 'delivered' | 'seen' };
 
 /** A message drawn as markdown: an authored one, or a live reply of mine, which is only its text. */
 type TextMessage = Extract<ConversationMessage, { kind: 'text' }>;
 
 type Bubble =
   | { key: string; kind: 'text'; message: TextMessage; meta?: Receipt }
-  | { key: string; kind: 'plain'; text: string; meta?: Receipt }
-  | { key: string; kind: 'works'; files: string[]; label?: string };
+  | { key: string; kind: 'plain'; text: string; meta?: Receipt; draft?: boolean }
+  | { key: string; kind: 'works'; files: string[]; label?: string }
+  | { key: string; kind: 'note'; text: string };
 
-type Group = { from: ConversationSender; bubbles: Bubble[]; live: boolean };
+/** A run of bubbles from one side, or of the chat's own notes (`system`), which belong to neither. */
+type Group = { from: ConversationSender | 'system'; bubbles: Bubble[]; live: boolean };
 
 /** Where a bubble sits in its run — which corners tighten, and whether it carries the tail. */
 type RunPosition = 'single' | 'first' | 'middle' | 'last';
@@ -175,7 +221,7 @@ type RunPosition = 'single' | 'first' | 'middle' | 'last';
 function runPositions(group: Group): (RunPosition | null)[] {
   const runs: number[][] = [];
   group.bubbles.forEach((bubble, b) => {
-    if (bubble.kind === 'works') return;
+    if (bubble.kind === 'works' || bubble.kind === 'note') return;
     if (!runs.length || startsEntry(bubble, b)) runs.push([]);
     runs[runs.length - 1].push(b);
   });
@@ -243,7 +289,7 @@ type ConversationProps = {
 };
 
 const Conversation: React.FC<ConversationProps> = ({ conversation, contactEmail, photoUrl }) => {
-  const { messages, media, icons, tiles, platformTiles } = conversation;
+  const { messages, media, darkMedia, icons, tiles, platformTiles } = conversation;
   const reducedMotion = usePrefersReducedMotion();
   const [intro] = useState(() => !introPlayed);
   useEffect(() => {
@@ -254,6 +300,7 @@ const Conversation: React.FC<ConversationProps> = ({ conversation, contactEmail,
   const [opened, setOpened] = useState<{ items: ResolvedMedia[]; index: number; key: string } | null>(null);
   const context = useMemo<ChatContextValue>(() => ({
     media,
+    darkMedia,
     icons,
     tiles,
     platformTiles,
@@ -268,97 +315,102 @@ const Conversation: React.FC<ConversationProps> = ({ conversation, contactEmail,
       });
       if (items.length) setOpened({ items, index: start, key: `${files[index]}:${index}` });
     },
-  }), [media, icons, tiles, platformTiles]);
+  }), [media, darkMedia, icons, tiles, platformTiles]);
 
   // ── The live conversation ──
-  const [live, setLive] = useState<LiveMessage[]>(() => session.live);
+  // A send cut off by leaving the page comes back as the draft it was, and the input as the step
+  // that sends it: what became of the request is not known here.
+  const [live, setLive] = useState<LiveMessage[]>(() => session.live.map((message) => (
+    message.kind === 'sent' && message.state === 'sending' ? { ...message, state: 'draft' } : message
+  )));
   const [step, setStep] = useState<ComposerStep>(() => session.step === 'sending' ? 'details' : session.step);
-  const [pending, setPending] = useState(() => session.pending);
+  const [unsent, setUnsent] = useState<Unsent | null>(() => session.unsent);
   const [details, setDetails] = useState<Details | null>(() => session.details);
-  const [typing, setTyping] = useState(false);
+  const [thanked, setThanked] = useState(() => session.thanked);
   useEffect(() => {
-    session = { live, step, pending, details };
-  }, [live, step, pending, details]);
+    session = { live, step, unsent, details, thanked };
+  }, [live, step, unsent, details, thanked]);
 
   const sender = useMessageSender();
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
-
-  const say = useCallback((from: ConversationSender, text: string) => {
-    setLive((current) => [...current, { id: nextId++, from, text, sentAt: clockLabel(new Date()) }]);
+  const later = useCallback((then: () => void, ms: number) => {
+    timers.current.push(setTimeout(then, ms));
   }, []);
 
-  /** A reply from me: the dots for a beat, then the words. */
-  const reply = useCallback((text: string, then?: () => void) => {
-    if (reducedMotion) {
-      say('me', text);
-      then?.();
-      return;
-    }
-    setTyping(true);
-    timers.current.push(setTimeout(() => {
-      setTyping(false);
-      say('me', text);
-      then?.();
-    }, TYPING_MS));
-  }, [reducedMotion, say]);
+  const add = useCallback((message: LiveMessage) => {
+    setLive((current) => [...current, message]);
+  }, []);
 
-  const deliver = useCallback(async (message: string, given: Details, honeypot: string) => {
+  /** A note from the chat, a beat after what prompted it. */
+  const note = useCallback((text: string) => {
+    later(() => add({ id: nextId++, kind: 'note', text }), reducedMotion ? 0 : NOTE_MS);
+  }, [add, later, reducedMotion]);
+
+  const update = useCallback((id: number, change: Partial<Pick<Extract<LiveMessage, { kind: 'sent' }>, 'state' | 'sentAt'>>) => {
+    setLive((current) => current.map((message) => (
+      message.id === id && message.kind === 'sent' ? { ...message, ...change } : message
+    )));
+  }, []);
+
+  const deliver = useCallback(async (message: Unsent, given: Details, honeypot: string) => {
     setStep('sending');
-    setTyping(true);
+    update(message.id, { state: 'sending' });
     const started = Date.now();
-    const result = await sender.deliver({ ...given, message, website: honeypot });
-    // The dots stay up for at least a beat, so a fast send still reads as a reply being written.
-    const wait = reducedMotion ? 0 : Math.max(0, TYPING_MS - (Date.now() - started));
-    timers.current.push(setTimeout(() => {
-      setTyping(false);
+    const result = await sender.deliver({ ...given, message: message.text, website: honeypot });
+    later(() => {
       track(result.ok ? 'Message sent' : 'Message failed', {
         name: Boolean(given.name),
         email: Boolean(given.email),
       });
       if (result.ok) {
-        const first = given.name.split(/\s+/)[0];
-        say('me', given.email
-          ? `Got it${first ? `, ${literal(first)}` : ''}! It's on its way to my inbox, and I'll reply to ${literal(given.email)}.`
-          : `Got it${first ? `, ${literal(first)}` : ''}, it's on its way. Without an email I can't write back, but thank you for the note 🙌`);
-        setPending('');
+        update(message.id, { state: 'delivered', sentAt: clockLabel(new Date()) });
+        setUnsent(null);
         setStep('compose');
+        if (!thanked) {
+          setThanked(true);
+          note(thanks(given));
+        }
         return;
       }
-      const fallback = contactEmail ? ` You can try again, or email me at [${contactEmail}](mailto:${contactEmail}).` : ' Try again in a moment.';
-      say('me', `Hmm, that didn't go through. ${literal(result.error)}${fallback}`);
+      // Back to a draft, with the name and email still filled in, so Send tries again.
+      update(message.id, { state: 'draft' });
+      setUnsent(message);
       setStep('details');
-    }, wait));
-  }, [contactEmail, reducedMotion, say, sender]);
+      const fallback = contactEmail
+        ? ` You can try again, or email [${contactEmail}](mailto:${contactEmail}).`
+        : ' Try again in a moment.';
+      note(`Not sent. ${literal(result.error)}${fallback}`);
+    }, Math.max(0, SENDING_MS - (Date.now() - started)));
+  }, [contactEmail, later, note, sender, thanked, update]);
 
   const submitMessage = useCallback((text: string, honeypot: string) => {
-    say('visitor', text);
-    setPending(text);
+    const message: Unsent = { id: nextId++, text };
+    // A second message in a visit goes straight out: the name and email were asked for once.
     if (details) {
-      void deliver(text, details, honeypot);
+      add({ ...message, kind: 'sent', state: 'sending', sentAt: null });
+      void deliver(message, details, honeypot);
       return;
     }
-    setStep('sending');
-    reply(
-      "Thanks for writing! If you'd like a reply, leave your name and email below. Both are optional, you can skip and I'll still get it.",
-      () => setStep('details'),
-    );
-  }, [deliver, details, reply, say]);
+    add({ ...message, kind: 'sent', state: 'draft', sentAt: null });
+    setUnsent(message);
+    setStep('details');
+    note("Almost sent. If you'd like a reply, leave your name and email below. Both are optional, or skip to send it as it is.");
+  }, [add, deliver, details, note]);
 
   const submitDetails = useCallback((given: Details, honeypot: string) => {
+    if (!unsent) return;
     const clean = { name: given.name.trim(), email: given.email.trim() };
-    const shown = [clean.name, clean.email].filter(Boolean).join(' · ');
-    if (shown) say('visitor', shown);
     setDetails(clean);
-    void deliver(pending, clean, honeypot);
-  }, [deliver, pending, say]);
+    void deliver(unsent, clean, honeypot);
+  }, [deliver, unsent]);
 
   const openedAtLabel = useOpenedAt();
 
   // ── Messages become bubbles, consecutive bubbles from one sender become a group ──
   const groups = useMemo(() => {
     const result: Group[] = [];
-    const push = (from: ConversationSender, bubble: Bubble, isLive: boolean) => {
+    const push = (from: Group['from'], bubble: Bubble, isLive: boolean) => {
       const last = result[result.length - 1];
       if (last?.from === from && last.live === isLive) last.bubbles.push(bubble);
       else result.push({ from, bubbles: [bubble], live: isLive });
@@ -377,13 +429,21 @@ const Conversation: React.FC<ConversationProps> = ({ conversation, contactEmail,
         push('me', { key: `m${m}`, kind: 'works', files: message.works, label: message.label }, false);
       }
     });
-    live.forEach((message, index) => {
-      // A message the reader typed is Delivered until a reply follows it, then Seen.
-      const seen = live.slice(index + 1).some((later) => later.from === 'me');
-      // The reader's own words are shown as typed, never as markdown; mine are mine to format.
-      push(message.from, message.from === 'visitor'
-        ? { key: `live${message.id}`, kind: 'plain', text: message.text, meta: { time: message.sentAt, status: seen ? 'seen' : 'delivered' } }
-        : { key: `live${message.id}`, kind: 'text', message: { kind: 'text', from: 'me', text: message.text } }, true);
+    live.forEach((message) => {
+      if (message.kind === 'note') {
+        push('system', { key: `live${message.id}`, kind: 'note', text: message.text }, true);
+        return;
+      }
+      // The reader's own words are shown as typed, never as markdown.
+      push('visitor', {
+        key: `live${message.id}`,
+        kind: 'plain',
+        text: message.text,
+        draft: message.state === 'draft',
+        meta: message.state === 'sending'
+          ? { time: '', status: 'sending' }
+          : message.state === 'delivered' ? { time: message.sentAt ?? '', status: 'delivered' } : undefined,
+      }, true);
     });
     return result;
   }, [messages, live, openedAtLabel]);
@@ -396,10 +456,10 @@ const Conversation: React.FC<ConversationProps> = ({ conversation, contactEmail,
   const endRef = useRef<HTMLDivElement>(null);
   const seen = useRef(live.length);
   useEffect(() => {
-    if (live.length === seen.current && !typing) return;
+    if (live.length === seen.current) return;
     seen.current = live.length;
     endRef.current?.scrollIntoView({ block: 'end', behavior: reducedMotion ? 'auto' : 'smooth' });
-  }, [live.length, typing, reducedMotion]);
+  }, [live.length, reducedMotion]);
 
   return (
     <ChatContext.Provider value={context}>
@@ -411,6 +471,18 @@ const Conversation: React.FC<ConversationProps> = ({ conversation, contactEmail,
         style={{ '--stagger': `${STAGGER}s` } as React.CSSProperties}
       >
         {groups.map((group, g) => {
+          if (group.from === 'system') {
+            return (
+              <div key={group.bubbles[0].key} className={styles.group} data-from="system" data-live="" aria-live="polite">
+                {group.bubbles.map((bubble) => bubble.kind === 'note' && (
+                  <div key={bubble.key} className={`${styles.message} ${styles.noteMessage}`}>
+                    <div className={styles.note}><MessageText text={bubble.text} /></div>
+                  </div>
+                ))}
+              </div>
+            );
+          }
+          const { from } = group;
           const time = g < authoredCount ? times[g] : null;
           const positions = runPositions(group);
           return (
@@ -424,8 +496,9 @@ const Conversation: React.FC<ConversationProps> = ({ conversation, contactEmail,
                 '--enter': `${time.enter}s`,
                 ...(time.seenAt != null ? { '--seen-at': `${time.seenAt}s` } : {}),
               } as React.CSSProperties : undefined}
-              // The replies the input gets are announced; the authored conversation is just read.
-              aria-live={group.live && group.from === 'me' ? 'polite' : undefined}
+              // A live message's receipt is announced as it changes; the authored conversation is
+              // just read.
+              aria-live={group.live ? 'polite' : undefined}
             >
               {time?.typingAt != null && (
                 <TypingDots
@@ -441,7 +514,7 @@ const Conversation: React.FC<ConversationProps> = ({ conversation, contactEmail,
                 <BubbleView
                   key={bubble.key}
                   bubble={bubble}
-                  from={group.from}
+                  from={from}
                   index={b}
                   position={positions[b]}
                   pause={startsEntry(bubble, b)}
@@ -452,11 +525,6 @@ const Conversation: React.FC<ConversationProps> = ({ conversation, contactEmail,
           );
         })}
 
-        {typing && (
-          <div className={styles.group} data-from="me">
-            <TypingDots role="status" aria-label="Haythem is typing" />
-          </div>
-        )}
         <div ref={endRef} className={styles.end} aria-hidden="true" />
 
         {MESSAGES_ENABLED && (
@@ -499,6 +567,8 @@ const BubbleView: React.FC<{
   const style = { '--i': index } as React.CSSProperties;
   const tail = position === 'last' || position === 'single';
 
+  if (bubble.kind === 'note') return null;
+
   if (bubble.kind === 'works') {
     return (
       <div className={`${styles.message} ${styles.works}`} style={style}>
@@ -526,21 +596,24 @@ const BubbleView: React.FC<{
 
 /** One of the reader's messages, narrowed to its widest line: see `useFitWidth`. */
 const SentMessage: React.FC<{
-  bubble: Exclude<Bubble, { kind: 'works' }>;
+  bubble: Extract<Bubble, { kind: 'text' | 'plain' }>;
   position: RunPosition | null;
   tail: boolean;
   style: React.CSSProperties;
 }> = ({ bubble, position, tail, style }) => {
   const frameRef = useRef<HTMLDivElement>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
-  useFitWidth(bubbleRef, frameRef);
+  const draft = bubble.kind === 'plain' && bubble.draft;
+  // The receipt takes room on the last line as it changes, so the bubble is fitted again each time.
+  useFitWidth(bubbleRef, frameRef, true, bubble.meta?.status ?? (draft ? 'draft' : undefined));
   return (
     <div ref={frameRef} className={styles.message} style={style}>
-      <div ref={bubbleRef} className={styles.sent} data-pos={position ?? undefined}>
+      <div ref={bubbleRef} className={styles.sent} data-pos={position ?? undefined} data-draft={draft || undefined}>
         <SmoothSkin className={styles.skin} edge tail={tail ? 'right' : undefined} />
         {/* A plain message's text in a span of its own, so it can keep its line height where the
             bubble's is the time's: see `.metaSpacer`. */}
         {bubble.kind === 'plain' ? <span>{bubble.text}</span> : <MessageText text={bubble.message.text} />}
+        {draft && <span className={styles.srOnly}>, not sent yet</span>}
         {bubble.meta && <InlineMeta text={bubble.meta.time} status={bubble.meta.status} />}
         {tail && <BubbleTail side="sent" />}
       </div>
@@ -565,7 +638,7 @@ const InlineMeta: React.FC<{ text: string; status?: Receipt['status'] }> = ({ te
   const content = (
     <>
       {text}
-      {status && <Checks status={status} />}
+      {status === 'sending' ? <SendingClock /> : status && <Checks status={status} />}
     </>
   );
   return (
@@ -573,14 +646,29 @@ const InlineMeta: React.FC<{ text: string; status?: Receipt['status'] }> = ({ te
       <span className={styles.metaSpacer} aria-hidden="true">{'\u2060'}{content}</span>
       <span className={styles.metaCorner}>
         {content}
-        {status && <span className={styles.srOnly}>{status === 'seen' ? ', read' : ', delivered'}</span>}
+        {status && <span className={styles.srOnly}>{RECEIPT_WORDS[status]}</span>}
       </span>
     </>
   );
 };
 
+const RECEIPT_WORDS: Record<Receipt['status'], string> = {
+  sending: ', sending',
+  delivered: ', delivered',
+  seen: ', read',
+};
+
+/** A clock with its hand going round, where a chat shows a message still on its way. */
+const SendingClock: React.FC = () => (
+  <svg className={styles.clock} viewBox="0 0 12 12" aria-hidden="true">
+    <circle cx="6" cy="6" r="4.85" />
+    <path d="M6 6h2.1" />
+    <path className={styles.clockHand} d="M6 6V3" />
+  </svg>
+);
+
 /** One check for delivered, two for read — the second offset onto the first, the way chats draw it. */
-const Checks: React.FC<{ status: Receipt['status'] }> = ({ status }) => (
+const Checks: React.FC<{ status: 'delivered' | 'seen' }> = ({ status }) => (
   <svg className={styles.checks} viewBox="0 0 16 10" aria-hidden="true" data-status={status}>
     <path d="M1.5 5.5 4.5 8.5 10.5 1.5" />
     {status === 'seen' && <path d="M7 7.6 7.9 8.5 13.9 1.5" />}
@@ -1236,14 +1324,21 @@ const Paragraph: React.FC<React.JSX.IntrinsicElements['p']> = ({ children }) => 
  * A link card, unfurled the way a chat app previews a URL: the product's screen across the top,
  * fading out into the card, then the tile, the words and the arrow. The screen is the picture written
  * inside the link's text — `[… ![alt](file)](url)` — so a link without one is just the row.
+ *
+ * A screen with a `-dark` sibling in the pool is a product shown in the reader's theme: the sibling
+ * is swapped in by `<picture>`, the way a heading icon's is, so the right file is the only one
+ * fetched and it is there on the first frame. That follows the OS setting, not the theme switch on
+ * a preview deploy, which a media query cannot see.
  */
 const LinkCard: React.FC<React.JSX.IntrinsicElements['a']> = ({ href = '', title, children }) => {
-  const { media } = useContext(ChatContext);
+  const { media, darkMedia } = useContext(ChatContext);
   const { icon, rest } = splitLeadingIcon(children);
   const label = rest.map((part) => (typeof part === 'string' ? part : '')).join('').trim();
   const coverPart = rest.find((part) => isValidElement(part) && part.type === InlineThumb);
   const coverFile = isValidElement(coverPart) ? String((coverPart.props as { src?: unknown }).src ?? '') : '';
   const cover = coverFile ? media[coverFile] : undefined;
+  const coverDark = coverFile ? darkMedia[coverFile] : undefined;
+  const coverOptions = { width: 520, quality: DETAIL_QUALITY };
   let host = href;
   try {
     host = new URL(href).host;
@@ -1263,12 +1358,18 @@ const LinkCard: React.FC<React.JSX.IntrinsicElements['a']> = ({ href = '', title
     >
       <SmoothClip className={styles.cardEdge} />
       {cover && (
-        // eslint-disable-next-line @next/next/no-img-element -- a resized URL from Cloudflare, not next/image's pipeline
-        <img
-          className={styles.cardCover}
-          src={cloudflareImageUrl(cover.type === 'video' ? cover.posterUrl ?? cover.url : cover.url, { width: 520, quality: DETAIL_QUALITY })}
-          alt=""
-        />
+        <picture className={styles.cardScreen}>
+          {coverDark && (
+            <source media="(prefers-color-scheme: dark)" srcSet={cloudflareImageUrl(coverDark, coverOptions)} />
+          )}
+          {/* A resized URL from Cloudflare rather than next/image's pipeline; inside a `<picture>`,
+              which next/image cannot emit, `no-img-element` lets a plain `<img>` through. */}
+          <img
+            className={styles.cardCover}
+            src={cloudflareImageUrl(cover.type === 'video' ? cover.posterUrl ?? cover.url : cover.url, coverOptions)}
+            alt=""
+          />
+        </picture>
       )}
       <span className={styles.cardRow}>
         {icon && <LogoTile file={icon} lead />}

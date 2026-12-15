@@ -1,6 +1,6 @@
 import { promises as fs } from 'fs';
 import { join } from 'path';
-import { markdownImageFiles, type CvItem, type ResolvedIcon, type ResolvedMedia } from './contentTypes';
+import { darkVariant, markdownImageFiles, type CvItem, type ResolvedIcon, type ResolvedMedia } from './contentTypes';
 import { readCvFile } from './contentLoader';
 import {
   PLATFORM_TILES,
@@ -78,6 +78,12 @@ export type ResolvedConversation = {
   messages: ConversationMessage[];
   /** Every image and work the messages name, keyed by the filename they name it by. */
   media: Record<string, ResolvedMedia>;
+  /**
+   * The `-dark` sibling of an image the messages name, when the pool has one, keyed by the light
+   * file: its URL. A link card's screen is drawn from it on a dark page (see `LinkCard`); nothing
+   * else reads it, so a row or the lightbox still shows the file the markdown names.
+   */
+  darkMedia: Record<string, string>;
   /** Every `[file]` icon token, keyed the same way. A token missing here stays literal text. */
   icons: Record<string, ResolvedIcon>;
   /** How each icon is drawn as a tile, keyed the same way. */
@@ -191,6 +197,7 @@ export async function loadConversation(): Promise<ResolvedConversation> {
     });
 
   const media: Record<string, ResolvedMedia> = {};
+  const darkMedia: Record<string, string> = {};
   const icons: Record<string, ResolvedIcon> = {};
 
   for (const message of messages) {
@@ -206,7 +213,11 @@ export async function loadConversation(): Promise<ResolvedConversation> {
     for (const file of files) {
       if (media[file]) continue;
       const resolved = resolveAsset(file, assets, 'conversation.md');
-      if (resolved) media[file] = resolved;
+      if (!resolved) continue;
+      media[file] = resolved;
+      // Found by convention, like an icon's: nothing names it, so a missing one is not a warning.
+      const dark = resolved.type === 'image' ? darkVariant(file) : null;
+      if (dark && assets[dark]) darkMedia[file] = assetUrl(dark);
     }
     if (message.kind === 'works') continue;
     // A forwarded message's avatar is a small picture with no lightbox: an icon, like a logo.
@@ -229,5 +240,5 @@ export async function loadConversation(): Promise<ResolvedConversation> {
     if (assets[tile]) platformTiles[platform] = assetUrl(tile);
   }
 
-  return { messages, media, icons, tiles, platformTiles };
+  return { messages, media, darkMedia, icons, tiles, platformTiles };
 }

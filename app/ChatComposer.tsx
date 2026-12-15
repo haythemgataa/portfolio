@@ -191,8 +191,10 @@ function usePastOpening(): boolean {
  * is. The server renders it hidden, so it never shows and then leaves on a page opened at the top;
  * with no script it stays hidden, where it could not send anyway.
  *
- * Two steps. The message first, because that is what the reader came to write; then, once a reply
- * has asked for them, a name and an email, both optional, with Skip beside Send. Enter sends and
+ * Two steps. The message first, because that is what the reader came to write, and it waits in the
+ * conversation as a faded draft; then, once a note from the chat has asked for them, a name and an
+ * email, both optional, with Skip beside Send — either of which sends the draft, though Send only
+ * once there is an email to reply to. Enter sends and
  * Shift+Enter breaks a line, the convention every chat app has taught.
  */
 const ChatComposer: React.FC<ChatComposerProps> = ({
@@ -243,10 +245,15 @@ const ChatComposer: React.FC<ChatComposerProps> = ({
     setDraft('');
   };
 
+  // Send is for giving a way to reply, so it waits for an email; without one, Skip is the way on.
+  // A name alone is not enough to answer anyone, and Send beside an empty email read as a choice
+  // between two buttons that did the same thing.
+  const hasEmail = email.trim() !== '';
+
   const sendDetails = (skip: boolean) => {
     if (busy) return;
     if (skip) onDetails({ name: '', email: '' }, honeypot());
-    else onDetails({ name, email }, honeypot());
+    else if (hasEmail) onDetails({ name, email }, honeypot());
   };
 
   return (
@@ -295,7 +302,7 @@ const ChatComposer: React.FC<ChatComposerProps> = ({
             <button type="button" className={styles.skip} onClick={() => sendDetails(true)}>
               Skip
             </button>
-            <SendButton label="Send message" disabled={false} />
+            <SendButton label="Send message" disabled={!hasEmail} />
           </div>
           <Honeypot inputRef={honeypotRef} />
         </form>

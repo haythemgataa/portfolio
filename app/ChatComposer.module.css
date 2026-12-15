@@ -49,6 +49,10 @@
   margin-bottom: 8px;
 }
 
+/* 48px tall, and everything in it 36px: with 6px of padding that is the same 6px above, beside and
+   below the send button, and the button's 18px radius is the corner's 24px less that 6px, so the two
+   curves are concentric. The button was 34px once, which left it 8px from the top and 6px from the
+   side and bottom while typing (the row sits at the bottom), 7px and 6px on the details step. */
 .composer {
   display: flex;
   align-items: flex-end;
@@ -81,9 +85,9 @@
   flex: 1;
   min-width: 0;
   box-sizing: border-box;
-  height: 34px;
+  height: 36px;
   margin: 0;
-  padding: 7px 0;
+  padding: 8px 0;
   border: 0;
   outline: none;
   background: transparent;
@@ -99,8 +103,8 @@
 
 .message {
   height: auto;
-  min-height: 34px;
-  max-height: calc(20px * 6 + 14px);
+  min-height: 36px;
+  max-height: calc(20px * 6 + 16px);
   resize: none;
   overflow-y: auto;
 }
@@ -122,7 +126,7 @@
 }
 
 .skip {
-  height: 34px;
+  height: 36px;
   padding: 0 10px;
   border: 0;
   border-radius: 999px;
@@ -148,8 +152,8 @@
   display: grid;
   flex-shrink: 0;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   padding: 0;
   border: 0;
   border-radius: 999px;
@@ -217,11 +221,11 @@
   }
 }
 
-/* On a phone the two fields stack, each on a line of its own, with Skip and Send under them. */
+/* On a phone the two fields stack, each on a line of its own, with Skip and Send under them. The
+   corner stays the composer's 24px, so Send, in the bottom one, is still concentric with it. */
 @media (max-width: 480px) {
   .details {
     flex-wrap: wrap;
-    border-radius: 20px;
     padding-left: 14px;
   }
 

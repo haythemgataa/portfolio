@@ -21,7 +21,7 @@ type ChatHeaderProps = {
   displayName: string,
   /** The byline, split into plain and muted runs: the status line when there is no availability. */
   status: MutedSegment[],
-  /** "Available for work", drawn under the name with a green dot. */
+  /** "Available for work", drawn under the name, with a green dot on the avatar. */
   availability?: string,
   /** The whole contact row: the address and every profile. They live in the contact card. */
   contacts: ContactItem[],
@@ -146,6 +146,10 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
                 <span className={`${profile.profilePhoto} ${styles.print}`} aria-hidden="true">
                   <Image src={photoUrl} alt="" width={48} height={48} priority fetchPriority="high" />
                 </span>
+                {/* Presence, where a chat app shows someone is online: the green is `--green`, the
+                    one semantic colour the site already ships, meaning "this works". The words
+                    under the name say it; this is the sighted shorthand. */}
+                {availability && <span className={styles.dot} aria-hidden="true" />}
               </span>
               <span className={styles.identity}>
                 <span className={styles.nameRow}>
@@ -156,11 +160,8 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
                   </svg>
                 </span>
                 {availability ? (
-                  // A presence line, the way a chat shows someone is online: the green is
-                  // `--green`, the one semantic colour the site already ships, meaning "this works".
                   <span className={`${styles.status} ${styles.available}`}>
                     <span className={styles.srOnly}>, </span>
-                    <span className={styles.dot} aria-hidden="true" />
                     <span className={styles.availableText}>{availability}</span>
                   </span>
                 ) : status.length > 0 && (

@@ -921,9 +921,13 @@ segmented control, and the CV download. Eight things:
   sides were 5px, and the room that took back (with segments of 58px rather than 54, 82px on a
   desktop) leaves the availability line about a pixel to spare at 375px wide, measured from the
   old comment's Switzer figure since the face cannot be fetched here; narrower, it ellipsises.
-- **`profile.availability`** (optional, in `cv.json`) is the presence line: a static `--green` dot
-  and the words, ending in an ellipsis on a narrow phone rather than pushing into the segments.
-  Without it the byline takes that slot. On a phone the CV moves into the card.
+- **`profile.availability`** (optional, in `cv.json`) is the presence line: the words under the
+  name, ending in an ellipsis on a narrow phone rather than pushing into the segments, and a
+  `--green` dot on the avatar's bottom-right edge. The dot comes in with `data-formed` (on the
+  print at the top it would sit mid-photo), and the avatar is cut away around it by a mask on the
+  print rather than ringed in a colour, since the capsule is frosted and the hover fill differs;
+  the mask is on only while formed, because it clips the print's shadow too. Without availability
+  the byline takes that slot. On a phone the CV moves into the card.
 - **The name is a `div`**: the signature under the header is the page's heading, on both pages.
 
 #### The opening (`Hero.tsx`, `HeroParts.tsx`, `HeroMorph.tsx`)
@@ -1015,7 +1019,8 @@ the list follows the signature after 32px.
   outside the picture, and the shadow a `drop-shadow` filter on the slide, which follows what was
   drawn — a `box-shadow` traced the circular corner and left a sliver of page between it and the
   squircle. The picture is an inner face clipped by `SmoothClip`, since a clip on the slide takes
-  its shadow with it. The corner is 4.5% of the slide's height, between 10px and 18px. Only three
+  its shadow with it. The corner is the gallery's: 8px on the picture, 9px on the slide around its
+  1px edge. Only three
   each side of the front are mounted and two carry a picture; the front one is eager and high
   priority, and each is offered at five heights with a `sizes` that restates the slide's CSS width,
   so a phone or a short window no longer downloads the 1080px-tall version. A picture that loads
@@ -1067,8 +1072,13 @@ finished URLs — `RichText`'s split, for the same reason. Five things:
   fill, several colours keep themselves on a dark tile, and a raster is an app icon as it is. All
   the tiles in use today are hand-edited, at 84px. A profile link with no logo gets its platform's
   tile (`PLATFORM_TILES`, and `Email` for the address).
+- **A link card's screen follows the theme when the pool has its `-dark` sibling**: the loader
+  hands those over as `darkMedia` and `LinkCard` swaps them in with `<picture>`, as a heading icon
+  does, so it follows the OS rather than the dev deploy's theme switch. The DeepPCB demo card is the
+  one that has one (`deeppcb-demo.webp` / `deeppcb-demo-dark.webp`).
 - **The references are counted like a case study's.** `conversationFiles()` lists every image,
-  work, icon, its `-dark` and `-tile` siblings, the platform tiles and any forwarded avatar, and the
+  work, icon, the images' and icons' `-dark` siblings, the icons' `-tile` siblings, the platform
+  tiles and any forwarded avatar, and the
   Studio's `readDoc` adds them to `caseStudyImages`, the markdown-borne list every caller of
   `collectReferences` already passes. `![…]()` is parsed by `markdownImageFiles` in
   `contentTypes.ts`, the one parser case studies use too.
@@ -1082,8 +1092,8 @@ finished URLs — `RichText`'s split, for the same reason. Five things:
   its marker says `continues` (`startsEntry`). Times sit inside the bubble (`InlineMeta`): an
   invisible copy glued to the last word by a word joiner reserves the room, and a visible copy is
   pinned to the corner, so a time never overlaps the words or drops onto a line alone. The
-  reader's side shows receipts — one check delivered, two read — stamped with the time the page
-  was opened, from a `useSyncExternalStore` with an empty server snapshot, since the export was
+  reader's side shows receipts — a clock sending, one check delivered, two read — the authored
+  ones stamped with the time the page was opened, from a `useSyncExternalStore` with an empty server snapshot, since the export was
   built long before anyone reads it.
 - **A bubble of text is narrowed to its widest line, by script** (`useFitWidth.ts`). CSS sizes a
   wrapped box to what is available, not to the lines it wrapped into, so a two-line message kept
@@ -1148,11 +1158,20 @@ finished URLs — `RichText`'s split, for the same reason. Five things:
   have had behind the button is not shown. The loader checks `content/case-studies/<slug>.md`
   exists and otherwise warns and draws no button, the rule the case study cards follow.
 - **The live half is module state**, so a reader who writes, visits the gallery and comes back
-  finds their message; nothing is persisted beyond the page load. `ChatComposer` asks for the
-  message, then for an optional name and email with Skip, and a second message in the visit is not
-  asked again. My replies arrive after the dots; the reader's words are shown as typed, and escaped
-  (`literal`) before going into a reply rendered as markdown. `MessageText` is memoised, because
-  react-markdown parses on every render and a reply arriving used to re-parse the whole page.
+  finds their message; nothing is persisted beyond the page load. A sent message waits in the
+  conversation as a faded draft while a **note from the chat** — centred, muted, in no one's voice —
+  asks for an optional name and email (`ChatComposer`'s second step, with Skip). Either button sends
+  it, though Send stays disabled until there is an email, since a name alone gives nowhere to
+  reply and Skip already covers it: a clock in the bubble's corner while it goes (`SENDING_MS` at least, so it reads), then one
+  check and the time it was delivered, then a thank-you note, once a visit. Never a second check,
+  since nobody has read it. A failed send goes back to the draft with a "Not sent" note, the details
+  still filled in, so Send retries; a send cut off by leaving the page comes back as a draft too.
+  None of this is a reply of mine, which would say I had read it, so the live half has no dots.
+  A second message in the visit is not asked about again and goes straight to sending. The
+  reader's words are shown as typed, and escaped (`literal`) before going into a note rendered as
+  markdown. A receipt takes room on the last line as it changes, so `useFitWidth` takes a
+  `revision` and fits the bubble again when it does. `MessageText` is memoised, because
+  react-markdown parses on every render and a new message used to re-parse the whole page.
 - **The input comes up only once the page has been scrolled** past the opening's drop
   (`usePastOpening` in `ChatComposer.tsx`, measured off `[data-hero-space]` like `HeroMorph`), rising
   from the window's bottom edge, and goes again back at the top. At the top the opening is the page,
@@ -1873,6 +1892,9 @@ so Reply answers them.
   control characters from the name, which goes into a header (verified: a `\r\nBcc:` in the name
   arrives as one line), and holds the honeypot rule: a filled `website` field answers success and
   sends nothing.
+- **The input is 48px with 6px of padding and 36px inside it** (the fields, Skip, Send), so Send sits
+  6px from the top, side and bottom, and its 18px radius is concentric with the 24px corner, the
+  stacked phone layout included. At 34px it sat 8px from the top while typing.
 - **The input's text is `max(16px, var(--type-size))`**, a pixel over the 15px prose, because
   mobile Safari zooms into any focused field under 16px and leaves the page zoomed afterwards.
 - **The Function's types are local shapes**, not `@cloudflare/workers-types`: `tsconfig.json`

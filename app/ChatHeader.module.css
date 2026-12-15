@@ -318,12 +318,11 @@
   color: var(--foreground-tertiary);
 }
 
-/* The availability line: a static green presence dot before the words. The words are their own
-   span so a narrow phone can end them in an ellipsis while the dot stays whole. */
+/* The availability line. The words are their own span so a narrow phone can end them in an
+   ellipsis; the green dot that goes with them is on the avatar (`.dot`). */
 .available {
   display: flex;
   align-items: center;
-  gap: 6px;
   min-width: 0;
 }
 
@@ -333,13 +332,66 @@
   text-overflow: ellipsis;
 }
 
+/* ── Presence ────────────────────────────────────────────────────────────────
+   A green dot on the avatar's bottom-right edge, where a chat app marks someone online. Three
+   things about it:
+
+   - **It arrives with the formed header (`data-formed`), not on `--p`.** At the top of the page the
+     avatar is the 52px tilted print, and a point fixed on the 36px disc lands in the middle of the
+     photo; by the time the header has formed the print is the disc. It pops in on the spring and
+     leaves at once, since a header coming apart has nothing to say about presence.
+   - **The avatar is cut away around it rather than ringed in a colour.** The capsule is frosted
+     glass and the name's hover fill is another colour again, so a ring painted in either is wrong
+     under the other; a hole shows whatever is behind the avatar. The cut is a mask on the print,
+     which is drawn at 52px and scaled down, so its centre and radius are divided by
+     `--print-scale` to land on the dot's 36px-box numbers.
+   - **The mask is only on while formed**, because a mask also clips the element's shadow, and at
+     the top the print's shadow is the thing that lifts it off the page. Formed, that shadow is at
+     5% of its strength or less.
+
+   `--presence` is registered so the dot and the cut can grow together: unregistered, a custom
+   property steps rather than interpolating. */
+@property --presence {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.avatar:has(> .dot) {
+  --presence: 0;
+}
+
+.bar[data-formed] .avatar:has(> .dot) {
+  --presence: 1;
+  transition: --presence 300ms var(--ease-spring);
+}
+
 .dot {
-  position: relative;
-  flex-shrink: 0;
-  width: 7px;
-  height: 7px;
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 8px;
+  height: 8px;
   border-radius: 999px;
   background-color: var(--green);
+  opacity: clamp(0, var(--presence) * 2, 1);
+  scale: var(--presence);
+  pointer-events: none;
+}
+
+/* 2px of air around the 8px dot, centred on it at (30px, 30px) of the 36px disc. */
+.bar[data-formed] .avatar:has(> .dot) .print {
+  --cut-at: calc(30px / var(--print-scale));
+  --cut: calc(6px * var(--presence) / var(--print-scale));
+
+  -webkit-mask-image: radial-gradient(circle at var(--cut-at) var(--cut-at), transparent var(--cut), #000 calc(var(--cut) + 0.5px));
+  mask-image: radial-gradient(circle at var(--cut-at) var(--cut-at), transparent var(--cut), #000 calc(var(--cut) + 0.5px));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar[data-formed] .avatar:has(> .dot) {
+    transition: none;
+  }
 }
 
 
@@ -831,10 +883,6 @@
   /* The capsule's width, under the whole of it, rather than 320px hanging off its left end. */
   .card {
     width: 100%;
-  }
-
-  .available {
-    gap: 5px;
   }
 
   .status {

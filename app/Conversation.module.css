@@ -329,6 +329,74 @@
   display: inline;
 }
 
+/* A message the reader wrote and has not sent yet: faded, while a note asks for a name and email.
+   It comes up to full strength as it goes out, under the clock. */
+.sent {
+  transition: opacity 250ms ease;
+}
+
+.sent[data-draft] {
+  opacity: 0.5;
+}
+
+/* The clock a sending message shows in place of the time and check: the same stroke as the check,
+   with its long hand going round. Under reduced motion the hand stands still, which still reads as a
+   clock. */
+.clock {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  vertical-align: -1.5px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3px;
+  stroke-linecap: round;
+}
+
+.clockHand {
+  transform-box: view-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .clockHand {
+    animation: clockHand 1.2s linear infinite;
+  }
+}
+
+@keyframes clockHand {
+  to { transform: rotate(1turn); }
+}
+
+/* ── Notes from the chat ─────────────────────────────────────────────────────
+   What the input says that is not anyone's message — asking for a name and email, the thanks once a
+   message is delivered, a send that failed — centred between the two sides, small, on the muted
+   surface, the way a chat app sets its service messages apart from what people wrote. */
+.group[data-from="system"] {
+  align-items: center;
+}
+
+.noteMessage {
+  align-items: center;
+}
+
+.note {
+  max-width: 82%;
+  box-sizing: border-box;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background-color: var(--background-muted);
+  color: var(--foreground-secondary);
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+/* Balanced, where prose is `pretty`: a centred note reads as one shape, not a line and a stub. */
+.note p {
+  text-wrap: balance;
+}
+
 /* The send time's slot, small and quiet. For a reply about a job it carries the job's dates. */
 .metaTime {
   margin: 4px 0 0;
@@ -1199,6 +1267,11 @@
   stroke-width: calc(var(--edge-stroke) * 2);
 }
 
+/* The `<picture>` holding the screen, which swaps in a `-dark` sibling where the pool has one. */
+.cardScreen {
+  display: block;
+}
+
 /* The screen fades out into the card rather than stopping at a rule, and the row is pulled up into
    the faded part, so the picture hands over to the words instead of sitting above them as a block.
    It fades to transparent, not to a colour, so whatever the card is painted shows through in either
@@ -1221,7 +1294,7 @@
   padding: 12px;
 }
 
-.cardCover + .cardRow {
+.cardScreen + .cardRow {
   margin-top: -20px;
 }
 
@@ -1377,6 +1450,10 @@
 
   .group[data-from="visitor"] > .message {
     transform-origin: bottom right;
+  }
+
+  .group[data-from="system"] > .message {
+    transform-origin: center;
   }
 
   .thread[data-intro] .introTyping {

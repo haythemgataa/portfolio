@@ -335,15 +335,18 @@ export const PLATFORM_TILES: Record<string, string> = {
  * them to the markdown-borne list it already gathers for case studies.
  *
  * An icon's `-dark` sibling is listed too, because nothing names it — it is found by convention,
- * and the counter only derives it for icons it finds in headings. A sibling that does not exist is
- * harmless: the sweep only ever considers files that are in the registry.
+ * and the counter only derives it for icons it finds in headings. So is an image's, which a link
+ * card's screen swaps in on a dark page. A sibling that does not exist is harmless: the sweep only
+ * ever considers files that are in the registry.
  */
 export function conversationFiles(markdown: string): string[] {
+  const images = markdownImageFiles(markdown);
   const icons = conversationIcons(markdown);
   // A forwarded message's avatar is named in its marker, not in the prose.
   const avatars = [...markdown.matchAll(/<!--[^>]*\bavatar\s*=\s*"([^"]+)"/g)].map((m) => m[1]);
   return [
-    ...markdownImageFiles(markdown),
+    ...images,
+    ...images.map(darkVariant).filter((file): file is string => file !== null),
     ...icons,
     ...icons.map(darkVariant).filter((file): file is string => file !== null),
     // Tiles are found by convention, not named, so they are counted here or swept as orphans.

@@ -172,9 +172,10 @@
 .carousel {
   --slide-height: min(clamp(210px, 56vh - 240px, 540px), calc((100vw - 96px) / 1.8));
   --slide-gap: 14px;
-  /* The corner follows the picture's size, so a small picture is not a pill: 4.5% of its height,
-     between 10px (a phone) and 18px (a tall window). */
-  --slide-radius: clamp(10px, var(--slide-height) * 0.045, 18px);
+  /* The gallery's corner (`--frame-radius`, 8px) on the picture, so a picture rounds the same in
+     both places. The slide's is a pixel more, because its edge is a 1px border around the picture
+     (`.slideFace` takes this less that border) where the gallery's is an outline outside it. */
+  --slide-radius: 9px;
 
   position: relative;
   box-sizing: border-box;

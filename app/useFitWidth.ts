@@ -39,6 +39,12 @@ export function useFitWidth(
   /** An ancestor as wide as the space the bubble may take, whatever the bubble's own width. */
   frameRef: RefObject<HTMLElement | null>,
   enabled = true,
+  /**
+   * Anything the bubble's lines change with after it is first drawn — a reader's message gains its
+   * time and check once delivered, which takes room on the last line. A new value fits it again:
+   * set back to the browser's width and narrowed afresh, before the frame is painted.
+   */
+  revision?: string,
 ) {
   useLayoutEffect(() => {
     const bubble = bubbleRef.current;
@@ -46,7 +52,7 @@ export function useFitWidth(
     if (!enabled || !bubble || !frame) return;
     register(bubble, frame);
     return () => unregister(bubble, frame);
-  }, [bubbleRef, frameRef, enabled]);
+  }, [bubbleRef, frameRef, enabled, revision]);
 }
 
 /** Elements laid out as blocks that still hold only lines of text. */

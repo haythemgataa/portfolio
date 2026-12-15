@@ -29,7 +29,10 @@
  *                                     bullets its CV entry brings
  *   <!-- me forwarded="Name" role="Role at Company" source="LinkedIn" avatar="file.webp" -->
  *                                     a forwarded message: someone else's words, quoted, with who
- *                                     they are above them — a testimonial in the chat's own form
+ *                                     they are above them — a testimonial in the chat's own form.
+ *                                     Its body is their words verbatim, in plain paragraphs, and
+ *                                     `==the best part==` inside one paragraph is all the card shows
+ *                                     until it is pressed (see `forwardedQuote`)
  *
  * Any marker can carry the bare word `draft`: that message is shown in development and on preview
  * deploys and left out of production builds, so a placeholder cannot ship by accident.
@@ -217,6 +220,70 @@ export function parseConversation(markdown: string): ConversationMessage[] {
   flush();
 
   return messages;
+}
+
+/** A run of a forwarded quote's paragraph; `picked` is the part the closed card shows. */
+export type QuoteRun = { text: string; picked?: true };
+
+export type ForwardedQuote = {
+  /** The words as written, paragraph by paragraph, with the picked part split out. */
+  paragraphs: QuoteRun[][];
+  /**
+   * The part the card shows until it is pressed, and whether words were cut from the sentence it
+   * starts or ends in — which is what earns it an ellipsis at that end. Absent when nothing is
+   * picked, and the card shows the whole quote with nothing to open.
+   */
+  excerpt?: { text: string; cutBefore: boolean; cutAfter: boolean };
+};
+
+/** Where a sentence ends: its stop, and any closing quote or bracket after it. */
+const SENTENCE_END = /[.!?…]["'”’)\]]*$/;
+
+/**
+ * A forwarded message's body, read as quoted words rather than as markdown.
+ *
+ * Plain paragraphs, because they are someone else's: a LinkedIn recommendation has no formatting,
+ * and a quote rendered through the chat's own markdown would turn their brackets into tags and their
+ * asterisks into bold. A blank line is a paragraph, and any other line break is a space, as in
+ * markdown, so the file can be wrapped however it reads best.
+ *
+ * `==…==` marks the part worth leading with — the markdown highlight extension's syntax, so it
+ * reads as a highlight in an editor that knows it and as plain text in one that does not. Only the
+ * first is the excerpt; it has to sit inside one paragraph. The ellipses follow quoting convention:
+ * one where the excerpt starts or ends mid-sentence, none where it is whole sentences, however much
+ * of the quote is left out around them. The "See more" beside it already says there is more.
+ */
+export function forwardedQuote(text: string): ForwardedQuote {
+  let excerpt: ForwardedQuote['excerpt'];
+  const paragraphs = text
+    .split(/\n\s*\n/)
+    .map((paragraph) => paragraph.replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .map((paragraph) => {
+      const runs: QuoteRun[] = [];
+      let last = 0;
+      for (const match of paragraph.matchAll(/==(.+?)==/g)) {
+        const at = match.index ?? 0;
+        const picked = match[1].trim();
+        if (at > last) runs.push({ text: paragraph.slice(last, at) });
+        if (!excerpt) {
+          const before = paragraph.slice(0, at).trim();
+          excerpt = {
+            text: picked,
+            cutBefore: before !== '' && !SENTENCE_END.test(before),
+            cutAfter: !SENTENCE_END.test(picked),
+          };
+          runs.push({ text: match[1], picked: true });
+        } else {
+          // A second mark is not a second excerpt: its words are simply part of the quote.
+          runs.push({ text: match[1] });
+        }
+        last = at + match[0].length;
+      }
+      if (last < paragraph.length) runs.push({ text: paragraph.slice(last) });
+      return runs;
+    });
+  return { paragraphs, ...(excerpt ? { excerpt } : {}) };
 }
 
 /** Every `[file.ext]` icon token in a stretch of markdown. */

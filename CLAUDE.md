@@ -1050,8 +1050,9 @@ finished URLs — `RichText`'s split, for the same reason. Five things:
   grouped under each entry's heading. An id that names nothing warns and renders without. It reads
   the raw file through `readCvFile()` in `contentLoader.ts`, because it wants headings with their
   tokens, not resolved ones.
-- **`draft` messages never reach production** (`IS_PRODUCTION_DEPLOY`), so a placeholder — the
-  testimonials, today — cannot ship by accident.
+- **`draft` messages never reach production** (`IS_PRODUCTION_DEPLOY`), so a placeholder cannot
+  ship by accident. Nothing in the file is a draft today: the testimonials it was written for are
+  real recommendations now.
 - **A tile's look is read from the logo's bytes** (`TileStyle`): a hand-edited `<name>-tile.svg`
   beside the logo wins (`tileVariant`), else a single-colour SVG becomes a mark on a tile of its own
   fill, several colours keep themselves on a dark tile, and a raster is an app icon as it is. All
@@ -1138,6 +1139,23 @@ finished URLs — `RichText`'s split, for the same reason. Five things:
   asked again. My replies arrive after the dots; the reader's words are shown as typed, and escaped
   (`literal`) before going into a reply rendered as markdown. `MessageText` is memoised, because
   react-markdown parses on every render and a reply arriving used to re-parse the whole page.
+- **The input comes up only once the page has been scrolled** past the opening's drop
+  (`usePastOpening` in `ChatComposer.tsx`, measured off `[data-hero-space]` like `HeroMorph`), rising
+  from the window's bottom edge, and goes again back at the top. At the top the opening is the page,
+  and an input over the first messages asked for a reply before anything had been said. Hidden, it
+  is transparent and click-through but stays in the tab order and the accessibility tree:
+  `:focus-within` brings it up, and so does a send in progress (`step`). The server renders it
+  hidden, so a page opened at the top never shows it and then takes it away.
+- **A recommendation leads with its best part** (`ForwardedCard`). A forwarded message's body is the
+  person's words verbatim, rendered as plain paragraphs rather than markdown (they are someone
+  else's), and `==the best part==` inside one paragraph is all the card shows until it is pressed —
+  its inline "See more", LinkedIn's wording, or anywhere on the card for a pointer. Open, the picked
+  part keeps the full ink (`<mark>`) and the rest takes the secondary one. `forwardedQuote` in
+  `lib/conversation.ts` parses it and decides the ellipses: one only where the excerpt cuts a
+  sentence. The height animates on the Web Animations API, the bubble is full width so it only grows
+  downwards, and a keyboard press hands focus from "See more" to "See less". The two avatars are
+  192px pool files like the case study chat's (`avatar-nabil.webp`, `avatar-brian.webp`), cropped
+  to the face from the photos supplied.
 - **Links are tiles and words, nothing trailing**: a leading `[file]` becomes the tile, a profile
   URL with none gets its platform's, a `mailto:` copies (the tile turns into a green check, in its
   own box, so the sentence does not move), and anything else is underlined text. In a sentence an
@@ -4096,7 +4114,7 @@ same thing, and a 404 is arguably the page most worth counting. Seven things wor
   counted with Umami's own `data-umami-event` attributes and no script — the CV download, a
   profile, a link card, a tag link, the copied address, the hero's carousel. The few that depend on
   what the page was doing go through `track()` in `app/lib/analytics.ts`: a thread opened (not
-  closed), a message sent or failed, the contact card opened. `track()` swallows errors, and does
+  closed), a recommendation opened, a message sent or failed, the contact card opened. `track()` swallows errors, and does
   nothing wherever the tracker is not loaded, which is everywhere but production.
 
 **Every pool URL therefore carries a `?v=<hash>` content hash, built in `assetUrl()`** — the one

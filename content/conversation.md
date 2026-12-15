@@ -45,17 +45,21 @@ Alongside it, I taught UX: 4 cohorts at [[gomycode-logo.svg] GoMyCode](https://g
 <!-- works label="Teaching" in="thread" -->
 ![Teaching the UX course at Ecole Polytechnique Sousse](ecole-polytechnique-sousse.webp)
 
-<!-- visitor draft -->
+<!-- visitor -->
 What's it like to work with you?
 
-<!-- me draft -->
+<!-- me -->
 I'll let the people I've worked with answer that one 👀
 
-<!-- me forwarded="First Colleague" role="Their role · Company" source="LinkedIn" draft -->
-Placeholder: paste a LinkedIn recommendation here. Two or three sentences on what it was like to work together.
+<!-- me forwarded="Nabil Chouba" role="DeepPCB Product Owner · InstaDeep" source="LinkedIn" avatar="avatar-nabil.webp" -->
+I had the pleasure of working with Haythem for four years at InstaDeep, where he was our GUI and web designer on DeepPCB, our AI-powered PCB design platform. He was there when DeepPCB was born, and he pushed it towards maturity every single day with a work ethic the whole team could count on.
 
-<!-- me forwarded="Second Colleague" role="Their role · Company" source="LinkedIn" draft -->
-Placeholder: a second recommendation, ideally from someone in a different role, like an engineer or a PM.
+What sets Haythem apart is how innovative he is. ==He didn't just design screens: he kept bringing new design initiatives that pushed the boundaries of how hardware design should be done in the age of AI, turning complex engineering workflows into interfaces that feel intuitive.==
+
+Any team building ambitious AI products would be lucky to have him. I recommend Haythem without hesitation.
+
+<!-- me forwarded="Brian C Hayes" role="Clinical Hypnotherapist · Client" source="LinkedIn" avatar="avatar-brian.webp" -->
+I had the pleasure of working with Haythem on a UI/UX project. ==He was an absolute pleasure to work with.== Delivers great work, exceptional UI, great UX and delivers. Highly recommended. Very reliable high standard work.
 
 <!-- visitor -->
 What do you do outside work?

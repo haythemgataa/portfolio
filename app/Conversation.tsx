@@ -26,7 +26,7 @@ import ChatComposer, { useMessageSender } from "./ChatComposer";
 import Lightbox from "./Lightbox";
 import { CheckIcon, EnvelopeIcon, PlatformIcon, hasPlatformIcon } from "./ContactIcon";
 import { DETAIL_QUALITY, THUMBNAIL_SHARPEN, cloudflareImageUrl } from "./lib/cloudflareImage";
-import type { ConversationMessage, ConversationSender, Forwarded } from "./lib/conversation";
+import { forwardedQuote, type ConversationMessage, type ConversationSender, type Forwarded } from "./lib/conversation";
 import type { ResolvedConversation, TileStyle } from "./lib/conversationLoader";
 import { markdownImageFiles, type ResolvedIcon, type ResolvedMedia } from "./lib/contentTypes";
 import remarkChatIcons from "./lib/remarkChatIcons";
@@ -723,9 +723,81 @@ const ReceivedMessage: React.FC<{
  * "Forwarded from LinkedIn" line, then a card on the page's ground holding an opening quote mark,
  * their words, and who wrote them — photo or initials, name, role, and the platform's mark. The
  * card is what says plainly that the words are theirs, not mine.
+ *
+ * A recommendation is long and a chat is read in passing, so the card leads with the part marked
+ * `==…==` (see `forwardedQuote`) and opens to the whole on a press — of its "See more", or anywhere
+ * on the card for a pointer. Open, every word is there and the part it led with stays in the page's
+ * full ink while the rest takes the secondary one, so the eye finds where it was. Five things:
+ *
+ * - **The words are rendered as written, never as markdown**: they are someone else's.
+ * - **The height animates, on the Web Animations API**: the two states are different content, so
+ *   the thread's `0fr → 1fr` has nothing to collapse. Measured before the switch and after it, the
+ *   pile's `capture` arrangement, on the thread's 360ms ease-out.
+ * - **The toggle is a different element in each state** (it sits inline at the end of different
+ *   text), so a keyboard press hands focus to its successor rather than dropping it on the body.
+ * - **A press on the card that ends a selection is a selection**, not a request to open it.
+ * - **The card is the bubble's full width either way** (`.stack:has(.forwarded)`), so opening one
+ *   grows it downwards only, and the two cards read as a set however short their excerpts are.
  */
 const ForwardedCard: React.FC<{ forwarded: Forwarded; text: string }> = ({ forwarded, text }) => {
   const { icons } = useContext(ChatContext);
+  const quote = useMemo(() => forwardedQuote(text), [text]);
+  const { excerpt } = quote;
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const reducedMotion = usePrefersReducedMotion();
+  const bodyRef = useRef<HTMLQuoteElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  /** The quote's height just before a switch, for the animation to start from. */
+  const from = useRef<number | null>(null);
+  const refocus = useRef(false);
+
+  const toggle = (next: boolean) => {
+    from.current = bodyRef.current?.getBoundingClientRect().height ?? null;
+    refocus.current = document.activeElement === toggleRef.current;
+    if (next) track('Recommendation opened', { from: forwarded.name });
+    setOpen(next);
+  };
+
+  useLayoutEffect(() => {
+    const body = bodyRef.current;
+    const start = from.current;
+    from.current = null;
+    if (refocus.current) {
+      refocus.current = false;
+      toggleRef.current?.focus({ preventScroll: true });
+    }
+    if (!body || start === null || reducedMotion) return;
+    const end = body.getBoundingClientRect().height;
+    if (Math.abs(end - start) < 1) return;
+    const easing = 'cubic-bezier(0.33, 1, 0.68, 1)';
+    body.style.overflow = 'clip';
+    const grow = body.animate({ height: [`${start}px`, `${end}px`] }, { duration: 360, easing });
+    // The words that arrive fade in under the moving edge rather than being uncovered at full ink.
+    const fade = body.animate({ opacity: [0.35, 1] }, { duration: 280, easing: 'ease-out' });
+    const done = () => { body.style.overflow = ''; };
+    grow.onfinish = done;
+    return () => {
+      grow.cancel();
+      fade.cancel();
+      done();
+    };
+  }, [open, reducedMotion]);
+
+  const toggleButton = excerpt ? (
+    <button
+      ref={toggleRef}
+      type="button"
+      className={styles.seeMore}
+      aria-expanded={open}
+      aria-controls={id}
+      onClick={() => toggle(!open)}
+    >
+      {open ? 'See less' : 'See more'}
+      <span className={styles.srOnly}> of {forwarded.name}&rsquo;s recommendation</span>
+    </button>
+  ) : null;
+
   const avatar = forwarded.avatar ? icons[forwarded.avatar] : undefined;
   const initials = forwarded.name
     .split(/\s+/)
@@ -744,11 +816,35 @@ const ForwardedCard: React.FC<{ forwarded: Forwarded; text: string }> = ({ forwa
         </svg>
         Forwarded{forwarded.source ? ` from ${forwarded.source}` : ''}
       </p>
-      <figure className={styles.forwardedCard}>
+      <figure
+        className={styles.forwardedCard}
+        data-closed={(excerpt && !open) || undefined}
+        onClick={(event) => {
+          // The toggle handles its own press; and a drag that selected words is a selection.
+          if (!excerpt || open || (event.target as Element).closest('button')) return;
+          if (window.getSelection()?.isCollapsed === false) return;
+          toggle(true);
+        }}
+      >
         <SmoothSkin className={styles.skin} edge />
         <span className={styles.quoteMark} aria-hidden="true">“</span>
-        <blockquote className={styles.forwardedQuote}>
-          <MessageText text={text} />
+        <blockquote ref={bodyRef} id={id} className={styles.forwardedQuote} data-open={(excerpt && open) || undefined}>
+          {excerpt && !open ? (
+            <p>
+              {excerpt.cutBefore && '…'}
+              {excerpt.text}
+              {excerpt.cutAfter && '…'}
+              {' '}
+              {toggleButton}
+            </p>
+          ) : quote.paragraphs.map((runs, p) => (
+            <p key={p}>
+              {runs.map((run, r) => (
+                run.picked ? <mark key={r}>{run.text}</mark> : <Fragment key={r}>{run.text}</Fragment>
+              ))}
+              {p === quote.paragraphs.length - 1 && toggleButton && <>{' '}{toggleButton}</>}
+            </p>
+          ))}
         </blockquote>
         <figcaption className={styles.forwardedAuthor}>
           <span className={styles.forwardedAvatar} aria-hidden="true">

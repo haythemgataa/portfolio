@@ -430,6 +430,68 @@
   margin: 0;
 }
 
+.forwardedQuote p + p {
+  margin-top: 8px;
+}
+
+/* A bubble holding a recommendation is as wide as a bubble gets, closed or open, so opening it only
+   grows it downwards and a short excerpt does not make a narrow card beside a wide one. */
+.stack:has(> .received > .forwarded) {
+  width: 100%;
+}
+
+/* Closed, the whole card opens it, for a pointer; the keyboard has the "See more". */
+.forwardedCard[data-closed] {
+  cursor: pointer;
+}
+
+/* Open, the part the card led with keeps the page's full ink and the words around it take the
+   secondary one, so the eye finds where it was. `<mark>` is the element for it — text marked for
+   its relevance elsewhere — with the UA's highlighter taken off. */
+.forwardedQuote[data-open] {
+  color: var(--foreground-secondary);
+}
+
+.forwardedQuote mark {
+  background: none;
+  color: var(--foreground-primary);
+}
+
+/* "See more" / "See less", at the end of the words like LinkedIn's — where they come from. A link's
+   ink, the thread label's orange, at the controls' weight; it never breaks between its two words.
+   Inline rather than inline-block, so `text-wrap: pretty` reads it as the paragraph's last words. */
+.seeMore {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--sent-ink);
+  font: inherit;
+  font-weight: var(--weight-action);
+  white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  transition: text-decoration-color 150ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: hover) {
+  .seeMore:hover,
+  .forwardedCard[data-closed]:hover .seeMore {
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  }
+}
+
+.seeMore:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
 .forwardedAuthor {
   display: flex;
   align-items: center;

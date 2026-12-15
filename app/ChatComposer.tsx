@@ -132,10 +132,64 @@ type ChatComposerProps = {
   onDetails: (details: Details, honeypot: string) => void,
 };
 
+/** The opening's drop when `[data-hero-space]` cannot be measured: `--hero-drop` on a desktop. */
+const OPENING_DROP = 110;
+
+/**
+ * Whether the page has been scrolled past the opening: the header's drop (`[data-hero-space]`), the
+ * distance over which the header forms and docks. Measured up front and on resize, never per frame,
+ * as `HeroMorph` measures it; the state changes only when the answer does, so scrolling the rest of
+ * the page renders nothing.
+ */
+function usePastOpening(): boolean {
+  const [past, setPast] = useState(false);
+  useEffect(() => {
+    const space = document.querySelector<HTMLElement>('[data-hero-space]');
+    let distance = OPENING_DROP;
+    let current = false;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const next = window.scrollY >= distance;
+      if (next === current) return;
+      current = next;
+      setPast(next);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    const onResize = () => {
+      distance = space?.offsetHeight || OPENING_DROP;
+      onScroll();
+    };
+    // The first answer on the next frame, like every later one: a page opened part way down (a
+    // reload, a way back) comes up shown, and nothing is set while the effect runs.
+    onResize();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onResize);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+  return past;
+}
+
 /**
  * The chat input, pinned to the bottom of the window for the length of the conversation and docked
  * under its last message at the end — `position: sticky`, so both states come from where it sits
  * in the document, the case study's demo button's arrangement.
+ *
+ * **It comes up once the page has been scrolled**, past the opening's drop, rising from the window's
+ * bottom edge. At the top of the page the opening is the page — the signature, the introduction, the
+ * pictures — and an input floating over the first messages under it was asking for a reply before
+ * anything had been said. It goes again if the reader scrolls back up, unless it holds the focus or
+ * the reader is part way through sending (`step`), so nothing they are typing into disappears.
+ * Hidden, it is transparent and click-through but still in the tab order and the accessibility tree:
+ * focus brings it up (`:focus-within`), so a keyboard or a screen reader reaches it wherever the page
+ * is. The server renders it hidden, so it never shows and then leaves on a page opened at the top;
+ * with no script it stays hidden, where it could not send anyway.
  *
  * Two steps. The message first, because that is what the reader came to write; then, once a reply
  * has asked for them, a name and an email, both optional, with Skip beside Send. Enter sends and
@@ -159,6 +213,7 @@ const ChatComposer: React.FC<ChatComposerProps> = ({
   const nameId = useId();
   const emailId = useId();
   const busy = step === 'sending';
+  const pastOpening = usePastOpening();
 
   // Focus follows the step: into the name when it is asked for, back to the message after a send.
   // Only on a change of step, never on mount, so landing on the page does not pull the window down
@@ -195,7 +250,7 @@ const ChatComposer: React.FC<ChatComposerProps> = ({
   };
 
   return (
-    <div className={styles.dock}>
+    <div className={styles.dock} data-shown={pastOpening || step !== 'compose' || undefined}>
       {/* Turnstile's slot. Empty to the eye for nearly everyone — `interaction-only` — and only
           shows a checkbox when Cloudflare wants one, right above the input it is guarding. */}
       <div ref={widgetRef} className={styles.widget} />

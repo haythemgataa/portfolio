@@ -7,6 +7,20 @@
   bottom: 0;
   z-index: 14;
   padding: 16px 0 20px;
+  transition:
+    opacity 240ms ease,
+    translate 420ms cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+/* Until the page has been scrolled, it waits below the window's edge, transparent and click-through
+   — the fade behind it included — and comes up into place when it is shown (see `ChatComposer`).
+   Focus brings it up too, so tabbing into it never lands on something invisible. Only the transform
+   and the opacity change, so nothing around it moves. `translate` moves the dock after `sticky` has
+   placed it, so `100%` is its own height: exactly off the bottom of the window. */
+.dock:not([data-shown]):not(:focus-within) {
+  opacity: 0;
+  translate: 0 100%;
+  pointer-events: none;
 }
 
 /* The page's ground behind the input, fading out upwards, full-bleed, so the conversation scrolling
@@ -191,6 +205,15 @@
   .skip,
   .send {
     transition: none;
+  }
+
+  /* It still appears and goes, as a fade: the travel is the motion, the arrival is the information. */
+  .dock {
+    transition: opacity 160ms ease;
+  }
+
+  .dock:not([data-shown]):not(:focus-within) {
+    translate: none;
   }
 }
 

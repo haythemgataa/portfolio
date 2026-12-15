@@ -14,6 +14,22 @@ import { resolveIcon } from './resolveContent';
 import { IS_PRODUCTION_DEPLOY } from './site';
 
 const CONVERSATION_PATH = join(process.cwd(), 'content', 'conversation.md');
+const CASE_STUDIES_DIR = join(process.cwd(), 'content', 'case-studies');
+
+/**
+ * Which of these `study="…"` slugs name a case study that exists. A button to a 404 is worse than
+ * no button, the rule `cv.json`'s case study cards follow; and a slug is only looked up on disk if
+ * it is shaped like one, so a stray `../` cannot reach outside the directory.
+ */
+async function existingStudies(slugs: string[]): Promise<Set<string>> {
+  const found = await Promise.all([...new Set(slugs)].map(async (slug) => {
+    const ok = /^[a-z0-9][a-z0-9-]*$/.test(slug)
+      && await fs.access(join(CASE_STUDIES_DIR, `${slug}.md`)).then(() => true, () => false);
+    if (!ok) console.warn(`conversation.md: study="${slug}" has no content/case-studies/${slug}.md, no button drawn`);
+    return ok ? [slug] : [];
+  }));
+  return new Set(found.flat());
+}
 
 /**
  * Several entries' years as one span: the earliest year to the latest, or "Now" if any is ongoing.
@@ -120,10 +136,20 @@ export async function loadConversation(): Promise<ResolvedConversation> {
     loadMediaRegistry(),
   ]);
 
-  const messages = parseConversation(markdown)
-    // A `draft` message is for looking at in development and on previews — a placeholder
-    // testimonial, a reply still being written — and never reaches the production build.
-    .filter((message) => !(IS_PRODUCTION_DEPLOY && message.draft))
+  // A `draft` message is for looking at in development and on previews — a placeholder
+  // testimonial, a reply still being written — and never reaches the production build.
+  const parsed = parseConversation(markdown).filter((message) => !(IS_PRODUCTION_DEPLOY && message.draft));
+  const studies = await existingStudies(
+    parsed.flatMap((message) => (message.kind === 'text' && message.study ? [message.study] : [])),
+  );
+
+  const messages = parsed
+    .map((message): ConversationMessage => {
+      if (message.kind !== 'text' || !message.study || studies.has(message.study)) return message;
+      const rest = { ...message };
+      delete rest.study;
+      return rest;
+    })
     .map((message): ConversationMessage => {
       if (message.kind !== 'text') return message;
       // A `<!-- thread -->` block's text is folded into `details` here, so the page is sent the

@@ -19,16 +19,10 @@ Hi! I just wrapped up four years as a Product Designer at [[instadeep-logo.svg] 
 ![AI suggestions for text](document-suggestions.webp)
 ![Grid of articles](home-grid-view.webp)
 
-<!-- me -->
+<!-- me study="deeppcb" -->
 Most of that time went into [[deeppcb-logo.svg] DeepPCB](/deeppcb), an AI that routes circuit boards in minutes instead of days. I owned its design end to end, and the redesign tripled monthly board uploads in a year.
 
 [Try the DeepPCB demo ![The DeepPCB board viewer](board-view-running.webp)](https://deeppcb.haythem.cv "Optimized for desktop, mobile in progress")
-
-<!-- thread -->
-Four iterations of the board viewer, from the beta I inherited in 2023 to today. The whole story is in the [[deeppcb-logo.svg] case study](/deeppcb).
-
-<!-- works label="DeepPCB" in="thread" -->
-![Four iterations of the DeepPCB board viewer, 2023 to 2026](board-viewer-evolution-2023-2026.webm)
 
 <!-- me cv="ui-designer-at-weare-moon" -->
 Before that, two years as a UI Designer at [[wearemoon-logo.svg] Weare Moon](https://www.facebook.com/WeareMoonUX/), across 30+ client projects. One of them won Silver at the Tunisia Digital Awards.

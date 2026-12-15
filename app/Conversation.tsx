@@ -609,6 +609,8 @@ const ReceivedMessage: React.FC<{
   } = message;
   // What the thread is reported as when it is opened — its CV entry or its row's label.
   const trackAs = message.cv ?? threadLabel ?? stackLabel;
+  // `study`: the button is a link to that case study, and there is no thread behind it.
+  const study = message.study;
   // `nothread`: no button and nothing behind it, and the pile is what opens — into its row.
   const noThread = Boolean(message.noThread);
   const [open, setOpen] = useState(false);
@@ -620,7 +622,7 @@ const ReceivedMessage: React.FC<{
 
   const bullets = (details?.match(/^\s*[*-]\s+/gm) ?? []).length;
   const placed = Object.values(threadFilesByEntry ?? {}).flat();
-  const hasThread = !noThread && Boolean(details || threadFiles?.length || stackFiles?.length || placed.length);
+  const hasThread = !noThread && !study && Boolean(details || threadFiles?.length || stackFiles?.length || placed.length);
   const photos = (threadFiles?.length ?? 0) + (stackFiles?.length ?? 0) + placed.length;
   // One phrase, verb first: "View 5 highlights", "Hide details".
   const noun = bullets > 1
@@ -632,7 +634,7 @@ const ReceivedMessage: React.FC<{
   // sets a width of its own.
   const frameRef = useRef<HTMLDivElement>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
-  useFitWidth(bubbleRef, frameRef, !hasThread && !stackFiles?.length && !forwarded);
+  useFitWidth(bubbleRef, frameRef, !hasThread && !study && !stackFiles?.length && !forwarded);
 
   const toggle = () => {
     if (!open) track('Thread opened', { message: trackAs ?? 'message' });
@@ -666,7 +668,25 @@ const ReceivedMessage: React.FC<{
               onPress={noThread ? spread : undefined}
             />
           ) : null}
-          {!hasThread && time && <InlineMeta text={time} />}
+          {!hasThread && !study && time && <InlineMeta text={time} />}
+          {study && (
+            // The thread button's place and look, as a link: the case study is the whole story,
+            // where a thread would be a few bullets of it. A plain `<a>`, as in the prose — the
+            // study is under another root layout, so it is a full page load either way.
+            <div className={styles.metaRow}>
+              <a
+                className={styles.threadButton}
+                href={`/${study}`}
+                data-umami-event="Case study opened"
+                data-umami-event-study={study}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element -- a 16px avatar, already loaded by the header */}
+                <img className={styles.threadAvatar} src={photoUrl} alt="" width={16} height={16} />
+                <span className={styles.threadLabel}>View case study</span>
+              </a>
+              {time && <span className={styles.metaTime}>{time}</span>}
+            </div>
+          )}
           {hasThread && (
             <div className={styles.metaRow}>
               <button

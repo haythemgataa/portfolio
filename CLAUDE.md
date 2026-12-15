@@ -1133,6 +1133,11 @@ finished URLs — `RichText`'s split, for the same reason. Five things:
 - **`nothread` drops a message's thread** (the awards and the talks): the entry's dates stay, its
   bullets and the button go, and a press on its pile spreads the pile into the row (`onPress` on
   `WorksPile`), once, instead of opening the lightbox; the row's thumbnails open it from there.
+- **`study="slug"` turns the thread button into a link to that case study** (DeepPCB's message):
+  "View case study", in the button's place and look, as a plain `<a>` like the prose's, since the
+  study is under the other root layout. It replaces the thread, so whatever the message would
+  have had behind the button is not shown. The loader checks `content/case-studies/<slug>.md`
+  exists and otherwise warns and draws no button, the rule the case study cards follow.
 - **The live half is module state**, so a reader who writes, visits the gallery and comes back
   finds their message; nothing is persisted beyond the page load. `ChatComposer` asks for the
   message, then for an optional name and email with Skip, and a second message in the visit is not
@@ -4112,8 +4117,8 @@ same thing, and a 404 is arguably the page most worth counting. Seven things wor
   step first.
 - **Events say that something happened, never what was written.** Clicks that need no state are
   counted with Umami's own `data-umami-event` attributes and no script — the CV download, a
-  profile, a link card, a tag link, the copied address, the hero's carousel. The few that depend on
-  what the page was doing go through `track()` in `app/lib/analytics.ts`: a thread opened (not
+  profile, a link card, a tag link, a case study from the chat, the copied address, the hero's
+  carousel. The few that depend on what the page was doing go through `track()` in `app/lib/analytics.ts`: a thread opened (not
   closed), a recommendation opened, a message sent or failed, the contact card opened. `track()` swallows errors, and does
   nothing wherever the tracker is not loaded, which is everywhere but production.
 

@@ -581,6 +581,7 @@
   font: inherit;
   font-size: 13px;
   line-height: 18px;
+  text-decoration: none;
   cursor: pointer;
   transition: background-color 150ms ease, border-color 150ms ease, scale 250ms var(--ease-spring);
   -webkit-tap-highlight-color: transparent;

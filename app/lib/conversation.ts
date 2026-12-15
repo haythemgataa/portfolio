@@ -27,6 +27,11 @@
  *                                     press, instead of opening the lightbox
  *   <!-- thread -->                   markdown added to the previous message's thread, after any
  *                                     bullets its CV entry brings
+ *   <!-- me study="deeppcb" -->       the thread button opens that case study instead of a thread:
+ *                                     "View case study", a link to `/deeppcb`. It replaces the
+ *                                     thread, so any bullets or thread images the message would
+ *                                     otherwise have are not shown. A slug with no
+ *                                     `content/case-studies/<slug>.md` warns and draws no button
  *   <!-- me forwarded="Name" role="Role at Company" source="LinkedIn" avatar="file.webp" -->
  *                                     a forwarded message: someone else's words, quoted, with who
  *                                     they are above them — a testimonial in the chat's own form.
@@ -104,6 +109,8 @@ export type ConversationMessage =
     noThread?: boolean;
     /** Markdown from a `<!-- thread -->` block, added to the thread after `details`. */
     threadText?: string;
+    /** A case study's slug (`study="…"`): the thread button links to it in place of a thread. */
+    study?: string;
     forwarded?: Forwarded;
     draft?: boolean;
   }
@@ -201,6 +208,7 @@ export function parseConversation(markdown: string): ConversationMessage[] {
       ...(attributes.time ? { time: attributes.time } : {}),
       ...(attributes.continues === 'true' ? { continues: true } : {}),
       ...(attributes.nothread === 'true' ? { noThread: true } : {}),
+      ...(attributes.study ? { study: attributes.study } : {}),
       ...(forwarded ? { forwarded } : {}),
       ...draft,
     });

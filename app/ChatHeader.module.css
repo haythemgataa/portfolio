@@ -117,12 +117,7 @@
   background-color: color-mix(in srgb, var(--background-primary) 82%, transparent);
   -webkit-backdrop-filter: blur(16px) saturate(1.4);
   backdrop-filter: blur(16px) saturate(1.4);
-  box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.04),
-    0 6px 20px rgba(0, 0, 0, 0.06);
-  box-shadow:
-    0 1px 2px light-dark(rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0.3)),
-    0 6px 20px light-dark(rgba(0, 0, 0, 0.06), rgba(0, 0, 0, 0.35));
+  box-shadow: var(--float-shadow);
   opacity: clamp(0, (var(--p) - 0.3) / 0.7, 1);
   scale: calc(0.97 + 0.03 * clamp(0, (var(--p) - 0.3) / 0.7, 1));
 }
@@ -413,32 +408,28 @@
 }
 
 /* ── The page switch and the CV, on the opening ──────────────────────────────
-   At the top of the page they stand on the glow rather than in a capsule, and a muted grey pill
-   there read as a patch on the colour. So they start as glass — the page's ground at half
-   strength, blurred and saturated, with the lifted edge — which lets the gradient through, and
-   turn into the capsule's muted pills as it forms. They also start lower, beside the signature,
-   and rise into the capsule's row with it.
+   They start lower, beside the signature, and rise into the capsule's row as it forms. Otherwise
+   they are the docked pills from the first frame: the muted fill, bordered by a hairline in
+   `--border` that sets them off from the capsule's glass as controls rather than as patches of
+   grey, and no shadow. The hairline is an outline drawn inside the edge (`outline-offset: -1px`)
+   rather than a border, so it moves nothing — the thumb's arithmetic included.
 
-   Docked, both are bordered: a hairline in `--border`, which sets them off from the capsule's glass
-   as controls rather than as patches of grey. It is an outline drawn inside the edge
-   (`outline-offset: -1px`) rather than a border, so it moves nothing — the thumb's arithmetic
-   included. On the opening the same line starts as the glass's lifted edge and becomes it. */
+   **They used to start as glass**: the page's ground at half strength, blurred and saturated, with
+   the lifted edge and a soft shadow, turning into the muted pills on `--p`, on the argument that a
+   grey pill on the glow read as a patch on the colour. Seen against the glow at the top, the glass
+   read as a different, weaker control than the one the header docks with, and the shadow lifted
+   two small pills off a page the capsule itself does not yet stand on. One look throughout is
+   also one less thing to repaint on every frame of the morph, and no backdrop filter at all. */
 .segments,
 .cv {
-  --glass: color-mix(in srgb, var(--background-primary) 48%, transparent);
-
   outline: 1px solid var(--border);
   outline-offset: -1px;
+  background-color: var(--background-muted);
 }
 
 .bar .segments,
 .bar .cv {
   transform: translateY(calc((1 - var(--p)) * 40px));
-  outline: 1px solid color-mix(in srgb, var(--edge-ink) calc((1 - var(--p)) * 100%), var(--border));
-  background-color: color-mix(in srgb, var(--background-muted) calc(var(--p) * 100%), var(--glass));
-  -webkit-backdrop-filter: blur(14px) saturate(1.6);
-  backdrop-filter: blur(14px) saturate(1.6);
-  box-shadow: 0 2px 10px light-dark(rgba(2, 6, 23, calc((1 - var(--p)) * 0.06)), rgba(0, 0, 0, calc((1 - var(--p)) * 0.3)));
 }
 
 
@@ -568,10 +559,9 @@
   height: 30px;
   border-radius: 999px;
   /* The page's ink — near-black in light, near-white in dark — with the label in the page's ground:
-     the selection inverts what it sits on, the old tab bar's pill, on the glass and in the capsule
-     alike. */
+     the selection inverts what it sits on, the old tab bar's pill. Flat, like the pills it slides
+     in: the control is a part of the capsule, and the capsule is what is lifted. */
   background-color: var(--foreground-primary);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
   transform: translateX(calc(var(--index) * 100%));
   transition: transform 420ms var(--ease-spring);
 }
@@ -609,9 +599,8 @@
 }
 
 /* ── CV ─────────────────────────────────────────────────────────────────── */
-/* Its surface is drawn with the opening's (above), so it has no hover fill of its own; the glyph
-   comes forward instead. No transition on the surface either: the scroll is the clock there, and a
-   colour transition would only trail it. */
+/* Its surface is the muted pill drawn with the segments' (above), and it has no hover fill of its
+   own: the glyph comes forward instead, as a segment's label does. */
 .cv {
   position: relative;
   display: grid;

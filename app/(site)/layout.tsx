@@ -142,10 +142,13 @@ export default async function RootLayout({
             className={styles.column}
             // Sticky elements below park under the conversation header, which is always there.
             // The header sits flush with the top of the document, so the column's top padding
-            // goes: a chat header starts at the window's edge.
+            // goes: a chat header starts at the window's edge. So does the bottom padding: the
+            // footer is a night that ends where the document does, and its view timeline only
+            // finishes at the end of the scroll if nothing follows it.
             style={{
               '--sticky-top': 'var(--chat-header-height)',
               paddingTop: 0,
+              paddingBottom: 0,
             } as React.CSSProperties}>
             {/* Drawn in CSS, not loaded. Sized against this column rather than the viewport
                 so the glow lands on the content at every browser width, and nested in two

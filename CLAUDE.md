@@ -605,6 +605,8 @@ without that would mean re-deriving both transcribed ramps.
 
 Behind the glow, `.dotTexture` is a full-bleed dot grid masked to fade out down the page —
 page grain rather than part of the content column, at `z-index: -2` so the glow reads over it.
+The glow is mirrored at the foot of the night footer, which is why its vertical ramp is a stop
+list in `globals.css` (see **The night footer**).
 
 Site chrome that needs a real image file does **not** belong in `public/media/`. That pool is
 reference-counted against `content/media.json`, and anything in it that nothing references is
@@ -1017,9 +1019,12 @@ the list follows the signature after 32px.
   out to the picture's edge (at a constant 1px through the scale), and the picture's edge softens
   into the contact card avatar's radial fade, written against the farthest corner so it can start as
   no fade at all. It stands on `--background-muted`, the old print's well, not the page's ink. The
-  segments and the CV start lower, as glass on the glow, become the capsule's pills, and are
-  bordered once docked (a `--border` outline at `-1px` offset, so nothing moves). The CV has no
-  hover fill, only its glyph coming forward, since its surface is the opening's. `.opening` is
+  segments and the CV start lower and rise into the capsule's row, but are the docked pills from
+  the first frame: `--background-muted`, a `--border` outline at `-1px` offset (so nothing moves),
+  and no shadow, the thumb included. They used to start as blurred glass with a soft shadow, turning
+  into the pills on `--p`; against the glow that read as a weaker control than the docked one, and
+  dropping it took a backdrop filter and two repainting colours off the morph. The CV has no hover
+  fill, only its glyph coming forward, as a segment's label does. `.opening` is
   pulled up by `--chat-header-height` so the signature lands on the print with the old overlap (see
   **The signature**).
 - **The company tiles** are `profile.companies` (`{ name, tile }`, tile a `*-tile.svg` in the pool),
@@ -1260,6 +1265,78 @@ written `:root:not(.hover-cold) …` — so a pointer resting where the page loa
 nobody reached for. It writes an attribute React did not render, so `<html>` carries
 `suppressHydrationWarning` on every branch now, where it used to be gated on the theme switch;
 that trades away React reporting a genuine `<html>` mismatch in production.
+
+#### The night footer (`SiteFooter.tsx`, `NightStars.tsx`)
+
+**The page ends on a night, and the page above it is a card resting on it.** The footer (`.night`)
+is a section 30% of a window tall (`30lvh`) on a deeper ground (`--night-ground`: grey under the
+light theme's white, near-black under the dark one's). As it scrolls in, the page pulls in from the
+window's sides and its bottom corners round, so the end of the conversation reads as a lighter card
+on the night, with the place, the date and the colophon under its edge, the colophon on the
+place's line. A dot grid covers the whole night, the card's margins included, and a few of its dots
+light up like stars, white on the dark theme and `--accent-ink` orange on the light one. The page's
+glow is mirrored at the foot, twice as wide (`--glow-widen`), rising out of the window's bottom edge
+as the footer arrives and breathing slowly once it is there. It closes `/gallery` the same way. Eight things:
+
+- **The card is drawn by covering its margins, not by a card element.** The page's ground is the
+  canvas, and the header, the input's fade and a phone's thumbnail rows all paint full-bleed bands
+  of it. So `.cardEdge` is a strip of night down each side of the window, reaching a window's height
+  above the footer, and `.cardCorner` a square of night with a quarter circle masked out at each
+  strip's foot. Laid over the page at `z-index: 21` (over the header's 20, under the contact card's
+  22), they cut those bands at the card's edge with nothing above having to know.
+- **The card keeps an even gap around the chat input where the two meet** (`--card-gap`, 12px). The
+  inset is the smaller of `clamp(10px, 3vw, 40px)` and what leaves that gap beside the column's
+  content (8px at 375 wide; the share wins from about 700px). On a phone the footer is pulled up into
+  the input's 20px foot (`--chat-input-foot`) so the gap under it matches the sides, and the card's
+  corner is `--chat-input-radius` plus the gap, so the two curves are concentric. That overlap is
+  why `.sky` is at `z-index: 15`, over the dock's 14: the dock paints a band of the page's ground
+  under the input, and beneath it the card's edge stayed 20px down. The row takes 16. Both tokens
+  are in `globals.css` and read by `ChatComposer.module.css`.
+- **The row sits the input's 20px foot under the card's edge on every width**, measured to the
+  capitals rather than the line box: the padding is 20px less 0.45em, which is where Switzer's cap
+  top sits in a 15px, 1.6 line, measured with the real face against a baseline probe (20.05px after).
+  It matched the phone's 12px gap for a while and read as cramped there.
+- **The edges are `transform` on the footer's view timeline** (`view-timeline: --night`, `entry 0%`
+  to `entry 100%`, which is the end of the scroll because the column's bottom padding is gone). A
+  strip slides in from beyond the window's edge while the grid inside it (`.cardEdgeDots`) slides
+  the other way by the same amount, the old tab bar's window and counter-window, so the margins'
+  dots stay put on the footer's grid while only the strip's edge moves; scaling the strip would have
+  squashed them. The grids line up because every one is laid from the window's left edge, the
+  footer's anchored at its top and the strips' and corners' at their foot, which is the footer's
+  top. Without view timelines the edges are not drawn and the card keeps the window's width. They
+  are not gated on reduced motion: a few pixels, moved as directly as the scroll.
+- **The glow is `.topGradient` itself, reused**, anchored at the foot with only `--down` replaced.
+  Its vertical ramp moved to `globals.css` as `--glow-decay-stops`, a stop list rather than a
+  gradient, because a gradient's direction is part of its value and a ramp drawn both ways needs its
+  stops on their own. `--dot-pitch` moved there too, since the stars read it.
+  The night's dot is `--night-dot`, 9.5% black on the grey (6% vanished, 13% read as a printed
+  pattern) and the dark theme's white on the dark, built once into `--night-dots` for the five boxes
+  that draw it.
+- **The glow is pinned to the window's bottom while the footer arrives, and grows from it.**
+  `.skyRail` reaches a footer's height above the footer and `.skyScene` is `sticky; bottom: 0` inside
+  it, clipped to the footer by `.sky`'s `overflow: clip` (not `hidden`, since a scroll container is
+  what a sticky element sticks within). `.glowStretch` is twice the column wide and scales from 0.04
+  to 1 on the same timeline; `.glowMirror` keeps the unwidened height, so it spreads without
+  growing taller. Its `--glow-column` is written with `100vw`, not `100%`: a custom property's
+  percentage resolves where it is read, and `.glowMirror` reads it for a height.
+  Once there, `.glowMirror` breathes (`scale`, 7.3s) and sways (`translate`, 12.7s) on unrelated
+  periods, through the individual transform properties so `.topGradient`'s own centring survives,
+  paused by `data-asleep` while the footer is off screen. Measured: steady 8.3ms frames through the
+  whole arrival at 120Hz. The stretch and the breathing are off under reduced motion.
+- **A star is a dot lit, placed afresh for every blink** (`NightStars`): a pool of 8, each moved to a
+  random dot after a 2.5–9s rest, peaking at 70% opacity, on the Web Animations API (`opacity` and
+  `transform`). Staggered loops on fixed dots read as a pattern within a minute. **One blink each**:
+  up, a moment at full, a slower fade; a dip and second rise was meant as a flicker and read as
+  every star blinking twice. The same observer that runs them only while the `<footer>` is on screen
+  sets `data-asleep`. Not lit under reduced motion, and rendered unlit on the server.
+- **A dark footer in light mode was tried and taken back to grey.** Worth knowing if it comes up
+  again: `color-scheme: dark` on the footer does not recolour its text, because the build polyfills
+  `light-dark()` into toggle variables and every token is resolved once at `:root`. A subtree gets
+  the other theme's ink only by restating the token values in it.
+
+The Studio's canvas restates the footer with `.footer` alone and keeps the short box. One known
+gap: rubber-band overscroll past the end shows the canvas, which is the page's ground, under the
+night for a moment on macOS and iOS.
 
 ### Gallery
 
@@ -3402,6 +3479,7 @@ an `fs` import would follow it into the browser bundle.
   `ChatHeader.tsx`, `ChatComposer.tsx`,
   `HeroParts.tsx`, `HeroMorph.tsx` (renders nothing), `smoothCorners.tsx`, `Attachments.tsx`, `Lightbox.tsx`, `Gallery.tsx`,
   `GalleryPreview.tsx` (the canvas's), `ProseImage.tsx`, `StickyFade.tsx`, `ThemeSwitch.tsx`,
+  `NightStars.tsx` (the night footer's stars),
   `LastUpdated.tsx`, `LocalTime.tsx`, `Colophon.tsx`, `EdgeGlow.tsx` (renders nothing — see **Lit
   edges**), and the hooks `useCopied.ts`, `useAdvanceHold.ts` and `useFitWidth.ts`. `Hero.tsx`, `RichText.tsx` and
   `About.tsx` are server components.
@@ -3625,6 +3703,10 @@ an `fs` import would follow it into the browser bundle.
       something to shove) and nothing listens at all for a reader who never reached the footer.
       The listener also returns early while the footer is off screen, which is what keeps its
       cost for the whole page above at one boolean.
+  - **The two gap bullets below describe the short footer, which only the Studio's canvas draws
+    now.** On the site the footer is a night the page rests on as a card (`.night`, see
+    **The night footer** under **The home page**), which replaces the footer's padding and drops
+    the column's bottom padding. They still hold for `.footer` alone.
   - The gap above it is **padding, not margin**, and that is the only reason the two routes agree.
     The gallery's list ends in a margin, which collapses with an adjacent margin — a 16px top
     margin disappeared into the list's 60px and left the gallery 16px tighter than the CV, whose
@@ -4029,8 +4111,11 @@ so one attribute repaints the site. Four things about it:
 - "System" removes the attribute rather than setting `data-theme="system"`, since `:root`'s
   `color-scheme: light dark` already means exactly that.
 
-Shadows are the remaining gap: seven black alphas across four shadows, all hardcoded, none
-adapting to the dark theme. The media scrims (`rgba(0,0,0,.55)` play badge, spinner, progress
+Shadows are the remaining gap, with one exception: `--float-shadow` in `globals.css` is the
+shadow under the two things that float over the conversation, the header's capsule and the chat
+input. Four layers, each twice the last's reach, the outer two pulled in by a negative spread so it
+falls below the thing rather than ringing it; tinted with the edge ink's hue in light and black in
+dark. The rest are still hardcoded per component. The media scrims (`rgba(0,0,0,.55)` play badge, spinner, progress
 scrim) are deliberately literal — they sit on arbitrary screenshots and video frames and cannot
 borrow the page's foreground and stay legible.
 

@@ -22,7 +22,10 @@
    It cannot go much lower. Below ~648px wide the clamp is at its 24px floor, and *that* is the
    width where the cursor's reserve is thinnest: the footer's 60px plus whatever is left here has
    to cover the ~61px the cursor hangs below its line, or the bottom of the document cuts it off
-   — which is what the 60px was added to fix in the first place. */
+   — which is what the 60px was added to fix in the first place.
+   **`(site)/layout.tsx` zeroes it inline**: there the footer is a night whose view timeline has
+   to end where the document does (see `.night` in SiteFooter.module.css). The argument above
+   still binds the Studio's canvas, which keeps the short footer. */
 .column {
   width: 100%;
   max-width: var(--column-width);
@@ -75,15 +78,9 @@
   aspect-ratio: 1920 / 400;
   pointer-events: none;
 
-  /* Vertical decay. The 0.616 ceiling is the original's own peak alpha (157/255), folded in
-     here so the two ramps multiply out to the right maximum. */
-  --down: linear-gradient(180deg,
-    rgba(0, 0, 0, 0.616)  0%, rgba(0, 0, 0, 0.537)  5%, rgba(0, 0, 0, 0.451) 10%,
-    rgba(0, 0, 0, 0.373) 15%, rgba(0, 0, 0, 0.298) 20%, rgba(0, 0, 0, 0.235) 25%,
-    rgba(0, 0, 0, 0.180) 30%, rgba(0, 0, 0, 0.129) 35%, rgba(0, 0, 0, 0.090) 40%,
-    rgba(0, 0, 0, 0.059) 45%, rgba(0, 0, 0, 0.031) 50%, rgba(0, 0, 0, 0.016) 55%,
-    rgba(0, 0, 0, 0.004) 60%, rgba(0, 0, 0, 0)     65%
-  );
+  /* Vertical decay. The stops are shared with the night footer, which draws the same ramp
+     upwards — see `--glow-decay-stops` in globals.css. */
+  --down: linear-gradient(180deg, var(--glow-decay-stops));
   -webkit-mask-image: var(--down);
   mask-image: var(--down);
 }
@@ -113,7 +110,7 @@
   z-index: -2;
   pointer-events: none;
   background-image: radial-gradient(circle at center, var(--dot-color) 1px, transparent 1.4px);
-  background-size: 18px 18px;
+  background-size: var(--dot-pitch) var(--dot-pitch);
 
   --fade-down: linear-gradient(180deg,
     rgba(0, 0, 0, 1)    0%, rgba(0, 0, 0, 0.94) 12%, rgba(0, 0, 0, 0.84) 25%,

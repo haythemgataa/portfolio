@@ -6,7 +6,7 @@
   position: sticky;
   bottom: 0;
   z-index: 14;
-  padding: 16px 0 20px;
+  padding: 16px 0 var(--chat-input-foot);
   transition:
     opacity 240ms ease,
     translate 420ms cubic-bezier(0.33, 1, 0.68, 1);
@@ -63,15 +63,11 @@
   /* The lifted edge (`--edge-ink`): an outline over the shadow rather than a border inside it, so
      the shadow shows through where the two meet. */
   outline: 1px solid var(--edge-ink);
-  border-radius: 24px;
+  border-radius: var(--chat-input-radius);
   background-color: var(--background-primary);
-  /* The floating demo button's lift, so the input reads as sitting over the page while it floats. */
-  box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.04),
-    0 4px 16px rgba(0, 0, 0, 0.06);
-  box-shadow:
-    0 1px 2px light-dark(rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0.3)),
-    0 4px 16px light-dark(rgba(0, 0, 0, 0.06), rgba(0, 0, 0, 0.35));
+  /* The header capsule's shadow (`--float-shadow`), so the input reads as sitting over the page
+     while it floats, and the two floating things lift by the same amount. */
+  box-shadow: var(--float-shadow);
   transition: outline-color 150ms ease;
 }
 

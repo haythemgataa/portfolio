@@ -25,10 +25,10 @@ Hey! 👋 I just wrapped up four years as a Product Designer at [[instadeep-logo
 [Try the DeepPCB demo ![The DeepPCB board viewer](board-view-running.webp)](https://deeppcb.haythem.cv "Optimized for desktop, mobile in progress")
 
 <!-- visitor -->
-Tripled, nice! And before InstaDeep?
+And before InstaDeep?
 
 <!-- me cv="ui-designer-at-weare-moon" -->
-Two years as a UI Designer at [[wearemoon-logo.svg] Weare Moon](https://www.facebook.com/WeareMoonUX/) in Sousse, on 30+ client projects, from landing pages to full products. One of them even won an award, more on that later 😉
+Two years as a UI Designer at [[wearemoon-logo.svg] Weare Moon](https://www.facebook.com/WeareMoonUX/) in Sousse, on 30+ client projects, from landing pages to full products. One of them won an award at the Tunisia Digital Awards.
 
 <!-- works label="Weare Moon" -->
 ![Groupado Pro landing page](groupado-pro-learning-hero.webp)
@@ -43,7 +43,7 @@ Meanwhile, I was also teaching UX: four cohorts at [[gomycode-logo.svg] GoMyCode
 ![Teaching the UX course at Ecole Polytechnique Sousse](ecole-polytechnique-sousse.webp)
 
 <!-- visitor -->
-That's a lot of teams! What's it like to work with you?
+What's it like to work with you?
 
 <!-- me -->
 I'm biased, so I'll let the people I've worked with answer that one 👀
@@ -59,7 +59,7 @@ Any team building ambitious AI products would be lucky to have him. I recommend 
 I had the pleasure of working with Haythem on a UI/UX project. ==He was an absolute pleasure to work with.== Delivers great work, exceptional UI, great UX and delivers. Highly recommended. Very reliable high standard work.
 
 <!-- visitor -->
-Love that. And when you're not working?
+And when you're not working?
 
 <!-- me cv="design-ruler" -->
 I build the tools I wish I had 🛠️ [[design-ruler-icon.png] Design Ruler](https://github.com/haythemgataa/design-ruler) started as a personal need: an open-source Mac app for measuring and aligning UI, pixel by pixel.
@@ -84,7 +84,7 @@ Sometimes it's hardware. I bought a lamp sold as USB-C rechargeable, and it wasn
 ![The lamp's breadboard prototype](table-lamp-mod-breadboard.webp)
 
 <!-- visitor -->
-Wait, a designer who builds Mac apps and hacks lamps? Is that an AI thing?
+So you code too? Is that an AI thing?
 
 <!-- me cv="bachelor-in-computer-science-at-higher-institute-of-computer-science-and-management-of-kairouan, master-in-software-engineering-at-ecole-polytechnique-sousse" -->
 Ha, partly! But it goes back further: I have two software degrees, a BSc in Computer Science and an MSc in Software Engineering.
@@ -105,10 +105,10 @@ Most of my design work starts in [claude-logo.svg] Claude now. I explore ideas w
 And for the rarer cases, [rive-logo.svg] Rive when motion needs a state machine, and [framer-logo.svg] Framer for landing pages with very specific interactions.
 
 <!-- visitor -->
-You mentioned an award earlier 👀
+Which project won the award?
 
 <!-- me cv="best-website-design-silver-award-from-tunisia-digital-awards" nothread -->
-Yes! Silver for Best Website Design at the Tunisia Digital Awards 2021, for Sehaty Online, a social network for health volunteers I designed at Weare Moon.
+Sehaty Online, a social network for health volunteers. It won Silver for Best Website Design in 2021.
 
 <!-- works label="Tunisia Digital Awards" -->
 ![Tunisia Digital Awards 2021](tunisia-digital-awards-1.webp)
@@ -116,7 +116,7 @@ Yes! Silver for Best Website Design at the Tunisia Digital Awards 2021, for Seha
 ![Tunisia Digital Awards 2021](tunisia-digital-awards-3.webp)
 
 <!-- me cv="1st-place-winner-of-innovation-camp-from-injaz-tunisia, 1st-place-winner-of-code-camping-from-mentor-nations" continues nothread -->
-And going back a bit, two first places in 2019: Injaz Tunisia's Innovation Camp, and Code Camping with Mentor Nations.
+There were also two first places back in 2019, at Injaz Tunisia's Innovation Camp and at Mentor Nations' Code Camping.
 
 <!-- works label="2019 competitions" -->
 ![Innovation Camp with Injaz Tunisia](injaz-tunisia.webp)
@@ -137,10 +137,10 @@ Now and then! The one I've given most is Design for non-designers: at RNA.AI wit
 Plus a designer's toolbox session at Ellevate Women in Tunis, and Design Boost at a Google Developers Group event.
 
 <!-- visitor -->
-Is there anything you don't do? 😄
+Do you do any volunteering?
 
 <!-- me cv="graphic-designer-at-i-rise" -->
-Ha! There's one more side to it: for five years I volunteered as a graphic designer for I Rise, on social media and print for their events, and an initiative that turned a neglected forest into a green space for families.
+Yes, for five years I was a volunteer graphic designer for I Rise, on social media and print for their events, and an initiative that turned a neglected forest into a green space for families.
 
 <!-- works label="I Rise" in="thread" -->
 ![I Rise rebrand teaser](irise-rebrand-teaser.webp)
@@ -164,7 +164,7 @@ And I take photos 📷 I shot Kairouan's heritage for We Are Kairouan, and my ph
 ![Sidi Amor Abada](we-are-kairouan-sidi-amor-abada.webp)
 
 <!-- visitor -->
-Great chatting! How can I reach you?
+How can I reach you?
 
 <!-- me -->
-Likewise! Email [hello@haythem.cv](mailto:hello@haythem.cv), find me on [LinkedIn](https://linkedin.com/in/haythemgataa), or just type below 👇
+Email [hello@haythem.cv](mailto:hello@haythem.cv), find me on [LinkedIn](https://linkedin.com/in/haythemgataa), or just type below 👇

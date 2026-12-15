@@ -396,9 +396,9 @@ Three consequences worth knowing:
 **It is `app/global-not-found.tsx`, not `app/not-found.tsx`, and the whole design follows from
 that.** A `not-found.tsx` renders as the root layout's `children` — measured, that leaves 286px of
 clear space at 1280x800 and **134px at 375px wide**, in a hole between About and the real footer,
-with ~514px of chrome fixed above and below it whatever the viewport. A display numeral, a
-sentence and a button do not go in 134px, and the page would scroll (today's default 404 already
-does: 1314px of document in an 800px window). `global-not-found` is the only convention that steps
+with ~514px of chrome fixed above and below it whatever the viewport (measured when the CV was the
+home page). The conversation below does not go in that, and the page would scroll (the default 404
+already did: 1314px of document in an 800px window). `global-not-found` is the only convention that steps
 outside the layout, which is why `experimental.globalNotFound` is on in `next.config.ts`. It is
 experimental and taken deliberately: Next's own production checklist recommends the file, and a
 break would fail the build rather than ship a bad page. Verified against `output: 'export'` — it
@@ -417,14 +417,15 @@ restated**, because a second copy is the failure mode:
 - **`metadataBase` is not inherited.** Unset, Next bakes `http://localhost:3000` into the card
   tags. **No `robots` entry is declared** — Next already injects `noindex` into this route at build
   time, and adding one emitted a competing second tag whose `nofollow` would have discouraged
-  crawlers from following the only link on the page.
+  crawlers from following the link home.
 - The glow and dot texture are `layout.module.css`'s own elements, reused so the transcribed alpha
   ramps keep one home. `.dotTexture`'s fixed `height: 560px` is the one thing that needed a local
   override (`.grain`): as an absolutely positioned box it still contributes scrollable overflow, so
   on a short window it handed the page exactly `560 − viewportHeight` of scroll — 170px at 844x390.
 
 **The way out is a plain `<a href="/">`, never `next/link`, and that is a fix rather than a
-preference.** Because this file replaces the root layout instead of rendering inside it, the client
+preference.** It is a link in the conversation now ("the main site"), and the rule binds every link
+on the page. Because this file replaces the root layout instead of rendering inside it, the client
 router has no app tree here to reconcile a new route into. A `<Link>` still intercepted the press
 and pushed `/` into the address bar, then aborted the fetch — leaving the 404 on screen at the
 site's own URL, which is worse than doing nothing. Reproduced from a real 404 path and from
@@ -432,36 +433,59 @@ site's own URL, which is worse than doing nothing. Reproduced from a real 404 pa
 rather than a `history.back()` button for a separate reason: on a 404 the history is unknowable,
 and in a fresh tab `back()` does nothing at all.
 
-The numeral wears the footer date's Figma **selected** treatment (`SiteFooter.module.css`),
-transcribed rather than shared — the footer's copy is entangled with its own hand/wave/clap. It is
-the *resting* selected state and nothing animates — the footer's date types itself out under a
-Figma cursor, and this deliberately does not, which is what lets the whole page stay a server
-component with no client JavaScript at all.
+**The page is a short conversation, played one message at a time** (`NotFoundChat.tsx`, December
+2026): the visitor says hello and that they are lost, I say that is fine, they ask where to go, and
+I point them to the main site and then to MelodySheep. It replaced a numeral in the footer date's
+Figma *selected* frame, a sentence and a "Back to the CV" pill (in git history:
+`git show 512eb72:app/NotFound.module.css`). Six things:
 
-Five things about scaling the treatment, all measured:
+- **It is the home page's chat, drawn from `Conversation.module.css`**: the visitor's bubbles
+  orange on the right, mine muted on the left, runs, squircles through `SmoothSkin`
+  and the narrowing to the widest line through `useFitWidth`. None of the home page's furniture —
+  no times, no receipts, no thread buttons. `TypingDots` and `BubbleTail` moved out of
+  `Conversation.tsx` into `BubbleParts.tsx` for it, so the 404 draws them without importing the
+  conversation's module (markdown, the lightbox, the composer).
+- **That makes it a client component, and the 404 used to ship none.** The squircles and the
+  narrowing need a measured layout, and restating the bubbles as server markup would have drawn
+  circular corners and bubbles as wide as their cap, the one look a reader arriving from `/` would
+  notice. With JavaScript off it still plays and ends on every message, with circular corners.
+- **The motion is CSS, timed per message** (`.paced`, `.pacedTyping` and `.tailPasses`, beside the home page's
+  opening in `Conversation.module.css` so the keyframes stay in one place). `schedule()` in the
+  component gives each message a reading time by its length (0.5s plus 45ms a character, about
+  an average reading speed) and each of mine a run of dots before it (0.7s plus 12ms a
+  character, at most 1.6s). The last message lands at 16.7s, and "the main site" at 12.6s — slow
+for a reader who only wants out, which is the trade taken for a conversation that can be read.
+  Under reduced motion every message is there at once.
+- **The dots sit in the message's own slot, and the bubble animates, not the slot.** A second
+  message of mine has dots of its own, and they belong where it will land; inside a box still at
+  opacity 0 they would never be seen.
+- **Every bubble carries the tail while it is the latest of its run**, and gives it up 150ms before
+  the next one lands (`TAIL_LEAD`), where the home page draws one tail per run. A bubble that will
+  give it up has two skins, tailless under tailed, plus the stand-in tail SVG, all marked
+  `.tailPasses`. At `--tail-until` the tailed skin goes in one frame and the stand-in, waiting
+  hidden *under* the tailless skin (`z-index: -2`), slides 8px in and 10px up over 220ms until the
+  bubble covers it: the tail tucks in behind its bubble. A fade was the first version, and for its
+  length left a half-transparent tail and a doubled edge round the corner. `BubbleTail` took a
+  `className` for it. Two bugs here are worth knowing, since neither shows when the animations are
+  frozen at a chosen time, which is how this was first checked:
+  - **A 1ms hiding animation after a long delay does not end at a progress of exactly 1**
+    (0.9999999999994 after 9.3s, measured), and `visibility: hidden` only lands at exactly 1, so
+    the 5th message kept its tail in real time while every frozen frame looked right. Every hiding
+    keyframe is now hidden at both ends.
+  - **An animation's clock starts when its element is first displayed with it.** The skins were
+    `display: none` until the script measured them, so every hand-over ran late by however long the
+    script took. The tailed skin is now displayed from the first frame, with no size until
+    measured, and nothing switches animations when the script arrives. Check it by sampling the
+    page as it plays, not by freezing it: every `startTime` should be the same.
+- **A message waiting its turn is `visibility: hidden`**, through a `hiddenUntil` animation riding
+  with `messageIn`, so its links are out of the tab order until they are on screen.
+- **Every message takes its place from the start**, so the conversation is one fixed box centred in
+  the window and nothing already read moves. On a landscape phone it is taller than the window
+  (451px at 844x390) and the page scrolls about 109px, leaving the last message below the fold; the
+  `min-height` on `.page` is what makes that a scroll rather than a clip.
 
-- **The type sizes are discrete, not a fluid `clamp()`**, and that is what puts the rule on the
-  baseline. The rule's offset depends on the baseline, which is `ascent + half-leading`, and Blink
-  *floors* half-leading to whole pixels — so fractional font sizes (exactly what `vw` produces)
-  throw the rule up to 1.3px off, worst at 768px, iPad portrait. At fixed integer sizes the exact
-  offset is a known integer: at `line-height: 1`, 96→12px, 120→15px, 160→21px, 200→26px. Measured
-  error is **0 at every breakpoint in both themes**. A `max-height` rule drops back to 96px on a
-  landscape phone, which the width breakpoints cannot see.
-- The continuous form is `F·(L − (a − d))/2 − 1px` with Switzer's `a = 0.980`, `d = 0.250` (hhea,
-  upem 1000, identical across all nine shipped cuts). At the footer's 14px/1.6 it gives 5.08px
-  against the 5px it ships, which is the check that this is the same rule.
-- **The frame, the 1px rule and the 8px handles do not scale**, because a Figma selection handle is
-  screen-sized whatever the object is. That is what makes it read as the same cursor having
-  selected a bigger thing.
-- **The weight is `--weight-base` (350), not the 550 the site uses for emphasis.** At 200px the
-  numeral is already the largest thing on the page by a wide margin, so it needs no weight to be
-  loud, and the thin cut reads as a drawn object sitting in a selection frame rather than as a
-  shout. Weight moves neither the baseline nor the advance width — measured identical across all
-  nine cuts — so none of the geometry above depends on it.
-- **`letter-spacing` is `normal`**, where every other title here is tracked in. Tracking is applied
-  after the *last* character too, and Switzer's `4` carries only 0.0135em of right side bearing —
-  pixel-scanned at 140px, `-0.02em` leaves 0.7px of clearance at the emphasis weight and −1.1px at
-  900, where the ink crosses the frame.
+The CRT-style animated grain in the reference this was drawn from was left out: the page keeps the
+site's glow and dot texture, and a second texture over the dots would fight them.
 
 **The site's origin lives once, in `app/lib/site.ts`.** Three things must agree on it and the
 failure when they do not is quiet — a sitemap pointing at the wrong host is still valid XML. It
@@ -1089,7 +1113,11 @@ finished URLs — `RichText`'s split, for the same reason. Five things:
 
 - **Bubbles group in runs, Telegram's way**: only the last carries the tail, joints tighten on the
   sender's side, and a message about a new CV entry starts a new run after a longer pause unless
-  its marker says `continues` (`startsEntry`). Times sit inside the bubble (`InlineMeta`): an
+  its marker says `continues` (`startsEntry`). **There are two spacings and only two, on both
+  sides**: `--run-gap` (4px) inside a run, and `--group-gap` (24px) between one side and the other
+  and before a new entry, on `.thread`. They were 8px for my runs, 3px for the reader's and 36px
+  before an entry, and the three read as a mistake rather than as a rhythm; the 404's conversation
+  uses the same two. Times sit inside the bubble (`InlineMeta`): an
   invisible copy glued to the last word by a word joiner reserves the room, and a visible copy is
   pinned to the corner, so a time never overlaps the words or drops onto a line alone. The
   reader's side shows receipts — a clock sending, one check delivered, two read — the authored
@@ -1841,7 +1869,7 @@ sizing still exist. Five things carried over:
 - **Control labels are `--weight-action` (450), not the prose's 350** — the segments, Send and
   Skip, the contact card's rows, Close, the colophon button, the gallery's Clear and a case study's
   Back. `--tab-type-size` (14px) is read by the chat input's buttons, by `.tab` and its `.pillLabel`
-  twin on the canvas, and by the 404's Back pill. The gallery's tag filters stay at the prose's
+  twin on the canvas. The gallery's tag filters stay at the prose's
   weight, being values a reader reads rather than control labels.
 - **If the gallery empties, the Gallery segment goes** and Home stands alone, and `ChatHeader`
   re-adds it when the pathname is already `/gallery`, so a visitor arriving from a link still has a
@@ -2031,9 +2059,9 @@ Four deliberate exclusions:
 - **The lightbox.** It was lit for one commit and came out: an opened image is a takeover, with
   nothing around it to relate the light to and the reader's whole attention already on the one
   object. A hairline stirring at the edge of it is interference rather than attention.
-- **The 404.** `global-not-found.tsx` bypasses the root layout and ships no client JavaScript at
-  all, which is worth more than one effect. It renders no driver, so its borders simply never
-  light.
+- **The 404.** `global-not-found.tsx` bypasses the root layout and renders no driver, so its
+  borders simply never light. Its only script is the conversation's measuring, and the bubbles it
+  draws have no hairline worth lighting.
 - **The colophon's sheet.** It is its own scroll container, and an absolutely positioned ring
   inside one scrolls with the content — the light would drift off the border as the list moves.
   Fixable only by moving the scroll to an inner element, which is a change to the dialog's layout
@@ -3370,7 +3398,8 @@ an `fs` import would follow it into the browser bundle.
 ### Component Patterns
 
 - **Server components** (async): `layout.tsx`, `page.tsx`, `[slug]/page.tsx` — handle data loading
-- **Client components** (`"use client"`): `Conversation.tsx`, `ChatHeader.tsx`, `ChatComposer.tsx`,
+- **Client components** (`"use client"`): `Conversation.tsx`, `NotFoundChat.tsx` (the 404's),
+  `ChatHeader.tsx`, `ChatComposer.tsx`,
   `HeroParts.tsx`, `HeroMorph.tsx` (renders nothing), `smoothCorners.tsx`, `Attachments.tsx`, `Lightbox.tsx`, `Gallery.tsx`,
   `GalleryPreview.tsx` (the canvas's), `ProseImage.tsx`, `StickyFade.tsx`, `ThemeSwitch.tsx`,
   `LastUpdated.tsx`, `LocalTime.tsx`, `Colophon.tsx`, `EdgeGlow.tsx` (renders nothing — see **Lit

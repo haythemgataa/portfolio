@@ -9,10 +9,16 @@
   /* The sent bubble's fill and the orange used as text, from the accent tokens in globals.css. */
   --sent: var(--accent);
   --sent-ink: var(--accent-ink);
+  /* The conversation's two spacings, and the only two: inside a run of one sender's messages, and
+     everywhere else — between one side and the other, and before a message of mine about a new CV
+     entry (`.message[data-pause]`). The same on both sides, rows of pictures included: two gaps a
+     few pixels apart read as a mistake, not as two voices. */
+  --run-gap: 4px;
+  --group-gap: 24px;
 
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--group-gap);
 }
 
 .group {
@@ -20,12 +26,11 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--run-gap);
 }
 
 .group[data-from="visitor"] {
   align-items: flex-end;
-  gap: 3px;
 }
 
 /* One message: its bubble, and whatever hangs under it. Full width, with the bubble aligned inside
@@ -436,9 +441,10 @@
 }
 
 /* A new experience starts after a longer pause, the gap a chat leaves when time passed between two
-   messages: 8px between messages about one job, 36px before the next job. */
+   messages: a run's gap between messages about one job, and the gap between two sides before the
+   next job, so a new entry is set apart exactly as far as a new speaker is. */
 .message[data-pause] {
-  margin-top: 28px;
+  margin-top: calc(var(--group-gap) - var(--run-gap));
 }
 
 /* ── Forwarded ──────────────────────────────────────────────────────────────
@@ -1414,7 +1420,8 @@
    and its fade, so the latest message lands above the input rather than under it. */
 .end {
   height: 0;
-  margin-top: -24px;
+  /* Takes back the thread's gap above it, so it adds no room of its own. */
+  margin-top: calc(-1 * var(--group-gap));
   scroll-margin-bottom: 120px;
 }
 
@@ -1466,6 +1473,147 @@
   .group[data-live] > .message {
     animation: messageIn 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
+}
+
+/* ── One message at a time ──────────────────────────────────────────────────
+   The 404's conversation (`NotFoundChat.tsx`): the opening's motion, timed per message rather than
+   per group, with my dots before each of my messages rather than once per run. Here rather than in
+   the 404's own stylesheet so the keyframes stay in one place.
+
+   The dots sit in the message's own slot (`.paced`, positioned), where the opening's sit at the top
+   of their group, because here a second message of mine has its own dots and they belong where it
+   will land. What animates is the bubble inside the slot, not the slot: the dots are the slot's
+   child too, and inside a box that is still at opacity 0 they would never be seen.
+
+   `hiddenUntil` rides with `messageIn` so a message waiting its turn is `visibility: hidden` and not
+   only transparent: a link in it is out of the tab order until it is on screen, where a Tab pressed
+   early would otherwise focus a link nobody can see. Visibility interpolates as visible for any
+   progress past 0, so it turns on as the motion starts. Under reduced motion none of this applies
+   and every message is simply there. */
+.paced {
+  position: relative;
+}
+
+.pacedTyping {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .paced > :is(.sent, .stack) {
+    animation:
+      messageIn 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both,
+      hiddenUntil 420ms both;
+    animation-delay: var(--enter);
+  }
+
+  .paced > .sent {
+    transform-origin: bottom right;
+  }
+
+  .paced > .stack {
+    transform-origin: top left;
+  }
+
+  .paced > .pacedTyping {
+    display: inline-flex;
+    animation: typingShow var(--typing-for) linear both;
+    animation-delay: var(--typing-at);
+  }
+}
+
+@keyframes hiddenUntil {
+  from { visibility: hidden; }
+}
+
+/* Every message carries a tail while it is the latest of its run, and gives it up just before the
+   next one lands, the way a chat moves the tail to the message just sent. A message that will give
+   it up is drawn with a tailless skin under a tailed one, plus the stand-in tail SVG, and those carry
+   `.tailPasses`. `--tail-until` is when it goes: a beat before the next message's arrival (see
+   `TAIL_LEAD` in NotFoundChat.tsx).
+
+   **The tail tucks in behind its bubble rather than fading.** At `--tail-until` the tailed skin goes
+   in one frame, and the stand-in tail, which has been waiting hidden *under* the tailless skin
+   (`z-index: -2` against the skins' -1, inside the bubble's own stacking context), takes its place
+   and slides up and in until the bubble covers it, fading over the last of the way. The silhouette
+   is the same in the frame they swap, so the only thing that changes there is the corner's own edge
+   being drawn across the tail's root, which reads as the corner closing. A plain fade was the first
+   version, and for its length left a half-transparent tail and a doubled edge round the corner.
+
+   The distances are what clear the bubble's rounded corner: the tail stands 7px out from the edge
+   (6px of tail and the 1px border, see `.tail`), so it moves 8px in, and the corner's 10px radius
+   is what it has to rise past to be under the straight edge, so it moves 10px up. A one-line bubble
+   is 41px tall, which leaves the tail's top 13px under the top edge, clear of that corner too.
+
+   Three things here are load-bearing, and the first two were bugs:
+
+   - **Every hiding keyframe is hidden at both ends** (`tailGone`). A 1ms animation after a delay of
+     several seconds does not finish at a progress of exactly 1 — measured, 0.9999999999994 after
+     9.3s — and `visibility` only turns `hidden` at exactly 1. So one tailed skin in four stayed on
+     screen after its tail had tucked away, depending on how its delay rounded.
+   - **None of these elements changes its animations or its `display` when the script arrives.** An
+     animation's clock starts when its element is first displayed with it, and the skins were
+     `display: none` until measured, so every hand-over ran late by however long the script took to
+     load, against messages whose clocks had started with the page. The tailed skin is therefore
+     displayed from the first frame, with no size until it is measured, and what differs with and
+     without the script (whether the stand-in waits hidden) is a static `visibility`, not a second
+     animation.
+   - **With no script there is no skin to tuck under**, so the stand-in slides over the bubble's own
+     background; it fades as it goes, which is what makes that acceptable. Under reduced motion
+     every message is there from the start, so the tail is where it ends up: on the last of each
+     run. */
+@media (prefers-reduced-motion: no-preference) {
+  .paced :is(.sent, .received) > .skin.tailPasses {
+    display: block;
+    animation: tailGone 1ms forwards;
+    animation-delay: var(--tail-until);
+  }
+
+  .paced :is(.sent, .received) > .skin.tailPasses:not([data-ready]) {
+    width: 0;
+    height: 0;
+  }
+
+  /* Shown though the skins are drawn (`display: none` above for every other stand-in). */
+  .paced :is(.sent, .received) > svg.tailPasses:not(.skin) {
+    --tuck-for: 220ms;
+    display: block;
+    z-index: -2;
+    animation:
+      tailTuck var(--tuck-for) cubic-bezier(0.3, 0, 0.2, 1) forwards,
+      tailGone 1ms forwards;
+    animation-delay: var(--tail-until), calc(var(--tail-until) + var(--tuck-for));
+  }
+
+  .paced :is(.sent, .received):has(> .skin[data-ready]) > svg.tailPasses:not(.skin) {
+    visibility: hidden;
+  }
+
+  .paced .sent > svg.tailPasses:not(.skin) {
+    --tuck-x: -8px;
+  }
+
+  .paced .received > svg.tailPasses:not(.skin) {
+    --tuck-x: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paced :is(.sent, .received) > .tailPasses {
+    display: none;
+  }
+}
+
+@keyframes tailGone {
+  from, to { visibility: hidden; }
+}
+
+@keyframes tailTuck {
+  from { visibility: visible; }
+  60% { opacity: 1; }
+  to { visibility: visible; opacity: 0; transform: translate(var(--tuck-x), -10px); }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -6,7 +6,7 @@
   position: sticky;
   bottom: 0;
   z-index: 14;
-  padding: 16px 0 var(--chat-input-foot);
+  padding: 16px 0 20px;
   transition:
     opacity 240ms ease,
     translate 420ms cubic-bezier(0.33, 1, 0.68, 1);
@@ -63,7 +63,7 @@
   /* The lifted edge (`--edge-ink`): an outline over the shadow rather than a border inside it, so
      the shadow shows through where the two meet. */
   outline: 1px solid var(--edge-ink);
-  border-radius: var(--chat-input-radius);
+  border-radius: 24px;
   background-color: var(--background-primary);
   /* The header capsule's shadow (`--float-shadow`), so the input reads as sitting over the page
      while it floats, and the two floating things lift by the same amount. */

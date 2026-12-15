@@ -19,462 +19,135 @@
   padding-bottom: 60px;
 }
 
-/* The night at the end of the page. On the site only: the Studio's canvas restates the footer
-   with `.footer` alone and keeps the old short box.
+/* **The profiles, as a row of pills sharing the column's width**, above the footer's lines.
+   Equal shares (`flex: 1 1 0`), so the row is one even band whatever the names' lengths, and it
+   lines up with the column's edges like the lines under it. Each pill is the header's segmented
+   control at rest — the muted fill with the `--border` hairline drawn inside its edge, so nothing
+   moves — stepping to `--background-hover` under the pointer. A list, so a screen reader announces
+   how many there are.
 
-   **The page above it becomes a card resting on the night.** The footer is 60% of a window tall,
-   and the reader scrolls until it fills the lower part of the window; as it arrives, the page pulls
-   in from the window's sides and its bottom corners round, so what is left of the conversation
-   reads as a lighter card on a deeper ground (see `.cardEdge`). The row sits just under the card's
-   edge.
-
-   `lvh` rather than `vh` or `dvh`: the large viewport is the one with the browser's toolbars
-   retracted, so the section's height does not change under the reader's thumb as they come and
-   go. `vh` first as the fallback.
-
-   The footer's own padding is replaced: the 16px above was the remainder of a gap that is now the
-   card's edge, and the 60px below was room for the cursor, which hangs into the night now. The
-   column's bottom padding goes too (`(site)/layout.tsx`), so this box ends where the document does
-   — which is what lets its view timeline finish exactly at the end of the scroll.
-
-   `view-timeline` names the footer's passage into the window, which the card's edges and the
-   night's stretch both run on. */
-.night {
-  /* The ground: a step down from each theme's page, so the page is the lighter thing in either —
-     grey under the white card, near-black under the dark one. */
-  --night-ground: #e6e8ed;
-  --night-ground: light-dark(#e6e8ed, #0b0c0f);
-  /* The night's dot grid, which covers all of it — the footer and the card's margins alike — at
-     the top texture's pitch and with its dot (a 1px stop, out by 1.4px), in an ink of its own:
-     stronger than the page's grain on the light theme's grey, where 6% all but vanished (13% was
-     tried and read as a pattern printed on the grey), and the dark theme's own on the dark one. Declared here as a finished image so the four boxes that
-     draw it (`.dots`, both `.cardEdgeDots`, both `.cardCorner`) cannot disagree about it. */
-  --night-dot: rgba(0, 0, 0, 0.095);
-  --night-dot: light-dark(rgba(0, 0, 0, 0.095), rgba(255, 255, 255, 0.08));
-  --night-dots: radial-gradient(circle at center, var(--night-dot) 1px, transparent 1.4px);
-  /* White stars on the dark theme, orange on the light one, where white would not show. */
-  --star-ink: var(--accent-ink);
-  --star-ink: light-dark(var(--accent-ink), #fff);
-
-  /* **The card's edge keeps an even gap around the chat input where the two meet.** On a narrow
-     window the column fills it, and the input runs the column's width a gutter in from each side;
-     the card's side then has to stop `--card-gap` short of the input, and its bottom has to come up
-     to the same distance under it (see the margin below). Wider, the input is far from the card's
-     sides and the inset is simply a share of the window, `clamp(10px, 3vw, 40px)`.
-     So the inset is the smaller of that share and what leaves the gap: the column's content edge
-     — half of what the window has beyond the column, or the gutter where there is nothing beyond
-     it — less the gap. At 375px that is 20 - 12 = 8px; it hands over to the share at about 700px.
-     `100vw` counts a classic scrollbar, which only matters where the share has already won. */
-  --card-gap: 12px;
-  --card-content-edge: max((100vw - var(--column-width)) / 2, var(--page-gutter));
-  --card-inset: min(clamp(10px, 3vw, 40px), var(--card-content-edge) - var(--card-gap));
-  /* Concentric with the input's corner across the even gap, so the two curves run parallel where
-     they meet: the input's radius plus the gap between them. */
-  --card-radius: calc(var(--chat-input-radius) + var(--card-gap));
-  /* The gap under the input where it docks: its 20px foot on a wide window, the side gap on a
-     narrow one. The footer is pulled up by the difference (the margin below). */
-  --card-foot-gap: min(var(--chat-input-foot), var(--card-content-edge) - var(--card-inset));
-
-  position: relative;
-  min-height: 30vh;
-  min-height: 30lvh;
-  /* **Pulled up into the input's foot by whatever makes its bottom gap equal its side gap.** The
-     input docks with `--chat-input-foot` (20px) of air under it, which is the conversation's end
-     and so the card's; on a phone the sides leave only `--card-gap`, so the footer overlaps the
-     last of that air. The difference is clamped at zero, so wider windows, where the sides are far
-     away, are not pushed down. `.sky` paints over the input's band in the overlap — see there. On
-     `/gallery` the list's 60px bottom margin absorbs it, since the two margins collapse. */
-  margin-top: calc(var(--card-foot-gap) - var(--chat-input-foot));
-  /* **The row's first line sits the input's foot under the card's edge**, 20px, on every width:
-     the distance the input sits above the edge on a wide window. It matched the phone's 12px for a
-     while and read as cramped; the even gap is the card's business inside it, not the footer's.
-     Measured to the tops of the capitals rather than to the line box, because a line of text has no
-     edge of its own and the eye takes the caps for one. At 15px on a 1.6 line, Switzer's cap top is
-     6.8px (0.45em) below the line box's top — half-leading plus the ascender's room over the caps,
-     measured in the browser with the real face against a baseline probe. Change the type size or
-     the line height and remeasure. */
-  padding-top: calc(var(--chat-input-foot) - 0.45em);
-  padding-bottom: 0;
+   **The margins put the pills with the footer rather than with the chat.** 4px above, on top of
+   the footer's 16px padding and the input's 20px foot, so 40px from the input on `/`; 16px below,
+   to the line box of the date and the place, whose capitals sit about 7px further down. They were
+   36px and 24px, and the pills read as a toolbar hanging off the input. A margin rather than more
+   footer padding, because `.footer`'s 16px is what the gallery's list is measured against and the
+   Studio's canvas shares it. */
+.socials {
   display: flex;
-  flex-direction: column;
-  view-timeline: --night block;
+  gap: 8px;
+  margin: 4px 0 16px;
+  padding: 0;
+  list-style: none;
 }
 
-/* The row sits right under the card's edge, and the colophon on the place's line — the top of the
-   row — rather than the date's: under the edge, the top line is the one the eye starts from.
-   Plain `baseline` is the first line's, which is exactly that. `.footer .row` keeps `last baseline`
-   on the Studio's canvas.
-   Positioned and over the sky, which has to sit above the chat input's band (see `.sky`). */
-.night .row {
-  position: relative;
-  z-index: 16;
+/* A size container, so the pill can ask how wide its own share is (see `.socialLabel`). Its width
+   comes from the row's flex shares rather than from its content, so containing it costs nothing. */
+.socialItem {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+/* The label is a control's, so it takes `--weight-action` and the tab size like every control label
+   on the site. */
+.social {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  outline: 1px solid var(--border);
+  outline-offset: -1px;
+  background-color: var(--background-muted);
+  color: var(--foreground-secondary);
+  font-size: var(--tab-type-size);
+  font-weight: var(--weight-action);
+  text-decoration: none;
+  transition: background-color 150ms ease, color 150ms ease, scale 250ms var(--ease-spring);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.social:active {
+  scale: var(--press-scale);
+}
+
+/* Gated, never the rest state — on touch `:hover` sticks after a tap. */
+@media (hover: hover) {
+  .social:hover {
+    background-color: var(--background-hover);
+    color: var(--foreground-primary);
+  }
+}
+
+.social:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+
+.socialIcon {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+}
+
+.socialLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* **Where a share is too narrow for its name, the pills are marks alone.** The test is the pill's
+   own width, not the window's, because it is the share that runs out: 108px is the 12px padding
+   either side, the 16px mark, the 8px gap and "Unsplash", the longest name today at 60px. Below it
+   the names were clipped to "Li…" and "Un…" — at 560px wide each share is 96px, and a phone's are
+   61px. The name stays as the link's accessible name, hidden the way `.srOnly` hides text rather
+   than removed, so a screen reader still hears where it goes. A longer name added to the profiles
+   means raising the figure. */
+@container (max-width: 107.98px) {
+  .socialLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .social {
+    transition: none;
+  }
+}
+
+/* **The site's lines: the date at one end, the place at the other, the colophon under the place.**
+   `.row` is shared with the Studio's canvas, which still lays out the older arrangement below, so
+   the site's is a modifier rather than an edit to it.
+   Plain `baseline`, the first line's, puts the date on the place's line — the right stack's first.
+   The date then stands alone on its side, with only the cursor's room under it, which is the one
+   thing the date needs; the colophon's line sits at the far end from the hand.
+   Two classes, because `.row` is declared further down this file with its own `align-items` and
+   the same specificity would leave it the winner. */
+.row.rowDateFirst {
   align-items: baseline;
 }
 
-/* The night behind the row: full-bleed and the footer's height. Its top edge is the card's bottom
-   edge: crisp, as one surface resting on another.
-
-   **`z-index: 15`, over the chat input's dock (14), and that is the even gap working.** The footer
-   overlaps the dock's bottom padding on a phone (see the margin on `.night`), and the dock paints a
-   band of the page's ground there, under the input, for content to dissolve into while it floats.
-   At the default stack the night sat under that band and the card's edge stayed where the band
-   ended, 20px under the input. Above it, the edge is where the footer begins. Nothing else reaches
-   this box: the dock is bounded by the conversation and never floats over the footer, and the
-   input itself ends `--card-gap` above it. The row above takes 16.
-
-   `overflow: clip` bounds the pinned scene, which would otherwise paint over the card above.
-   `clip` rather than `hidden` because `hidden` makes a scroll container, and a scroll container is
-   what a sticky element sticks within: the scene would stop following the window. */
-.sky {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: calc(50% - 50vw);
-  width: 100vw;
-  z-index: 15;
-  overflow: clip;
-  pointer-events: none;
-  background-color: var(--night-ground);
-}
-
-/* **The dot grid over the whole night, scrolling with it.** Anchored at the footer's top-left
-   corner — which is the window's left edge — so the card's margins above can continue it: their
-   grids are anchored at the same left edge and at the footer's top from the other side, so the
-   rows run on across the card's edge at one pitch (see `.cardEdgeDots`).
-   It is the field `NightStars` lights dots of, so a star's coordinates are this box's. Painted
-   after the pinned glow, so the stars shine over the glow rather than being washed by it. */
-.dots {
-  position: absolute;
-  inset: 0;
-  background-image: var(--night-dots);
-  background-size: var(--dot-pitch) var(--dot-pitch);
-  background-position: left top;
-}
-
-/* **The card's sides and its rounded bottom corners, drawn as night laid over the page.** The page
-   has no card element: its ground is the canvas, and the conversation and the header paint
-   full-bleed bands of it (the header's band, the input's fade, a phone's thumbnail rows). So the
-   card is made by covering its margins instead — a strip of night down each side of the window,
-   above the footer, and a corner piece at the foot of each strip that rounds the card's edge.
-   Laid *over* the page, those strips cut the full-bleed bands at the card's edge the way a real
-   card would, with nothing above having to know the card exists.
-
-   Each strip reaches a window's height above the footer, which is as much of the page as can be
-   on screen with it. `z-index: 21` is above the header (20) so the header's band is cut too, and
-   below the contact card (22). The capsule itself sits further in than the widest strip, so
-   nothing it draws is covered. Click-through, since what is underneath is page.
-
-   Only where view timelines are: the strips slide in with the footer's arrival, and drawn in place
-   without one they would start abruptly a window above the footer. Without them the card keeps
-   the window's width and its edge is straight. */
-.cardEdge,
-.cardCorner {
-  display: none;
-  position: absolute;
-  bottom: 100%;
-  z-index: 21;
-  pointer-events: none;
-}
-
-/* A strip is a window onto the night's grid: it slides in from beyond the window's edge while the
-   grid inside it slides the other way by exactly as much, so the dots stay where the footer's
-   grid has them and only the strip's edge moves — the tab bar's old window-and-counter-window, for
-   the same reason. Sliding rather than scaling, because a scaled strip would squash its dots. */
-.cardEdge {
-  width: var(--card-inset);
-  height: 100vh;
-  height: 100lvh;
-  overflow: clip;
-  background-color: var(--night-ground);
-}
-
-/* The grid inside a strip: the window's width wide and laid from the window's left edge, so its
-   columns are the footer's, and anchored at its foot, which is the footer's top, so its rows carry
-   on above the footer's first row at the same pitch. */
-.cardEdgeDots {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 100vw;
-  background-image: var(--night-dots);
-  background-size: var(--dot-pitch) var(--dot-pitch);
-  background-position: left bottom;
-}
-
-.cardEdge[data-side="left"],
-.cardCorner[data-side="left"] {
-  left: calc(50% - 50vw);
-}
-
-.cardEdge[data-side="right"],
-.cardCorner[data-side="right"] {
-  right: calc(50% - 50vw);
-}
-
-.cardEdge[data-side="left"] .cardEdgeDots {
-  left: 0;
-}
-
-.cardEdge[data-side="right"] .cardEdgeDots {
-  right: 0;
-}
-
-/* A corner is a square of night, dots included, with a quarter circle of page cut from it, centred
-   on the square's inner top corner. It starts at nothing and grows to the full radius, so the
-   card's edge is straight across while it still spans the window and rounds as it pulls in. Its
-   grid is placed so that at rest the columns are the footer's: offset by the corner's own distance
-   from the window's left edge. */
-.cardCorner {
-  width: var(--card-radius);
-  height: var(--card-radius);
-  background-color: var(--night-ground);
-  background-image: var(--night-dots);
-  background-size: var(--dot-pitch) var(--dot-pitch);
-}
-
-.cardCorner[data-side="left"] {
-  transform-origin: left bottom;
-  background-position: calc(-1 * var(--card-inset)) bottom;
-  --corner: radial-gradient(circle at 100% 0,
-    transparent calc(var(--card-radius) - 0.5px), #000 calc(var(--card-radius) + 0.5px));
-  -webkit-mask-image: var(--corner);
-  mask-image: var(--corner);
-}
-
-.cardCorner[data-side="right"] {
-  transform-origin: right bottom;
-  background-position: calc(var(--card-inset) + var(--card-radius) - 100vw) bottom;
-  --corner: radial-gradient(circle at 0 0,
-    transparent calc(var(--card-radius) - 0.5px), #000 calc(var(--card-radius) + 0.5px));
-  -webkit-mask-image: var(--corner);
-  mask-image: var(--corner);
-}
-
-/* All of it is `transform` on the footer's view timeline, so the compositor runs it in step with
-   the scroll: a strip's slide, its grid's counter-slide and its corner's travel are the same
-   progress times the same inset, so the three stay joined at every frame. Not gated on reduced
-   motion: the card pulls in by a few pixels, as directly as the scroll, and the reader is driving
-   it. */
-@supports (animation-timeline: view()) {
-  .cardEdge,
-  .cardCorner {
-    display: block;
-  }
-
-  .cardEdge,
-  .cardEdgeDots,
-  .cardCorner {
-    animation-timing-function: linear;
-    animation-fill-mode: both;
-    animation-timeline: --night;
-    animation-range: entry 0% entry 100%;
-  }
-
-  .cardEdge[data-side="left"],
-  .cardEdge[data-side="right"] .cardEdgeDots {
-    animation-name: slideFromLeft;
-  }
-
-  .cardEdge[data-side="right"],
-  .cardEdge[data-side="left"] .cardEdgeDots {
-    animation-name: slideFromRight;
-  }
-
-  .cardCorner[data-side="left"] {
-    animation-name: cornerLeft;
-  }
-
-  .cardCorner[data-side="right"] {
-    animation-name: cornerRight;
-  }
-}
-
-/* `animation-name` set apart from the timeline above rather than through the `animation`
-   shorthand, which resets `animation-timeline` and `animation-range` and would have to come first
-   in every rule — the ordering `ChatHeader.module.css` documents. */
-@keyframes slideFromLeft {
-  from {
-    transform: translateX(calc(-1 * var(--card-inset)));
-  }
-  to {
-    transform: none;
-  }
-}
-
-@keyframes slideFromRight {
-  from {
-    transform: translateX(var(--card-inset));
-  }
-  to {
-    transform: none;
-  }
-}
-
-@keyframes cornerLeft {
-  from {
-    transform: translateX(0) scale(0);
-  }
-  to {
-    transform: translateX(var(--card-inset)) scale(1);
-  }
-}
-
-@keyframes cornerRight {
-  from {
-    transform: translateX(0) scale(0);
-  }
-  to {
-    transform: translateX(calc(-1 * var(--card-inset))) scale(1);
-  }
-}
-
-/* **What pins the glow to the window's bottom while the footer scrolls in.** A sticky element
-   moves only within its containing block, so this rail is that block, reaching a whole footer's
-   height *above* the footer. The scene starts at the rail's foot (which is the footer) and
-   `bottom: 0` holds it against the window's bottom edge for as long as the footer's own foot is
-   below the window — which is the whole of the footer's arrival — and lets it settle into the
-   footer at the end of the scroll, where the two coincide.
-
-   So the glow is at the bottom of the window from the first pixel of night, rather than at the
-   bottom of a section whose bottom is still below the window. The part of it above the footer is
-   clipped by `.sky`, under the card's edge. Sticky positioning is the compositor's, so the pin
-   never trails the scroll. */
-.skyRail {
-  position: absolute;
-  top: -100%;
-  bottom: 0;
-  left: 0;
-  right: 0;
+/* The place over the colophon, both against the column's right edge. `align-items: flex-end` also
+   keeps `.location`, a button and so a flex item that would otherwise stretch, exactly as wide as
+   its text — the hit area of a reveal should be the words it reveals. */
+.stackEnd {
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-}
-
-.skyScene {
-  position: sticky;
-  bottom: 0;
-  flex: none;
-  height: 50%;
-}
-
-/* The top of the page's glow, the right way up for the bottom, and **twice as wide**
-   (`--glow-widen`). `.topGradient` sizes itself off its containing block and was built against the
-   column, so this box is the column's width times the widening, centred in the full-bleed scene;
-   the column's own sum is `--column-width`, less the gutters once the window is narrower. The
-   glow's height is pinned to the unwidened box in
-   `.glowMirror`, so it spreads sideways without getting taller. At the top's own width the night's
-   glow was a patch in the middle of a wide window; doubled it runs past both edges on a laptop, and
-   a phone, where the column is the window, sees the middle of the sweep across its whole width.
-
-   **The stretch:** the glow grows up out of the window's bottom edge as the footer scrolls in, from
-   flat to its own height when the footer has fully arrived, and folds back down scrolling up. A
-   `scaleY` on the footer's view timeline, from this box's foot (it has no height, so its origin is
-   the scene's bottom edge). Gated on view timelines, without which it is simply there, and on
-   motion, since it is a growth across the whole arrival. */
-.glowStretch {
-  --glow-widen: 2;
-  /* `100vw`, not `100%`: a custom property's percentage resolves where it is read, and
-     `.glowMirror` reads this for a height, where `100%` would be a share of this box's height. A
-     classic scrollbar makes it a pixel or two wide of the column, and only below 648px. */
-  --glow-column: min(var(--column-width), 100vw - 2 * var(--page-gutter));
-
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  width: calc(var(--glow-column) * var(--glow-widen));
-  translate: -50% 0;
-  transform-origin: bottom;
-}
-
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .glowStretch {
-      animation: glowRise linear both;
-      animation-timeline: --night;
-      animation-range: entry 0% entry 100%;
-    }
-  }
-}
-
-@keyframes glowRise {
-  from {
-    transform: scaleY(0.04);
-  }
-  to {
-    transform: none;
-  }
-}
-
-/* `.topGradient` itself, anchored to the foot instead of the head and with its decay running
-   upwards. Only `--down` is replaced — the sweep, the across ramp and the box are the top's own —
-   and the stops are the shared `--glow-decay-stops`, so the two glows cannot drift.
-   Two classes, because `.topGradient` is one class in another module and the order the two
-   stylesheets load in is not this file's to decide.
-
-   **It breathes and sways, slowly, for as long as the night is on screen.** Two loops on long,
-   unrelated periods, so the two never line up into a visible cycle: the glow swelling taller and
-   settling back from its foot, and drifting a little to either side. On the individual `scale`
-   and `translate` properties, which compose with `.topGradient`'s own centring `transform` instead
-   of replacing it, and which the compositor runs. Paused while the footer is off screen
-   (`data-asleep`, from `NightStars`, which already watches for that), and left out under reduced
-   motion, where the glow is still. */
-.glowStretch .glowMirror {
-  top: auto;
-  bottom: 0;
-  /* The height the top glow has at this column, so the widening is sideways only: the box's own
-     1920:400 off the unwidened width. With a height given, the aspect ratio stands down. */
-  height: calc(var(--glow-column) / var(--glow-fraction) * 400 / 1920);
-  transform-origin: 50% 100%;
-  --down: linear-gradient(0deg, var(--glow-decay-stops));
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .glowStretch .glowMirror {
-    animation:
-      glowBreathe 7.3s ease-in-out infinite alternate,
-      glowSway 12.7s ease-in-out infinite alternate;
-  }
-
-  .night[data-asleep] .glowMirror {
-    animation-play-state: paused;
-  }
-}
-
-@keyframes glowBreathe {
-  from {
-    scale: 1 0.8;
-    opacity: 0.85;
-  }
-  to {
-    scale: 1.04 1.18;
-    opacity: 1;
-  }
-}
-
-@keyframes glowSway {
-  from {
-    translate: -3% 0;
-  }
-  to {
-    translate: 3% 0;
-  }
-}
-
-/* One star: a dot of the grid, lit. Placed by `NightStars` at a dot's centre (`left`/`top`),
-   centred on it by `translate`, and animated by it on `opacity` and `transform` — so the centring
-   is the individual `translate` property, which an animated `transform` does not replace.
-   A 2.5px core, a touch over the dot's 2px, with a close halo in the same ink: a dot catching the
-   light rather than a lamp coming on. The halo is a `box-shadow` rather than a blur filter, which
-   would cost a filter per star for the same soft edge. */
-.star {
-  position: absolute;
-  width: 2.5px;
-  height: 2.5px;
-  translate: -50% -50%;
-  border-radius: 50%;
-  background-color: var(--star-ink);
-  box-shadow: 0 0 5px 1px color-mix(in srgb, var(--star-ink) 40%, transparent);
-  opacity: 0;
+  align-items: flex-end;
+  row-gap: 4px;
+  min-width: 0;
 }
 
 /* The place and the date at one end, stacked, and the colophon at the other.

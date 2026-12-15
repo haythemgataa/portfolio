@@ -202,13 +202,15 @@
      dense and close at the contact and wide and faint away from it; two layers made a halo and a
      smudge with nothing between. The two outer ones are pulled in by a negative spread, so the
      shadow falls below the thing rather than ringing it, which is what reads as lift. In the edge
-     ink's own hue on the light theme, as the edge is the shadow beginning; black on the dark one,
-     at strengths that show on a near-black page. */
+     ink's own hue on the light theme, as the edge is the shadow beginning; black on the dark one.
+     The dark half is about half its first strengths (0.25 / 0.25 / 0.35 / 0.5), which pooled into
+     a black band under the capsule: on a near-black page the lifted edge's white line already
+     carries the lift, and the shadow only has to deepen the ground under it. */
   --float-shadow:
-    0 1px 1px light-dark(rgba(2, 6, 23, 0.03), rgba(0, 0, 0, 0.25)),
-    0 2px 4px light-dark(rgba(2, 6, 23, 0.04), rgba(0, 0, 0, 0.25)),
-    0 8px 16px -4px light-dark(rgba(2, 6, 23, 0.06), rgba(0, 0, 0, 0.35)),
-    0 18px 36px -12px light-dark(rgba(2, 6, 23, 0.12), rgba(0, 0, 0, 0.5));
+    0 1px 1px light-dark(rgba(2, 6, 23, 0.03), rgba(0, 0, 0, 0.12)),
+    0 2px 4px light-dark(rgba(2, 6, 23, 0.04), rgba(0, 0, 0, 0.12)),
+    0 8px 16px -4px light-dark(rgba(2, 6, 23, 0.06), rgba(0, 0, 0, 0.18)),
+    0 18px 36px -12px light-dark(rgba(2, 6, 23, 0.12), rgba(0, 0, 0, 0.26));
 
   /* Motion, after ja.mt: things that move settle with a spring's small overshoot rather than
      easing to a stop, and things you press give a little under the finger. `--ease-spring` is for
@@ -233,12 +235,6 @@
   --chat-capsule-height: 52px;
   --chat-header-inset: 10px;
   --chat-header-height: calc(var(--chat-capsule-height) + 2 * var(--chat-header-inset));
-  /* The chat input's corner, and the air under it where it docks at the end of the conversation
-     (`ChatComposer.module.css`). Tokens because the night footer is measured against both: the
-     page's card ends under the input, and its edge keeps an even gap around it with corners
-     concentric with the input's. */
-  --chat-input-radius: 24px;
-  --chat-input-foot: 20px;
   /* The opening's drop, on `/` and `/gallery` alike: how far the header sits below its docked place
      at the top, and so how far the page scrolls while it forms. Three things read it and must agree
      to the pixel: the spacer that makes the drop (`.heroSpace`), the range of the scroll-driven
@@ -375,22 +371,6 @@
     var(--glow-stop-6) 66.5%,
     var(--glow-stop-7) 75%
   );
-  /* The glow's vertical decay, as a stop list rather than a gradient, because it is drawn in both
-     directions: down from the top of the page (`.topGradient` in layout.module.css) and up from the
-     foot of the night footer (SiteFooter.module.css). A gradient's direction is part of its value,
-     so sharing the built gradient would have meant flipping the element to mirror it; sharing the
-     stops lets each caller write `linear-gradient(180deg, …)` or `(0deg, …)` around the same ramp.
-     Transcribed from the original asset, not eyeballed — see `.topGradient`. The 0.616 ceiling is
-     that asset's own peak alpha. */
-  --glow-decay-stops:
-    rgba(0, 0, 0, 0.616)  0%, rgba(0, 0, 0, 0.537)  5%, rgba(0, 0, 0, 0.451) 10%,
-    rgba(0, 0, 0, 0.373) 15%, rgba(0, 0, 0, 0.298) 20%, rgba(0, 0, 0, 0.235) 25%,
-    rgba(0, 0, 0, 0.180) 30%, rgba(0, 0, 0, 0.129) 35%, rgba(0, 0, 0, 0.090) 40%,
-    rgba(0, 0, 0, 0.059) 45%, rgba(0, 0, 0, 0.031) 50%, rgba(0, 0, 0, 0.016) 55%,
-    rgba(0, 0, 0, 0.004) 60%, rgba(0, 0, 0, 0)     65%;
-  /* The dot texture's pitch, shared by the top texture and the night footer's grid, and read by a
-     script as well: the night's stars light dots of that grid, so they have to land on its centres. */
-  --dot-pitch: 18px;
   /* The second fill on a section title's glyphs — the mark's orange laid over the heading's ink
      and gone within a couple of characters. Drawn by `.sectionHeader:has(.sectionIcon) h2`, which
      is where the mechanism is explained; these are here because the strength needs the

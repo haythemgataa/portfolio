@@ -1050,8 +1050,12 @@ the list follows the signature after 32px.
   1px edge. Only three
   each side of the front are mounted and two carry a picture; the front one is eager and high
   priority, and each is offered at five heights with a `sizes` that restates the slide's CSS width,
-  so a phone or a short window no longer downloads the 1080px-tall version. A picture that loads
-  within 150ms of mounting was cached and is shown without its 400ms fade (`CACHED_MS`). The front
+  so a phone or a short window no longer downloads the 1080px-tall version. **A picture in the
+  server's HTML is never hidden**: it paints as it arrives, with JavaScript off and before
+  hydration. Only a slide mounted later fades in, marked `data-waiting` in its ref before its first
+  paint. The pictures used to be hidden until the script marked them loaded, which left empty cards
+  without JavaScript and held the opening's largest picture back for the whole bundle. A picture that
+  loads within 150ms of mounting was cached and is shown without its 400ms fade (`CACHED_MS`). The front
   opens `/gallery`, keeping the header as the segments do, a neighbour steps forward, a 40px drag is
   a swipe. It advances every 4.2s, held by `useAdvanceHold` (shared with a
   case study's image group): a real pointer over it, keyboard focus in it, under 30% on screen, or

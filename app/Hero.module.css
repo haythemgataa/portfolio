@@ -275,21 +275,22 @@
   display: none;
 }
 
-/* Fades in once decoded, over the card's own ground, so a picture arriving late arrives rather than
-   painting in line by line. */
+/* Shown by default, so the pictures in the server's HTML paint with JavaScript off and before
+   hydration. One mounted later is marked `data-waiting` by its script before its first paint and
+   fades in once decoded, over the card's own ground, so it arrives rather than painting in line by
+   line. See `SlideImage`. */
 .slideImage {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0;
   transition: opacity 400ms ease;
   -webkit-user-drag: none;
   user-select: none;
 }
 
-.slideImage[data-loaded] {
-  opacity: 1;
+.slideImage[data-waiting] {
+  opacity: 0;
 }
 
 /* Already in the cache: shown, not faded in. See `CACHED_MS`. */

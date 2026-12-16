@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import styles from "./Hero.module.css";
 import { cloudflareImageUrl, DETAIL_QUALITY } from "./lib/cloudflareImage";
@@ -60,7 +60,6 @@ const SLIDE_HEIGHTS = [240, 360, 540, 720, 1080];
 
 export type HeroSlide = { id: string; url: string; width: number; height: number };
 
-/** A slide's picture, fading in once it has decoded so a cold load is the card's own ground first. */
 /**
  * A picture that arrives this soon after its element mounts was already in the browser's cache —
  * back from the gallery, say — and is shown at once rather than faded in: 400ms of fade on a picture
@@ -69,8 +68,27 @@ export type HeroSlide = { id: string; url: string; width: number; height: number
  */
 const CACHED_MS = 150;
 
+/** Never notifies: the store below only tells a hydrating render from a fresh one. */
+const noSubscription = () => () => {};
+
+/**
+ * A slide's picture. **One that came in the server's HTML is never hidden**; one mounted later, as
+ * the carousel moves or on coming back from the gallery, waits on the card's own ground and fades in
+ * once decoded, so it arrives rather than painting in line by line.
+ *
+ * The split is the fix for the opening picture. Hidden until the script marked it loaded, it was an
+ * empty card with JavaScript off, and with it on it waited for hydration, behind the page's whole
+ * bundle, however early its bytes had arrived: the largest paint of the opening held back by the
+ * script. A picture in the HTML now paints as the browser gets it, without the fade.
+ *
+ * Whether this element came from the server is read once, on its first render: a hydrating render
+ * sees `useSyncExternalStore`'s server snapshot, a fresh mount the client's. The hiding is an
+ * attribute set on the element in the ref, during the commit and before the first paint, and taken
+ * off on load, so React never renders it and the server's markup and the client's agree.
+ */
 const SlideImage: React.FC<{ url: string; ratio: number; eager: boolean; priority: boolean }> = ({ url, ratio, eager, priority }) => {
-  const [loaded, setLoaded] = useState(false);
+  const hydrating = useSyncExternalStore(noSubscription, () => false, () => true);
+  const [fromServer] = useState(hydrating);
   const mountedAt = useRef(0);
   const at = (height: number) => cloudflareImageUrl(url, {
     width: Math.ceil(height * ratio),
@@ -82,20 +100,17 @@ const SlideImage: React.FC<{ url: string; ratio: number; eager: boolean; priorit
   return (
     // eslint-disable-next-line @next/next/no-img-element -- a resized URL from Cloudflare, not next/image's pipeline
     <img
-      // A cached picture can be complete before React attaches `onLoad`, and an event that already
-      // fired is never heard — the lightbox's lesson — so the ref checks first. It also marks it
-      // loaded on the element directly: this runs in the commit, before the first paint, so a
-      // picture that is already there (back from the gallery, say) shows at once instead of
-      // fading in from nothing for 400ms, which read as the page loading slowly.
+      // Runs once per element, in the commit. A picture that is already complete (back from the
+      // gallery, say) is left showing, and so is one from the server's HTML; only a fresh one still
+      // on its way waits. `onLoad` cannot be the only check: a cached picture can be complete before
+      // React attaches it, and an event that already fired is never heard — the lightbox's lesson.
       ref={(img) => {
-        if (!img) return;
-        mountedAt.current ||= performance.now();
-        if (!img.complete || !img.naturalWidth) return;
-        img.dataset.loaded = '';
-        setLoaded(true);
+        if (!img || mountedAt.current) return;
+        mountedAt.current = performance.now();
+        if (fromServer || (img.complete && img.naturalWidth)) return;
+        img.dataset.waiting = '';
       }}
       className={styles.slideImage}
-      data-loaded={loaded || undefined}
       src={at(540)}
       srcSet={SLIDE_HEIGHTS.map((height) => `${at(height)} ${Math.ceil(height * ratio)}w`).join(', ')}
       sizes={`(max-width: 480px) calc((100vw - 80px) / 1.8 * ${ratio}), calc((56vh - 240px) * ${ratio})`}
@@ -105,10 +120,11 @@ const SlideImage: React.FC<{ url: string; ratio: number; eager: boolean; priorit
       decoding="async"
       draggable={false}
       onLoad={(event) => {
-        if (performance.now() - mountedAt.current < CACHED_MS) event.currentTarget.dataset.instant = '';
-        setLoaded(true);
+        const img = event.currentTarget;
+        if (performance.now() - mountedAt.current < CACHED_MS) img.dataset.instant = '';
+        delete img.dataset.waiting;
       }}
-      onError={() => setLoaded(true)}
+      onError={(event) => { delete event.currentTarget.dataset.waiting; }}
     />
   );
 };

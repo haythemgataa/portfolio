@@ -114,8 +114,16 @@ export type ComposerStep = 'compose' | 'details' | 'sending';
 
 export type Details = { name: string; email: string };
 
-/** A message the reader has written and not yet sent: its bubble's id, and its words. */
-type Unsent = { id: number; text: string };
+/**
+ * A message the reader has written and not yet sent: its bubble's id, its words, and what the
+ * compose form's honeypot held when it was sent (`trap`).
+ *
+ * The trap travels with the message because the first message of a visit is not sent from the form
+ * it was written in: it waits while the details step asks for a name and email, and that step's
+ * form has a honeypot of its own, a fresh empty field. Without this, a bot that filled the compose
+ * form's field had it dropped there, and only the second form's ever reached the server.
+ */
+type Unsent = { id: number; text: string; trap: string };
 
 type Session = {
   live: LiveMessage[];
@@ -358,7 +366,10 @@ const Conversation: React.FC<ConversationProps> = ({ conversation, contactEmail,
     setStep('sending');
     update(message.id, { state: 'sending' });
     const started = Date.now();
-    const result = await sender.deliver({ ...given, message: message.text, website: honeypot });
+    // Either form's honeypot filled is a bot: the details step's, or the one the message was
+    // written in, carried on the message (see `Unsent`).
+    const website = honeypot || message.trap;
+    const result = await sender.deliver({ ...given, message: message.text, website });
     later(() => {
       track(result.ok ? 'Message sent' : 'Message failed', {
         name: Boolean(given.name),
@@ -386,18 +397,19 @@ const Conversation: React.FC<ConversationProps> = ({ conversation, contactEmail,
   }, [contactEmail, later, note, sender, thanked, update]);
 
   const submitMessage = useCallback((text: string, honeypot: string) => {
-    const message: Unsent = { id: nextId++, text };
+    const message: Unsent = { id: nextId++, text, trap: honeypot };
+    const bubble = { id: message.id, text, kind: 'sent' as const, sentAt: null };
     // A second message in a visit goes straight out: the name and email were asked for once. It is
     // still held as `unsent` while it goes, as the first is, because a send cut off by leaving the
     // page comes back as the details step, and that step sends `unsent`: left empty, its Skip and
     // Send did nothing and the input never came back.
     if (details) {
-      add({ ...message, kind: 'sent', state: 'sending', sentAt: null });
+      add({ ...bubble, state: 'sending' });
       setUnsent(message);
       void deliver(message, details, honeypot);
       return;
     }
-    add({ ...message, kind: 'sent', state: 'draft', sentAt: null });
+    add({ ...bubble, state: 'draft' });
     setUnsent(message);
     setStep('details');
     note("Almost sent. If you'd like a reply, leave your name and email below. Both are optional, or skip to send it as it is.");

@@ -1927,6 +1927,13 @@ so Reply answers them.
   control characters from the name, which goes into a header (verified: a `\r\nBcc:` in the name
   arrives as one line), and holds the honeypot rule: a filled `website` field answers success and
   sends nothing.
+- **Each of the chat input's two forms has its own honeypot, and the first one's value travels with
+  the message.** A first message is written in the compose form and sent from the details step,
+  whose field is a fresh, empty one, so the compose form's value is kept on the waiting message
+  (`Unsent.trap` in `Conversation.tsx`) and either being filled is a trap. Before that, a bot that
+  filled the compose form's field had it dropped and only the details form's reached the server.
+  Verified in Chromium with the field filled the way a bot would fill it: the old build posted
+  `website: ""` after Skip or Send, the fixed one posts the value, and a person still posts `""`.
 - **The input is 48px with 6px of padding and 36px inside it** (the fields, Skip, Send), so Send sits
   6px from the top, side and bottom, and its 18px radius is concentric with the 24px corner, the
   stacked phone layout included. At 34px it sat 8px from the top while typing.

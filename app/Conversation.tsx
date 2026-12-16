@@ -387,9 +387,13 @@ const Conversation: React.FC<ConversationProps> = ({ conversation, contactEmail,
 
   const submitMessage = useCallback((text: string, honeypot: string) => {
     const message: Unsent = { id: nextId++, text };
-    // A second message in a visit goes straight out: the name and email were asked for once.
+    // A second message in a visit goes straight out: the name and email were asked for once. It is
+    // still held as `unsent` while it goes, as the first is, because a send cut off by leaving the
+    // page comes back as the details step, and that step sends `unsent`: left empty, its Skip and
+    // Send did nothing and the input never came back.
     if (details) {
       add({ ...message, kind: 'sent', state: 'sending', sentAt: null });
+      setUnsent(message);
       void deliver(message, details, honeypot);
       return;
     }

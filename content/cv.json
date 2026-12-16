@@ -3,14 +3,23 @@
   "profile": {
     "displayName": "Haythem Gataa",
     "byline": "Product Designer {& Engineer}",
-    "location": "Tunis, Tunisia {(GMT+1)}",
-    "about": "I’m a **Product Designer & Engineer**, 6+ years, owning design end to end for DeepPCB. My engineering background lets me speak dev and prototype in code.",
+    "location": "Tunisia {(GMT+1)}",
+    "availability": "Open to remote opportunities",
+    "about": "I’m a **Product Designer & Engineer**, 6+ years in, most recently owning design end to end for DeepPCB. My engineering background lets me speak dev and prototype in code.",
     "photo": "profile.webp",
     "galleryPreview": [
       "invoices-page.webp",
       "clicky.webp",
       "stolen-from-a-bento.webp",
       "ios-app-icon.webp"
+    ],
+    "companies": [
+      { "name": "InstaDeep", "tile": "instadeep-tile.svg" },
+      { "name": "DeepPCB", "tile": "deeppcb-tile.svg" },
+      { "name": "BioNTech", "tile": "biontech-tile.svg" },
+      { "name": "Weare Moon", "tile": "wearemoon-tile.svg" },
+      { "name": "GoMyCode", "tile": "gomycode-tile.svg" },
+      { "name": "Ecole Polytechnique Sousse", "tile": "polytechnique-tile.svg" }
     ]
   },
   "caseStudies": {
@@ -37,11 +46,11 @@
       "items": [
         {
           "id": "product-designer-at-instadeep",
-          "year": "2023 — Now",
+          "year": "Jan 2023 — Dec 2026",
           "heading": "Product Designer at [instadeep-logo.svg] InstaDeep (a BioNTech Company)",
           "url": "https://instadeep.com",
           "subheading": "Tunis, Tunisia",
-          "description": "* Own design end to end for DeepPCB, an AI platform that automates PCB routing, cutting hardware engineers’ work from days to minutes.\n\n* Led DeepPCB’s redesign, which tripled monthly board uploads within a year. Alongside the AI and marketing teams’ work, the product has grown from near zero to 30k+ users and 60k+ uploaded boards.\n\n* Designed tools supporting BioNTech’s cancer vaccine research and a COVID-19 early warning system for detecting high-risk variants.\n\n* Introduced Rive, Lottie and Framer into the workflow, cutting development time by up to a week on average and easing designer–developer handoff.\n\n* Contribute to a shared design system that keeps products consistent and polished.",
+          "description": "* Owned design end to end for DeepPCB, an AI platform that automates PCB routing, cutting hardware engineers’ work from days to minutes.\n\n* Led DeepPCB’s redesign, which tripled monthly board uploads within a year. Alongside the AI and marketing teams’ work, the product has grown from near zero to 30k+ users and 60k+ uploaded boards.\n\n* Designed tools supporting BioNTech’s cancer vaccine research and a COVID-19 early warning system for detecting high-risk variants.\n\n* Introduced Rive, Lottie and Framer into the workflow, cutting development time by up to a week on average and easing designer–developer handoff.\n\n* Contributed to a shared design system that kept products consistent and polished.",
           "media": [
             "board-view-running.webp",
             "document-suggestions.webp",
@@ -55,10 +64,10 @@
         },
         {
           "id": "ui-designer-at-weare-moon",
-          "year": "2020 — 2022",
+          "year": "Aug 2020 — Dec 2022",
           "heading": "UI Designer at [wearemoon-logo.svg] Weare Moon",
           "subheading": "Sousse, Tunisia",
-          "description": "* Designed Sehaty Online, a social network for health volunteers, which won the Silver Award for Best Website Design at the Tunisia Digital Awards 2021.\n\n* Designed high-fidelity wireframes and supported user testing for the UN World Food Programme’s [Last Mile Ecosystem](https://innovation.wfp.org/project/last-mile-ecosystem).\n\n* Delivered 30+ client projects, including 5+ full products such as Rizouya (job matching), RH Facile (HR dashboard) and GreenOffice, with mobile and RTL (Arabic) versions where needed.\n\n* Owned delivery from UX through UI to developer handoff, and helped lead and onboard new designers.",
+          "description": "* Designed Sehaty Online, a social network for health volunteers, which won the Silver Award for Best Website Design at the Tunisia Digital Awards 2021.\n\n* Designed high-fidelity wireframes and supported user testing for the UN World Food Programme’s [Last Mile Ecosystem](https://reliefweb.int/report/tunisia/wfp-tunisia-country-brief-october-2020).\n\n* Delivered 30+ client projects, including 5+ full products such as Rizouya (job matching), RH Facile (HR dashboard) and GreenOffice, with mobile and RTL (Arabic) versions where needed.\n\n* Owned delivery from UX through UI to developer handoff, and helped lead and onboard new designers.",
           "media": [
             "groupado-pro-learning-hero.webp",
             "rhfacile-dashboard.webp",
@@ -121,7 +130,7 @@
             "files-shelf-2.webp",
             "files-shelf-3.webp"
           ],
-          "description": "Another itch I had to scratch. Files Shelf is a Raycast extension that lets you collect files and folders from anywhere on your Mac into a virtual “shelf,” then run batch actions: copy all to a folder, move all, or rename with prefix, suffix, numbering, or find/replace. Handles conflicts and works across volumes. Published on the Raycast Store with 280+ installs."
+          "description": "Another itch I had to scratch. Files Shelf is a Raycast extension that lets you collect files and folders from anywhere on your Mac into a virtual “shelf,” then run batch actions: copy all to a folder, move all, or rename with prefix, suffix, numbering, or find/replace. Handles conflicts and works across volumes. Published on the Raycast Store with 300+ installs."
         },
         {
           "id": "personal-website",
@@ -133,7 +142,7 @@
           "media": [
             "personal-website-framer.webm"
           ],
-          "description": "This was meant to be my main personal website and portfolio. I spent countless hours on it, hid many easter eggs, and polished every pixel to perfection. But when I finally got to adding case studies, the site felt over-designed, enough that I worried it was working against me. So I dropped the project and moved to the one you’re on now: based on the good old ReadCV, minimal and straight to the point."
+          "description": "This was meant to be my main personal website and portfolio. I spent countless hours on it, hid many easter eggs, and polished every pixel to perfection. But when I finally got to adding case studies, the site felt over-designed, enough that I worried it was working against me. So I dropped the project and moved to the one you’re on now."
         },
         {
           "id": "table-lamp-mod",

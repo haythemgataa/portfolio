@@ -22,6 +22,7 @@
  */
 
 import { chatAvatarFiles } from './chatBlock';
+import { markdownImageFiles } from './contentTypes';
 
 export type CaseStudySection = {
   /** The `h2`'s text, with any authored ordinal stripped. */
@@ -138,20 +139,9 @@ export function parseCaseStudy(markdown: string): CaseStudyDoc {
  * disk: the page resolves these to render them, and the Studio's counter has to know about them
  * without ever rendering the study.
  *
- * The regex is rebuilt per call — a shared `g` regex carries `lastIndex` and would skip matches
- * depending on who ran it last, the same trap `tokenPattern()` documents.
- *
- * Only bare filenames count. An absolute or protocol-relative URL is somebody else's file and
- * naming it here would have the counter protecting something that is not in the pool.
+ * The image parser is `markdownImageFiles()` in `contentTypes.ts`, shared with the home page's
+ * conversation, which holds pool references in prose the same way.
  */
 export function caseStudyImageFiles(markdown: string): string[] {
-  const pattern = /!\[[^\]]*\]\(\s*([^)\s]+)(?:\s+"[^"]*")?\s*\)/g;
-  const files: string[] = [];
-  let match: RegExpExecArray | null;
-  while ((match = pattern.exec(markdown)) !== null) {
-    const src = match[1];
-    if (/^[a-z][a-z0-9+.-]*:/i.test(src) || src.startsWith('//') || src.startsWith('/')) continue;
-    files.push(src);
-  }
-  return [...files, ...chatAvatarFiles(markdown)];
+  return [...markdownImageFiles(markdown), ...chatAvatarFiles(markdown)];
 }

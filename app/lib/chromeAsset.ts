@@ -28,7 +28,7 @@ import { join } from 'path';
  * changed. A content hash is stable across checkouts by construction.
  *
  * Server-only — it reads from disk, so it must not be imported by a client component. That is why
- * it is not in `lib/site.ts` beside `SITE_URL` and `pageTitle()`, which `ProfileHeader` pulls
+ * it is not in `lib/site.ts` beside `SITE_URL` and `pageTitle()`, which `ChatHeader` pulls
  * into the browser.
  */
 

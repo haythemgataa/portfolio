@@ -5,13 +5,10 @@
   display: flex;
   flex-direction: column;
   gap: 60px;
-  /* Nothing: the air below the tab bar is `--tab-bar-gap-bottom` now, and it is padding on the
-     bar's sticky wrapper rather than a margin, so anything here would *add* to it instead of
-     collapsing into it — and the CV's teaser, which declares none, would then start closer to
-     the bar than this list does. It used to be 36px and it used to be invisible, shadowed by
-     About's larger `margin-bottom` collapsing against it while About still rendered below the
-     bar. Removing it is what keeps the two routes starting at the same height. */
-  margin-top: 0;
+  /* The air under the signature, which opens this page as it opens the home page (the layout
+     renders it). The filter bar takes the same when it is shown, and this list then sits its
+     section gap under the bar instead (`.filter + .list`). */
+  margin-top: 32px;
   /* And its *last* section's trailing padding, so the footer below lands the same distance from
      the content on both routes. Without it the gallery's footer sat tight against the final
      caption while the CV's had 60px of section padding above it. */
@@ -61,23 +58,28 @@
 /* Reserves the item's height from its intrinsic aspect ratio so the page does not shift
    as media loads during a long scroll.
 
-   The media sits flush to the frame's edge — no rim — and the shadow is what lifts it off the
-   page: a half-pixel ring hugging the corner, and a soft drop below it. Two things about that:
+   The media sits flush to the frame's edge — no rim — and the edge is the site's lifted edge
+   (`--edge-ink` in globals.css): a 1px outline just outside the frame, translucent so the soft
+   shadow under it shows through, which reads as the shadow beginning rather than as a border. It
+   replaced a half-pixel spread ring plus an inner hairline, which together drew a line where the
+   picture met the page. Two things about it:
 
-   - **The ring is a spread, not a blur**, so it reads as a crisp edge rather than a glow. It is
-     doing the job an outer hairline would, which is why the frame needs no border of its own.
-   - **`overflow: hidden` clips the media to the rounded corner, not this element's own shadow.**
-     A box-shadow paints outside the border box regardless of the element's overflow, and nothing
-     above it in the list clips either, so the drop is whole. */
+   - **The outline is the only line.** The inner hairline went with the ring: drawn just inside
+     the edge it sat against the outline and doubled it. In dark, where the shadow barely
+     registers, the outline's white ink is what carries the edge.
+   - **`overflow: hidden` clips the media to the rounded corner, not this element's own outline or
+     shadow.** Both paint outside the border box regardless of the element's overflow, and nothing
+     above it in the list clips either. */
 .frame {
   width: 100%;
   position: relative;
   overflow: hidden;
   border-radius: var(--frame-radius);
   background-color: var(--background-muted);
+  outline: 1px solid var(--edge-ink);
   box-shadow:
-    0 0 0 0.5px rgba(2, 6, 23, 0.08),
-    0 2px 8px 0 rgba(2, 6, 23, 0.04);
+    0 1px 2px rgba(2, 6, 23, 0.05),
+    0 4px 14px rgba(2, 6, 23, 0.07);
 }
 
 .frame img,
@@ -95,8 +97,8 @@
    list it sits. See the note in Gallery.tsx.
 
    Absolutely positioned *after* the video in source order, so it covers it without needing a
-   z-index; `.frame::after` is a positioned pseudo-element declared later still, so the frame's
-   hairline goes on painting over both. `pointer-events: none` matters here rather than being a
+   z-index. The frame's edge is an outline outside the frame, so nothing has to paint over the
+   poster to keep it. `pointer-events: none` matters here rather than being a
    formality: under reduced motion the video shows native controls, and this sits directly on
    top of them until it fades. */
 .poster {
@@ -118,17 +120,6 @@
   }
 }
 
-/* The media's own edge, drawn just inside it so a near-white screenshot does not run straight
-   into the page. With no rim, `inset: 0` is the frame's border box exactly, so `inherit` is again
-   the right radius — the hairline and the frame trace the same curve. */
-.frame::after {
-  position: absolute;
-  inset: 0;
-  content: '';
-  border: 1px solid var(--border);
-  border-radius: inherit;
-  pointer-events: none;
-}
 
 /* Playback position, shown while a video is hovered.
    Much taller than the bar it holds, and carrying a scrim in its own background: these videos
@@ -366,6 +357,8 @@
   position: sticky;
   top: var(--sticky-top);
   z-index: 15;
+  /* The list's air under the signature, which the bar takes when it comes first. */
+  margin-top: 32px;
   /* `.sectionHeader`'s box, restated from the same tokens rather than from its resolved pixels —
      both pin at `--sticky-top`, so any difference here reads as one of them sitting closer to the
      tab bar than the other. With no padding at all this bar's label baseline sat 12.4px above a

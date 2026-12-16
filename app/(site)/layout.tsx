@@ -1,19 +1,19 @@
 import type { Metadata } from "next";
 import "../globals.css";
 import styles from "../layout.module.css";
-import About from "../About";
 import Analytics from "../Analytics";
 import EdgeGlow from "../EdgeGlow";
 import GlowReturnScript, { returnColours } from "../GlowReturnScript";
-import ProfileHeader from "../ProfileHeader";
+import ChatHeader from "../ChatHeader";
+import HeroMorph from "../HeroMorph";
+import { HeroSignature } from "../Hero";
 import SiteFooter from "../SiteFooter";
-import Tabs from "../Tabs";
 import ThemeScript from "../ThemeScript";
+import HoverIntentScript from "../HoverIntentScript";
 import ThemeSwitch from "../ThemeSwitch";
 import { switzer } from "../lib/font";
 import { chromeAssetUrlIfPresent, faviconIcons } from "../lib/chromeAsset";
 import { loadProfileData } from "../lib/contentLoader";
-import { isAddressContact } from "../lib/contentTypes";
 import { hasGalleryItems } from "../lib/galleryLoader";
 import { ogImages } from "../lib/ogImage";
 import { IS_PRODUCTION_DEPLOY, PORTFOLIOS_HERE_URL, SITE_URL, pageTitle } from "../lib/site";
@@ -105,21 +105,24 @@ export default async function RootLayout({
      `suppressHydrationWarning` covers exactly one element's own attributes and text, not its
      subtree, so nothing below is silenced.
 
-     Gated on the same flag as the script rather than set unconditionally: on the production
-     branch no script is emitted, nothing mutates this element, and a genuine `<html>` mismatch
-     there should still be reported. The suppression is kept as narrow as its cause.
+     It was gated on the same flag as the theme script, while that script was the only thing that
+     touched this element. `HoverIntentScript` now writes a class here on every branch, production
+     included, for the same reason and with the same consequence, so the suppression is on
+     everywhere. It still covers this one element's own attributes and nothing below it.
 
      A plain block comment rather than a JSX one, and that is not a style choice: a JSX comment is
      an expression container, valid only among an element's children, so at the top of a
      `return (` it does not parse. */
   return (
-    <html lang="en" className={switzer.variable} suppressHydrationWarning={THEME_SWITCH_ENABLED}>
+    <html lang="en" className={switzer.variable} suppressHydrationWarning>
       <head>
         {/* Applies a stored theme before the first paint, so a forced dark never flashes light on
             the way in — see ThemeScript.tsx for why it is inline and blocking. It is a component
             rather than a literal here because `global-not-found.tsx` bypasses this layout and has
             to emit the same script itself, and two copies of one string is one copy too many. */}
         <ThemeScript />
+        {/* Hover effects wait for the pointer to really move — see HoverIntentScript.tsx. */}
+        <HoverIntentScript />
         {/* Hands the CV's glow a study's colour when the reader has just come back from that
             study, so it can turn back into the sweep. Inline and blocking for the same reason as
             the theme, and it renders nothing when no study has a colour of its own. */}
@@ -137,11 +140,12 @@ export default async function RootLayout({
         <div className={styles.page}>
           <div
             className={styles.column}
-            // Where sticky section headers park. The tab bar is the only thing above them,
-            // and it is not rendered at all while the gallery is empty — in which case they
-            // belong at the very top instead of below a bar that is not there.
+            // Sticky elements below park under the conversation header, which is always there.
+            // The header sits flush with the top of the document, so the column's top padding
+            // goes: a chat header starts at the window's edge.
             style={{
-              '--sticky-top': showGallery ? 'var(--tab-bar-stuck-height)' : '0px',
+              '--sticky-top': 'var(--chat-header-height)',
+              paddingTop: 0,
             } as React.CSSProperties}>
             {/* Drawn in CSS, not loaded. Sized against this column rather than the viewport
                 so the glow lands on the content at every browser width, and nested in two
@@ -172,22 +176,33 @@ export default async function RootLayout({
                 What must stay *below* the bar is anything that differs per route, and the CV's
                 gallery teaser is the case that proves it: 500px of CV-only content up here
                 moved the bar by exactly that much between the two tabs. */}
-            <ProfileHeader profile={cv.profile} />
-            <About about={cv.profile.about} />
-            <Tabs
-              showGallery={showGallery}
+            {/* The conversation header: a floating capsule with the name (which opens a contact
+                card holding the links), the pages as a segmented control, and the CV. It replaces
+                the old tab bar, whose message button became the chat input on `/`. Its drop, which
+                is the one thing above it, is the same on both routes. */}
+            <ChatHeader
+              photoUrl={cv.profile.profilePhoto}
+              displayName={cv.profile.displayName}
+              status={cv.profile.bylineSegments}
+              availability={cv.profile.availability}
+              contacts={cv.contact.items}
               // `public/cv.pdf`, if one has been put there: chrome at the `public/` root rather
-              // than in the media pool, which is reference-counted against `media.json` and would
-              // report a file with no content record as an orphan to sweep. Named for the person on
-              // the way out, since that is the folder it lands in.
+              // than in the media pool. Named for the person on the way out.
               cv={cvUrl ? { url: cvUrl, filename: `${cv.profile.displayName} CV.pdf` } : null}
-              contactEmail={cv.contact.items.find(isAddressContact)?.handle}
+              showGallery={showGallery}
             />
+            {/* The name, written across the header's print: the opening's other half, and the
+                page's heading. Here rather than in each page because both pages open with it, and
+                in the layout a switch leaves it drawn where it is instead of drawing it again. */}
+            <HeroSignature displayName={cv.profile.displayName} />
+            {/* Renders nothing: it turns the scroll into the header's morph and the signature's
+                fade. Here for the same reason as the two it drives, so a switch leaves it running. */}
+            <HeroMorph />
             {children}
             {/* Below the bar, so unlike the header it does not have to be identical per route —
-                it is here rather than in `Profile.tsx` because it closes the *page*, and the
+                it is here rather than in the home page because it closes *every* page, and the
                 gallery would otherwise just stop after its last item. */}
-            <SiteFooter location={cv.profile.locationSegments} />
+            <SiteFooter location={cv.profile.locationSegments} contacts={cv.contact.items} />
           </div>
         </div>
         {/* Outside `.page` because it is `fixed` and belongs to the session rather than the

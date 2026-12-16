@@ -57,6 +57,11 @@
   animation-delay: calc(var(--signature-delay) + var(--start) * var(--signature-duration));
 }
 
+/* Drawn once per page load: back from the gallery the name is already there. See `HeroMorph`. */
+:global(:root[data-opening-played]) .nib {
+  animation: none;
+}
+
 @keyframes sign {
   from {
     stroke-dashoffset: 1;

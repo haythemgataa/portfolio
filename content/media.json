@@ -9,7 +9,15 @@
       "width": 192,
       "height": 192
     },
+    "avatar-brian.webp": {
+      "width": 192,
+      "height": 192
+    },
     "avatar-haythem.webp": {
+      "width": 192,
+      "height": 192
+    },
+    "avatar-nabil.webp": {
       "width": 192,
       "height": 192
     },
@@ -26,6 +34,10 @@
     "base-models-filter.webp": {
       "width": 2560,
       "height": 1440
+    },
+    "biontech-tile.svg": {
+      "width": 84,
+      "height": 84
     },
     "board-setup-net-classes-dragging.webp": {
       "width": 2560,
@@ -64,6 +76,10 @@
     "claude-logo.svg": {
       "width": 80,
       "height": 80
+    },
+    "claude-tile.svg": {
+      "width": 84,
+      "height": 84
     },
     "clicky.webp": {
       "width": 2000,
@@ -108,6 +124,14 @@
       "width": 2560,
       "height": 1440
     },
+    "deeppcb-demo-dark.webp": {
+      "width": 2000,
+      "height": 1087
+    },
+    "deeppcb-demo.webp": {
+      "width": 2000,
+      "height": 1087
+    },
     "deeppcb-legacy-board-viewer.webp": {
       "width": 2560,
       "height": 1440
@@ -136,6 +160,10 @@
     "deeppcb-stickers.webp": {
       "width": 1360,
       "height": 1200
+    },
+    "deeppcb-tile.svg": {
+      "width": 84,
+      "height": 84
     },
     "deeppcb-v4-explorer.webp": {
       "width": 2172,
@@ -193,6 +221,10 @@
       "width": 2560,
       "height": 1440
     },
+    "dribbble-tile.svg": {
+      "width": 84,
+      "height": 84
+    },
     "ecole-polytechnique-sousse.webp": {
       "width": 984,
       "height": 984,
@@ -202,9 +234,17 @@
       "width": 1800,
       "height": 1200
     },
+    "email-tile.svg": {
+      "width": 84,
+      "height": 84
+    },
     "figma-logo.svg": {
       "width": 80,
       "height": 80
+    },
+    "figma-tile.svg": {
+      "width": 84,
+      "height": 84
     },
     "files-shelf-1.webp": {
       "width": 2000,
@@ -229,9 +269,17 @@
       "width": 80,
       "height": 80
     },
+    "framer-tile.svg": {
+      "width": 84,
+      "height": 84
+    },
     "galeries-live-app-landing.webp": {
       "width": 2560,
       "height": 1440
+    },
+    "github-tile.svg": {
+      "width": 84,
+      "height": 84
     },
     "gomycode-hackathon-1.webp": {
       "width": 661,
@@ -246,6 +294,10 @@
     "gomycode-logo.svg": {
       "width": 80,
       "height": 80
+    },
+    "gomycode-tile.svg": {
+      "width": 84,
+      "height": 84
     },
     "greenoffice-concept-page.webp": {
       "width": 2560,
@@ -271,6 +323,10 @@
     "instadeep-logo.svg": {
       "width": 80,
       "height": 80
+    },
+    "instadeep-tile.svg": {
+      "width": 84,
+      "height": 84
     },
     "instanovo-404-page-poster.webp": {
       "width": 1600,
@@ -324,6 +380,10 @@
       "width": 1920,
       "height": 1080
     },
+    "linkedin-tile.svg": {
+      "width": 84,
+      "height": 84
+    },
     "main-screen.webp": {
       "width": 2560,
       "height": 1440
@@ -373,6 +433,10 @@
       "width": 80,
       "height": 80
     },
+    "polytechnique-tile.svg": {
+      "width": 84,
+      "height": 84
+    },
     "profile.webp": {
       "width": 192,
       "height": 192
@@ -392,6 +456,10 @@
     "rive-logo.svg": {
       "width": 80,
       "height": 80
+    },
+    "rive-tile.svg": {
+      "width": 84,
+      "height": 84
     },
     "rizouya-job-matching-homepage.webp": {
       "width": 2560,
@@ -448,6 +516,14 @@
       "height": 959,
       "framed": false
     },
+    "twitter-tile.svg": {
+      "width": 84,
+      "height": 84
+    },
+    "unsplash-tile.svg": {
+      "width": 84,
+      "height": 84
+    },
     "we-are-kairouan-hero.webp": {
       "width": 1270,
       "height": 643,
@@ -471,6 +547,10 @@
     "wearemoon-logo.svg": {
       "width": 80,
       "height": 80
+    },
+    "wearemoon-tile.svg": {
+      "width": 84,
+      "height": 84
     }
   }
 }

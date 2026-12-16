@@ -28,7 +28,7 @@ import DuotoneIcon, { type DuotoneMark } from "./DuotoneMark";
  * screen that is 0.012 of a device pixel, which is why the clip is not worth carrying.
  *
  * `caseStudies` is the pinned case studies block's. Like contact, that block lives outside
- * `sections[]` and has no `key` in the file, so `Profile.tsx` passes the literal. The name was
+ * `sections[]` and has no `key` in the file, so the Studio's `CvCanvas.tsx` passes the literal. The name was
  * chosen before the block existed, to match what the Studio would derive by camel-casing a section
  * labelled "Case Studies", which is why it lines up with no second entry.
  */

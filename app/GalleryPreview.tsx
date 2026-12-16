@@ -17,8 +17,8 @@ import type { ResolvedMedia } from "./lib/contentTypes";
  * up there, on the CV only, moved the bar 500px between routes and made it jump on every tab
  * switch. Below the bar, content is free to differ per route and the bar does not move.
  *
- * It is rendered by `Profile.tsx` (the CV page) rather than the layout, which is what lets it
- * be CV-only without asking which route is being rendered. `"use client"` is here for the
+ * It is rendered by the CV page — today only the Studio's canvas, `CvCanvas.tsx` — rather than
+ * the layout, which is what lets it be CV-only without asking which route is being rendered. `"use client"` is here for the
  * blur-up state below, nothing else.
  */
 

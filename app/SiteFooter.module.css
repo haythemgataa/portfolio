@@ -19,6 +19,137 @@
   padding-bottom: 60px;
 }
 
+/* **The profiles, as a row of pills sharing the column's width**, above the footer's lines.
+   Equal shares (`flex: 1 1 0`), so the row is one even band whatever the names' lengths, and it
+   lines up with the column's edges like the lines under it. Each pill is the header's segmented
+   control at rest — the muted fill with the `--border` hairline drawn inside its edge, so nothing
+   moves — stepping to `--background-hover` under the pointer. A list, so a screen reader announces
+   how many there are.
+
+   **The margins put the pills with the footer rather than with the chat.** 4px above, on top of
+   the footer's 16px padding and the input's 20px foot, so 40px from the input on `/`; 16px below,
+   to the line box of the date and the place, whose capitals sit about 7px further down. They were
+   36px and 24px, and the pills read as a toolbar hanging off the input. A margin rather than more
+   footer padding, because `.footer`'s 16px is what the gallery's list is measured against and the
+   Studio's canvas shares it. */
+.socials {
+  display: flex;
+  gap: 8px;
+  margin: 4px 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+/* A size container, so the pill can ask how wide its own share is (see `.socialLabel`). Its width
+   comes from the row's flex shares rather than from its content, so containing it costs nothing. */
+.socialItem {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+/* The label is a control's, so it takes `--weight-action` and the tab size like every control label
+   on the site. */
+.social {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  outline: 1px solid var(--border);
+  outline-offset: -1px;
+  background-color: var(--background-muted);
+  color: var(--foreground-secondary);
+  font-size: var(--tab-type-size);
+  font-weight: var(--weight-action);
+  text-decoration: none;
+  transition: background-color 150ms ease, color 150ms ease, scale 250ms var(--ease-spring);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.social:active {
+  scale: var(--press-scale);
+}
+
+/* Gated, never the rest state — on touch `:hover` sticks after a tap. */
+@media (hover: hover) {
+  .social:hover {
+    background-color: var(--background-hover);
+    color: var(--foreground-primary);
+  }
+}
+
+.social:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+
+.socialIcon {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+}
+
+.socialLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* **Where a share is too narrow for its name, the pills are marks alone.** The test is the pill's
+   own width, not the window's, because it is the share that runs out: 108px is the 12px padding
+   either side, the 16px mark, the 8px gap and "Unsplash", the longest name today at 60px. Below it
+   the names were clipped to "Li…" and "Un…" — at 560px wide each share is 96px, and a phone's are
+   61px. The name stays as the link's accessible name, hidden the way `.srOnly` hides text rather
+   than removed, so a screen reader still hears where it goes. A longer name added to the profiles
+   means raising the figure. */
+@container (max-width: 107.98px) {
+  .socialLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .social {
+    transition: none;
+  }
+}
+
+/* **The site's lines: the date at one end, the place at the other, the colophon under the place.**
+   `.row` is shared with the Studio's canvas, which still lays out the older arrangement below, so
+   the site's is a modifier rather than an edit to it.
+   Plain `baseline`, the first line's, puts the date on the place's line — the right stack's first.
+   The date then stands alone on its side, with only the cursor's room under it, which is the one
+   thing the date needs; the colophon's line sits at the far end from the hand.
+   Two classes, because `.row` is declared further down this file with its own `align-items` and
+   the same specificity would leave it the winner. */
+.row.rowDateFirst {
+  align-items: baseline;
+}
+
+/* The place over the colophon, both against the column's right edge. `align-items: flex-end` also
+   keeps `.location`, a button and so a flex item that would otherwise stretch, exactly as wide as
+   its text — the hit area of a reveal should be the words it reveals. */
+.stackEnd {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  row-gap: 4px;
+  min-width: 0;
+}
+
 /* The place and the date at one end, stacked, and the colophon at the other.
 
    **This carried `flex-wrap: wrap-reverse` and no longer does, and the reason it was there has

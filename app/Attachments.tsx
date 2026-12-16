@@ -6,7 +6,6 @@ import Scrollbar from "./Scrollbar";
 import Lightbox from "./Lightbox";
 import { AnimatePresence } from "framer-motion";
 import { useScrollBoost } from 'react-scrollbooster';
-import isMobile from "./isMobile";
 import useResizeObserver from "use-resize-observer";
 import { useHasHover } from "./useHasHover";
 import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
@@ -14,6 +13,7 @@ import styles from "./Attachments.module.css";
 import glow from "./EdgeGlow.module.css";
 
 import { cloudflareImageUrl, THUMBNAIL_SHARPEN } from "./lib/cloudflareImage";
+import { PrintHairline, PrintSkin, printPaths } from "./smoothCorners";
 
 /** Height of the thumbnail row. Every thumbnail's width follows from it and the media's ratio. */
 const THUMBNAIL_HEIGHT = 90;
@@ -29,10 +29,9 @@ const THUMBNAIL_HEIGHT = 90;
  * for — so `imageBox` is now the only thing that distinguishes them.
  */
 const THUMBNAIL_BORDER = 2;
+/** The thumbnail's corner radius: the stylesheet's `--thumb-radius`, and a smooth thumbnail's skin. */
+const THUMBNAIL_RADIUS = 10;
 const THUMBNAIL_PADDING = 12;
-
-/** Total inset from the frame's outer edge to the image on every side. */
-const THUMBNAIL_INSET = THUMBNAIL_BORDER + THUMBNAIL_PADDING;
 
 /**
  * The shape every matted thumbnail takes, whatever the media's own ratio. Locking it is the
@@ -126,7 +125,7 @@ const Chevron = () => (
  * the badge's own `place-items: center` does the rest, and nothing outside this path should be
  * nudging it.
  */
-const PlayGlyph = () => (
+export const PlayGlyph = () => (
   <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
     <path
       d="M3.35 2.9 7.15 5 3.35 7.1Z"
@@ -163,10 +162,10 @@ function thumbnailRatio(media: Measured): number {
  * a bar down each side — about 1.4px at 90px tall, which is exactly what appeared when the rim
  * was extended to unmatted thumbnails.
  */
-function thumbnailWidth(media: Measured, height: number): number {
+export function thumbnailWidth(media: Measured, height: number, rim: number = THUMBNAIL_BORDER): number {
   if (media.framed) { return Math.round(MATTED_RATIO * height) }
-  const inner = height - THUMBNAIL_BORDER * 2;
-  return Math.round(thumbnailRatio(media) * inner) + THUMBNAIL_BORDER * 2;
+  const inner = height - rim * 2;
+  return Math.round(thumbnailRatio(media) * inner) + rim * 2;
 }
 
 /**
@@ -176,8 +175,10 @@ function thumbnailWidth(media: Measured, height: number): number {
  * shape and not the mat's: a shadow around the padded box would outline the mat's inner edge
  * with wash showing inside it.
  */
-function imageBox(media: Measured, frameWidth: number, frameHeight: number) {
-  const available = { width: frameWidth - THUMBNAIL_INSET * 2, height: frameHeight - THUMBNAIL_INSET * 2 };
+export function imageBox(media: Measured, frameWidth: number, frameHeight: number, rim: number = THUMBNAIL_BORDER) {
+  // Total inset from the frame's outer edge to the image on every side.
+  const inset = rim + THUMBNAIL_PADDING;
+  const available = { width: frameWidth - inset * 2, height: frameHeight - inset * 2 };
   const ratio = thumbnailRatio(media);
   if (ratio > available.width / available.height) {
     return { width: available.width, height: Math.round(available.width / ratio) };
@@ -189,9 +190,9 @@ type AttachmentsProps = {
   attachments: Array<any>,
   label?: string,
   /**
-   * True for the one row that is on screen when the page loads. Decided in `Profile.tsx`,
-   * which is the only place that knows where a row sits in the document — a row cannot tell
-   * from its own index, because every item renders its own.
+   * True for the one row that is on screen when the page loads. Decided by whoever lays the rows
+   * out (the Studio's `CvCanvas.tsx`), the only place that knows where a row sits in the
+   * document — a row cannot tell from its own index, because every item renders its own.
    */
   priority?: boolean,
   /**
@@ -218,6 +219,34 @@ type AttachmentsProps = {
    * false`) pauses the advance with nothing to keep in step. Omitted under reduced motion.
    */
   advance?: { ms: number, running: boolean, onDone: () => void },
+  /**
+   * The row's height in CSS px. Absent — the CV and a case study — it is `THUMBNAIL_HEIGHT`. The
+   * home page's conversation asks for taller thumbnails, since there the row is the picture rather
+   * than a footnote under a heading. Every width, request size and inset below is derived from it.
+   */
+  height?: number,
+  /**
+   * The white rim's width in CSS px. Absent, `THUMBNAIL_BORDER`. The conversation asks for a thicker
+   * one, so its larger thumbnails read as prints. Like the height, it feeds the width, the resize
+   * request and the `--thumb-border` the stylesheet reads, so the three cannot disagree.
+   */
+  rim?: number,
+  /**
+   * Whether to draw the thin scroll indicator under the row. Absent, it is drawn. The conversation
+   * turns it off: there the row already says it scrolls through its edge fades and arrows, and the
+   * indicator's line and margin made the space under a row 10px deeper than the space above it.
+   */
+  scrollbar?: boolean,
+  /**
+   * Smooth (squircle) corners, through Lisse — the conversation's, where every bubble and tile
+   * already has them. Absent, the corners are CSS's circles, as on a case study.
+   *
+   * A thumbnail's size is known at render, so its shapes are computed then and need no measuring:
+   * the outline, the rim and the mat are drawn as one SVG behind the picture (`PrintSkin`), the
+   * picture is clipped to the rim's inner squircle, and the hairline is redrawn over its edge. The
+   * button keeps its border's width, so every size and inset below is unchanged.
+   */
+  smooth?: boolean,
 };
 const Attachments: React.FC<AttachmentsProps> = ({
   attachments,
@@ -226,6 +255,10 @@ const Attachments: React.FC<AttachmentsProps> = ({
   onSelect,
   activeIndex,
   advance,
+  height = THUMBNAIL_HEIGHT,
+  rim = THUMBNAIL_BORDER,
+  scrollbar = true,
+  smooth = false,
 }) => {
   const [lightboxState, setLightboxState] = useState({
     open: false,
@@ -279,7 +312,11 @@ const Attachments: React.FC<AttachmentsProps> = ({
         containerRef.current.scrollLeft = data.position.x;
       }
     },
-    shouldScroll: () => { return !isMobile() }
+    // A mouse press drags; a touch is left to native scrolling, which already does the right thing
+    // there. Asked of the press itself, not of the device: this was `!isMobile()`, which reads touch
+    // *capability* once per page load, so a touchscreen laptop — or a page loaded under a phone
+    // emulation and resized back — could not be dragged with a mouse at all.
+    shouldScroll: (_state, event) => event.type === 'mousedown'
   });
 
   const updateScrollbooster = () => {
@@ -372,7 +409,7 @@ const Attachments: React.FC<AttachmentsProps> = ({
       <div
         className={styles.attachments}
         style={{
-          paddingTop: THUMBNAIL_HEIGHT
+          paddingTop: height
         }}
       >
         {/* Scrollbooster drives this by assigning `scrollLeft` directly, which fires `scroll`
@@ -395,7 +432,9 @@ const Attachments: React.FC<AttachmentsProps> = ({
                       })}
                   media={media}
                   key={media.url}
-                  height={THUMBNAIL_HEIGHT}
+                  height={height}
+                  rim={rim}
+                  smooth={smooth}
                   index={index}
                   total={attachments.length}
                   label={label}
@@ -432,10 +471,12 @@ const Attachments: React.FC<AttachmentsProps> = ({
           </button>
         )}
       </div>
-      <Scrollbar
-        scrollview={containerRef}
-        innerChild={scrollRef}
-        inlineStyle={{ marginTop: advance ? SCROLLBAR_GAP_UNDER_ADVANCE : SCROLLBAR_GAP }}/>
+      {scrollbar && (
+        <Scrollbar
+          scrollview={containerRef}
+          innerChild={scrollRef}
+          inlineStyle={{ marginTop: advance ? SCROLLBAR_GAP_UNDER_ADVANCE : SCROLLBAR_GAP }}/>
+      )}
       <AnimatePresence>
         {lightbox}
       </AnimatePresence>
@@ -446,6 +487,8 @@ const Attachments: React.FC<AttachmentsProps> = ({
 type AttachmentProps = {
   media: any,
   height: number,
+  rim: number,
+  smooth?: boolean,
   onClick: () => void,
   index: number,
   total: number,
@@ -460,6 +503,8 @@ type AttachmentProps = {
 const Attachment: React.FC<AttachmentProps> = ({
   media,
   height,
+  rim,
+  smooth = false,
   onClick,
   index,
   total,
@@ -489,7 +534,7 @@ const Attachment: React.FC<AttachmentProps> = ({
   // The displayed box, which is what the resize request must ask for. Asking for a square
   // box (the previous behaviour) makes Cloudflare constrain by the wrong axis and return
   // fewer pixels than the thumbnail needs, so the browser upscales and it looks soft.
-  const displayWidth = thumbnailWidth(media, height);
+  const displayWidth = thumbnailWidth(media, height, rim);
 
   // Matted: the image is inset on every side, so the request is for its box inside the mat,
   // not for the frame. Unmatted: it fills the frame *inside the border* — `box-sizing:
@@ -497,15 +542,18 @@ const Attachment: React.FC<AttachmentProps> = ({
   // smaller than the frame by the border on each side. Asking for the frame would over-fetch
   // and, with `fit: cover`, crop by those two pixels.
   const { width: imageWidth, height: imageHeight } = media.framed
-    ? imageBox(media, displayWidth, height)
+    ? imageBox(media, displayWidth, height, rim)
     : {
-        width: displayWidth - THUMBNAIL_BORDER * 2,
-        height: height - THUMBNAIL_BORDER * 2,
+        width: displayWidth - rim * 2,
+        height: height - rim * 2,
       };
 
   // The box asked for is the media's own ratio either way, so nothing is cropped or
   // letterboxed: matted, it was derived from that ratio; unmatted, the frame carries it.
   const fit = media.framed ? 'contain' : 'cover';
+
+  /** The squircles for a smooth thumbnail, at its own size (Lisse caches the curves). See `smooth`. */
+  const paths = smooth ? printPaths(displayWidth, height, THUMBNAIL_RADIUS, rim) : null;
 
   /**
    * A still for this thumbnail, whatever the media is: the image itself, or a video's poster
@@ -602,8 +650,9 @@ const Attachment: React.FC<AttachmentProps> = ({
         width: displayWidth,
         // The stylesheet's two layers come from the constants above, not from a duplicate
         // pair of numbers that could drift from the resize request.
-        '--thumb-border': `${THUMBNAIL_BORDER}px`,
+        '--thumb-border': `${rim}px`,
         '--thumb-padding': `${THUMBNAIL_PADDING}px`,
+        '--thumb-radius': `${THUMBNAIL_RADIUS}px`,
       } as React.CSSProperties}
       onClick={onClick}
       // Hovering is what fetches a video's preview. `useHasHover` gates the mount rather than
@@ -632,7 +681,12 @@ const Attachment: React.FC<AttachmentProps> = ({
       // an element the hover state transforms. An active thumbnail is transformed whether or not
       // it is hovered, so it asks for them on every frame instead, as the profile photo does.
       data-edge-glow-local={active ? "always" : ""}
+      data-smooth={paths ? "" : undefined}
+      // A hook for whoever lays the row out — the conversation animates its thumbnails out of a
+      // stack — so it need not reach for this module's hashed class names.
+      data-thumbnail=""
       className={`${styles.media} ${glow.ringUnder}`}>
+      {paths && <PrintSkin className={styles.skin} paths={paths} />}
       {/* Sized to the image's box, so the shadow falls under the image rather than around the
           mat. It cannot go on the img itself: with `object-fit`, the element's border box is
           still the whole frame — only the bitmap inside it is inset — so a shadow there would
@@ -642,9 +696,14 @@ const Attachment: React.FC<AttachmentProps> = ({
           it over the whole frame and these are ignored. */}
       <span
         className={styles.frame}
-        style={media.framed ? { width: imageWidth, height: imageHeight } : undefined}>
+        style={media.framed
+          ? { width: imageWidth, height: imageHeight }
+          : paths ? { clipPath: paths.faceClip } : undefined}>
         {item}
       </span>
+      {/* The hairline at the picture's edge, which `::after` draws as a CSS border on a circular
+          corner. */}
+      {paths && <PrintHairline className={styles.hairline} paths={paths} />}
       {advance && (
         <span
           className={styles.advance}

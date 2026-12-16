@@ -40,6 +40,6 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const { name, email, message } = parsed.value;
-  console.log(`[contact] would send: from ${name} <${email}>, ${message.length} characters`);
+  console.log(`[contact] would send: from ${name || '(no name)'} <${email || 'no email'}>, ${message.length} characters`);
   return Response.json({ ok: true });
 }

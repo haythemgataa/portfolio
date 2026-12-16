@@ -61,6 +61,39 @@
   opacity: 1;
 }
 
+/* The conversation header's (`rise`): drawn in full, and faded in as a whole with the scroll over
+   the `--header-band-rise` after the header docks, with the band behind the header
+   (`ChatHeader.module.css`'s `.band`, which says why). The opacity is on the element rather than on
+   its `::after` so that `HeroMorph` can write it here without it having to be inherited, and so the
+   compositor can run it. */
+.fade[data-rise] {
+  opacity: var(--hero-band);
+}
+
+.fade[data-rise]::after {
+  opacity: 1;
+  transition: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  .fade[data-rise] {
+    animation-name: fadeRise;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: scroll(root);
+    animation-range: var(--hero-drop) calc(var(--hero-drop) + var(--header-band-rise));
+  }
+}
+
+@keyframes fadeRise {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 /* The self-observing mode's sentinel: a hairline at the top of the content whose leaving the
    viewport *is* the moment something has begun scrolling underneath. Gating on it is what keeps
    the fade from dimming the top of the page at rest. */

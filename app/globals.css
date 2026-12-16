@@ -17,6 +17,34 @@
   initial-value: -15%;
 }
 
+/* The opening's progress, 0 at the top and 1 once the header has formed, written by `HeroMorph` once
+   a frame onto the two elements that read it: the header (which derives its own, inherited `--p`
+   from it) and the signature (its opacity). Where scroll-driven animations are supported, what moves
+   and fades is driven by those instead and this carries the colours and shapes (see
+   `ChatHeader.module.css`).
+
+   **Registered so that it does *not* inherit, and that is the point of registering it.** An
+   unregistered custom property is inherited, so a write restyles the whole subtree under the
+   element it lands on: under the signature that is the 53 elements of its SVG, none of which read
+   it. Non-inherited, a write restyles the element it was written on and nothing below it. The
+   initial value is the top of the page, where the morph starts before the script has run. */
+@property --hero-p {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+/* How far the band behind the docked header has come up, 0 as it docks and 1 once the page has
+   scrolled `--header-band-rise` further. Written by `HeroMorph` only where scroll-driven animations
+   are not supported, onto the band and the fade under it, which each read it as their own opacity;
+   elsewhere those two are scroll-driven animations and nothing writes it. Not inherited, for the
+   reason above. */
+@property --hero-band {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
 :root {
   --type-size: 15px;
   --secondary-type-size: 12px;
@@ -150,6 +178,47 @@
   --green: #10a530;
   --backdrop: rgba(0, 0, 0, .3);
   --backdrop: light-dark(rgba(0, 0, 0, .3), rgba(0, 0, 0, .5));
+
+  /* The conversation's orange, in its three jobs: a fill (the reader's bubbles, the send button,
+     the footer's Figma cursor), orange as text on the page (a thread's label), and the light ink
+     set on that fill. Three tokens because three files share them and a copy per file is a copy
+     that drifts. Theme-independent, like the cursor they came from. The hex before each is the
+     same colour for an engine without `oklch()`. */
+  --accent: #ca3500;
+  --accent: oklch(0.553 0.195 38.402);
+  --accent-ink: #f54900;
+  --accent-ink: oklch(0.646 0.222 41.116);
+  --on-accent: #fff7ed;
+  --on-accent: oklch(0.98 0.016 73.684);
+
+  /* The edge of a thing lifted off the page: a 1px outline drawn just outside it, in an ink
+     translucent enough that the shadow underneath shows through — so the edge reads as the shadow
+     beginning rather than as a drawn border. The conversation's thumbnails, the header capsule,
+     the contact card, the chat input and the gallery's pictures all wear it. */
+  --edge-ink: rgba(2, 6, 23, 0.08);
+  --edge-ink: light-dark(rgba(2, 6, 23, 0.08), rgba(255, 255, 255, 0.1));
+  /* The shadow under the two things that float over the conversation: the header's capsule and the
+     chat input. Four layers rather than two, each twice the last's reach, because a real shadow is
+     dense and close at the contact and wide and faint away from it; two layers made a halo and a
+     smudge with nothing between. The two outer ones are pulled in by a negative spread, so the
+     shadow falls below the thing rather than ringing it, which is what reads as lift. In the edge
+     ink's own hue on the light theme, as the edge is the shadow beginning; black on the dark one.
+     The dark half is about half its first strengths (0.25 / 0.25 / 0.35 / 0.5), which pooled into
+     a black band under the capsule: on a near-black page the lifted edge's white line already
+     carries the lift, and the shadow only has to deepen the ground under it. */
+  --float-shadow:
+    0 1px 1px light-dark(rgba(2, 6, 23, 0.03), rgba(0, 0, 0, 0.12)),
+    0 2px 4px light-dark(rgba(2, 6, 23, 0.04), rgba(0, 0, 0, 0.12)),
+    0 8px 16px -4px light-dark(rgba(2, 6, 23, 0.06), rgba(0, 0, 0, 0.18)),
+    0 18px 36px -12px light-dark(rgba(2, 6, 23, 0.12), rgba(0, 0, 0, 0.26));
+
+  /* Motion, after ja.mt: things that move settle with a spring's small overshoot rather than
+     easing to a stop, and things you press give a little under the finger. `--ease-spring` is for
+     movement (a transform travelling or scaling); colour and opacity keep their plain eases, since
+     a colour that overshoots is a flicker. The press is a `scale`, its own property, so it composes
+     with any transform an element already has instead of replacing it. */
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --press-scale: 0.96;
   /* The tab bar's own geometry, kept here because two other things are measured against
      it: the fade that hangs below it, and `--sticky-top` — the offset every sticky section
      header parks at. Hardcoding the number in three files would let them drift apart silently.
@@ -159,13 +228,34 @@
      while the type was 14px, and at 15px that left the label looking pressed into the pill. The
      labels have since gone back to 14px (`Tabs.module.css`) while the pill kept its 36. */
   --tab-bar-height: 36px;
+  /* The conversation header's whole pinned height (`ChatHeader.module.css`): the capsule with
+     10px of the page's ground above and below it, 72px. Every sticky element below parks at this,
+     which is why it is derived rather than measured — and derived rather than written as 72, so
+     the capsule cannot change height without the band around it following. */
+  --chat-capsule-height: 52px;
+  --chat-header-inset: 10px;
+  --chat-header-height: calc(var(--chat-capsule-height) + 2 * var(--chat-header-inset));
+  /* The opening's drop, on `/` and `/gallery` alike: how far the header sits below its docked place
+     at the top, and so how far the page scrolls while it forms. Three things read it and must agree
+     to the pixel: the spacer that makes the drop (`.heroSpace`), the range of the scroll-driven
+     animations that move the header's parts and fade the signature, and `HeroMorph`, which measures
+     the spacer for the colours and shapes it still drives. Halved on a phone (below). */
+  --hero-drop: 110px;
+  /* How much further the page scrolls, once the header has docked, while the page's ground comes up
+     behind it: the band around the capsule and the fade under it. Over this distance rather than at
+     once, so the glow and the dots at the top of the page are covered as they scroll away instead of
+     being cut off by a band switching on; by the time it is opaque, the glow has scrolled out from
+     under it at every width. Read by the band's and the fade's scroll-driven animations and by
+     `HeroMorph`. */
+  --header-band-rise: 160px;
   /* The tab labels' size, read by `.tab`, its `.pillLabel` twin (which must match it exactly or
      the handover smears) and the 404's Back pill, which restates `.tab`. A step under the prose's
      `--type-size`, at `--weight-action`: the tabs are controls rather than text, and at the
      prose's 15/350 they read as a line of copy that happened to be in pills. */
   --tab-type-size: 14px;
   /* The bar's air *at rest*, and equal on both sides. All of it still belongs to the bar rather
-     than to a neighbour's margin — `Tabs.tsx` renders every pixel of it — but it is no longer all
+     than to a neighbour's margin — the bar's own markup renders every pixel of it (today only on the
+     Studio's canvas, which still draws the CV's tab bar) — but it is no longer all
      in one place, because the resting gap and the pinned gap are now different numbers. See
      `--tab-bar-gap-stuck` below for the split and why it is drawn where it is.
 
@@ -444,6 +534,9 @@
        beside it. The header's own 16px before the Show/Hide control is left alone: that gap
        separates two things which genuinely are separate. */
     --section-title-gap: 4px;
+    /* Half the opening's drop, where the introduction already wraps to twice the lines and the
+       whole opening has less height to spend. */
+    --hero-drop: 56px;
   }
 }
 
@@ -551,6 +644,12 @@ body {
    selector. */
 p {
   text-wrap: pretty;
+}
+
+/* Selected text takes the site's orange, as a tint rather than a fill so the words keep their own
+   colour on either ground. (The visitor's orange bubble overrides it in Conversation.module.css.) */
+::selection {
+  background-color: color-mix(in oklch, var(--accent) 24%, transparent);
 }
 
 a {

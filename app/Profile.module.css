@@ -599,8 +599,8 @@
    does not set the row's height. Double the 20px a `[filename]` token draws inline in a heading,
    which is what makes the two read as different kinds of thing rather than two sizes of one.
 
-   `--item-icon-size` arrives from `Profile.tsx`, which derives the Cloudflare request from the
-   same number — see the constant there, and `.titleIcon` below for the same arrangement.
+   `--item-icon-size` arrives inline from the caller (`ITEM_ICON_SIZE` in the Studio's
+   `CvCanvas.tsx`) — see `.titleIcon` below for the same arrangement.
 
    No border and no radius. These are app icons: the artwork already carries its own squircle on
    transparency, so a frame would trace an edge it has not got and a radius would clip the one it
@@ -728,8 +728,7 @@
    the cap height (5px) puts its middle on the text's middle — so this tracks `--icon-size` and has
    to be revisited if that changes.
 
-   `--icon-size` arrives from Profile.tsx, which derives the resize request from the same number —
-   see the constant there. */
+   `--icon-size` arrives inline from the caller (the Studio's `CvCanvas.tsx`). */
 .titleIcon {
   display: inline-block;
   width: var(--icon-size);

@@ -3,8 +3,8 @@
  *
  * - **`functions/api/contact.ts`**, the Cloudflare Pages Function that actually sends it.
  * - **`app/api/contact/route.studio.ts`**, the dev-only stand-in that lets `npm run dev` exercise
- *   the dialog without a Cloudflare runtime.
- * - **`MessageButton.tsx`**, which reads `MESSAGE_LIMITS` for its `maxLength`s.
+ *   the chat input without a Cloudflare runtime.
+ * - **`ChatComposer.tsx`**, the chat input, which reads `MESSAGE_LIMITS` for its `maxLength`s.
  *
  * One module rather than three copies because the limits are a contract between the browser and
  * the server: a field the form lets you fill to 6,000 characters and the function rejects past
@@ -41,7 +41,9 @@ export type MessageRequest = {
 };
 
 export type Message = {
+  /** Empty when the visitor gave none. */
   name: string,
+  /** Empty when the visitor gave none, in which case there is no `reply_to`. */
   email: string,
   message: string,
   /** The Turnstile response, single-use and verified server-side. */
@@ -88,9 +90,11 @@ export function parseMessage(body: MessageRequest): ParsedMessage {
   const message = text(body.message).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').trim();
   const token = text(body.token).trim();
 
-  if (!name) return { kind: 'invalid', error: 'Add your name.' };
+  // Both are optional: the home page's chat asks for them *after* the message, as a step a visitor
+  // may skip. An empty one is simply absent; a present one still has to be a real shape, because the
+  // email becomes `reply_to` and the name goes into headers.
   if (name.length > MESSAGE_LIMITS.name) return { kind: 'invalid', error: 'That name is too long.' };
-  if (!email || email.length > MESSAGE_LIMITS.email || !EMAIL_SHAPE.test(email)) {
+  if (email && (email.length > MESSAGE_LIMITS.email || !EMAIL_SHAPE.test(email))) {
     return { kind: 'invalid', error: 'That email address does not look right.' };
   }
   if (!message) return { kind: 'invalid', error: 'Write a message first.' };

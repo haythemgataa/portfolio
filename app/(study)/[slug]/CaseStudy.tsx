@@ -82,8 +82,8 @@ const CaseStudy: React.FC<CaseStudyProps> = ({ study, doc, images }) => (
             item icon and the folder card both use, so the card the reader pressed and the page
             it opens name the study the same way. */}
         <div className={styles.titleText}>
-          {/* The page's only `h1`. `ProfileHeader`'s is not rendered on this route, so there is
-              nothing here for it to compete with. */}
+          {/* The page's only `h1`. The home page's, in its hero, is not rendered on this route,
+              so there is nothing here for it to compete with. */}
           <h1 className={styles.title}>{study.title}</h1>
           {study.subtitle ? <p className={styles.subtitle}>{study.subtitle}</p> : null}
         </div>
@@ -102,8 +102,8 @@ const CaseStudy: React.FC<CaseStudyProps> = ({ study, doc, images }) => (
 
     {doc.sections.map((section, index) => (
       // Index keys: the list is derived from the markdown and rebuilt whenever the file changes,
-      // so there is no identity to preserve across renders — the same call `headingSegments`
-      // makes in `Profile.tsx`.
+      // so there is no identity to preserve across renders — the same call the Studio's canvas
+      // makes for `headingSegments`.
       <section key={index} className={profile.profileSection}>
         <div className={profile.sectionHeader}>
           {/* In the study's colour, as the badge and the glow are. A study on the fallback ink

@@ -25,15 +25,19 @@
  * **It credits what a reader could not infer, and nothing else.** TypeScript and CSS Modules were
  * here and are gone: naming them says nothing a developer looking at a 2026 Next.js site does not
  * already assume, and a colophon padded with the obvious is one nobody reads to the end of.
- * The test for an entry is whether someone would be surprised to learn it — a shut-down platform
- * this layout descends from passes, a type system does not.
+ * The test for an entry is whether someone would be surprised to learn it — a library that draws
+ * the corners passes, a type system does not.
+ *
+ * **It lists what ships, not what the site once was.** Read.cv led the list while the home page was
+ * a rebuild of its layout; the home page is a conversation now, so the entry went, and so did the
+ * traced signature face, which only the old header drew.
  */
 
 export type Credit = {
   name: string,
   /**
-   * What it does here — or, for `Foundation`, what it was. Sentence case, because these read as
-   * short statements beside the name rather than as labels.
+   * What it does here. Sentence case, because these read as short statements beside the name
+   * rather than as labels.
    */
   note?: string,
   href?: string,
@@ -45,19 +49,6 @@ export type CreditGroup = {
 };
 
 export const COLOPHON: CreditGroup[] = [
-  /**
-   * First, because it is the only entry that is not a tool: everything below is something the site
-   * is built *with*, and this is what it is built *after*. `README.md` has said since the repo
-   * existed that the layout and interaction design started as a rebuild of Read.cv; the platform
-   * has since shut down, which is why the entry reads as an epitaph and why it carries no `href` —
-   * its domain answers 402.
-   */
-  {
-    label: 'Foundation',
-    items: [
-      { name: 'Read.cv', note: 'Rest in peace, you served me well' },
-    ],
-  },
   {
     label: 'Built with',
     items: [
@@ -69,7 +60,9 @@ export const COLOPHON: CreditGroup[] = [
     label: 'Libraries',
     items: [
       { name: 'Framer Motion', note: 'The lightbox and its carousel', href: 'https://motion.dev' },
-      { name: 'react-markdown', note: 'Descriptions and case studies', href: 'https://github.com/remarkjs/react-markdown' },
+      { name: 'react-markdown', note: 'Messages and case studies', href: 'https://github.com/remarkjs/react-markdown' },
+      { name: 'Lisse', note: 'The smooth corners on bubbles, cards and tiles', href: 'https://corne.rs' },
+      { name: 'Scritto', note: 'Labels that roll from one word to the next', href: 'https://scrit.to' },
       { name: 'Scrollbooster', note: 'Dragging the thumbnail row', href: 'https://github.com/ilyashubin/scrollbooster' },
       // Not a debugging aid, which is worth stating because the name reads like one: it keeps the
       // thumbnail row's edge fades and arrows, the custom scrollbar's thumb, and the lightbox's
@@ -81,7 +74,6 @@ export const COLOPHON: CreditGroup[] = [
     label: 'Type',
     items: [
       { name: 'Switzer', note: 'Indian Type Foundry, via Fontshare', href: 'https://www.fontshare.com/fonts/switzer' },
-      { name: 'The Prestige Signature', note: 'Sigit Dwipa, Nirmana Visual — traced to outlines, not shipped as a font', href: 'https://nirmanavisual.com/product/the-prestige-signature/' },
     ],
   },
   /**

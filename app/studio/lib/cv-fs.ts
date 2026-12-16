@@ -10,6 +10,7 @@ import type {
 } from '../../lib/contentTypes';
 import { darkVariant, headingIconFiles, inferMediaType } from '../../lib/contentTypes';
 import { caseStudyImageFiles } from '../../lib/caseStudyDoc';
+import { conversationFiles } from '../../lib/conversation';
 import type { GalleryEntry, GalleryFile } from '../../lib/galleryTypes';
 import {
   CASE_STUDIES_ROOT,
@@ -96,7 +97,9 @@ export async function readDoc(): Promise<Doc> {
     cv,
     gallery,
     assets,
-    caseStudyImages: await readCaseStudyImages(),
+    // The home page's conversation is markdown on disk too, and names pool files the same way, so
+    // its references ride on the same list: every caller of `collectReferences` already reads it.
+    caseStudyImages: (await Promise.all([readCaseStudyImages(), readConversationFiles()])).flat(),
     hash: hashOf(cvRaw, mediaRaw, galleryRaw),
     raw: { cv: cvRaw, media: mediaRaw, gallery: galleryRaw },
   };
@@ -124,6 +127,12 @@ async function readCaseStudyImages(): Promise<string[]> {
     if (raw !== null) files.push(...caseStudyImageFiles(raw));
   }
   return files;
+}
+
+/** Every pool filename `content/conversation.md` names. A missing file names nothing. */
+async function readConversationFiles(): Promise<string[]> {
+  const raw = await readMaybe(join(process.cwd(), 'content', 'conversation.md'));
+  return raw === null ? [] : conversationFiles(raw);
 }
 
 /**
@@ -307,6 +316,8 @@ export function collectReferences(
   // often be counted anyway — but "usually" is not a reference count: drop one from the gallery
   // and the sweep would delete a file the home page is still showing.
   for (const file of cv.profile?.galleryPreview ?? []) bump(file);
+  // The company tiles at the top of the home page: named nowhere else in the document.
+  for (const company of cv.profile?.companies ?? []) bump(company.tile);
   // A case study card names two pool files — the mark on the folder's front flap and the page
   // peeking out of it. Neither is reachable from anywhere else in the document, so without this
   // both read as orphans the moment they are added.

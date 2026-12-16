@@ -133,13 +133,18 @@ function escapeHtml(value: string): string {
 }
 
 async function send(message: Message, env: Required<Env>, host: string): Promise<boolean> {
-  const text = `${message.message}\n\n— ${message.name} <${message.email}>\nSent from the form on ${host}`;
+  // Name and email are optional (the chat asks for them as a skippable step), so the signature
+  // line, the sender's display name and the subject each fall back, and `reply_to` is only set
+  // when there is an address to reply to.
+  const who = message.name || 'Someone';
+  const signature = [message.name, message.email && `<${message.email}>`].filter(Boolean).join(' ') || 'No name or email given';
+  const text = `${message.message}\n\n— ${signature}\nSent from the form on ${host}`;
   // Both parts, because some clients show only one and a text part also helps the message's spam
   // score — the rule Email Service's own guidance gives. The HTML is the text, escaped, with its
   // line breaks kept.
   const html =
     `<div style="white-space:pre-wrap">${escapeHtml(message.message)}</div>` +
-    `<p style="color:#6b7280">— ${escapeHtml(message.name)} &lt;${escapeHtml(message.email)}&gt;<br>` +
+    `<p style="color:#6b7280">— ${escapeHtml(signature)}<br>` +
     `Sent from the form on ${escapeHtml(host)}</p>`;
 
   const response = await fetch(
@@ -154,9 +159,11 @@ async function send(message: Message, env: Required<Env>, host: string): Promise
       // differ from the Workers binding's `email` and `replyTo`.
       body: JSON.stringify({
         to: env.CONTACT_TO,
-        from: { address: env.CONTACT_FROM, name: `${message.name} via ${host}` },
-        reply_to: { address: message.email, name: message.name },
-        subject: `Message from ${message.name}`,
+        from: { address: env.CONTACT_FROM, name: `${who} via ${host}` },
+        ...(message.email
+          ? { reply_to: message.name ? { address: message.email, name: message.name } : { address: message.email } }
+          : {}),
+        subject: `Message from ${who}`,
         text,
         html,
       }),

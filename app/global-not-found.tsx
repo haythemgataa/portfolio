@@ -3,6 +3,7 @@ import "./globals.css";
 import layout from "./layout.module.css";
 import styles from "./NotFound.module.css";
 import Analytics from "./Analytics";
+import NotFoundChat from "./NotFoundChat";
 import ThemeScript from "./ThemeScript";
 import ThemeSwitch from "./ThemeSwitch";
 import { switzer } from "./lib/font";
@@ -41,17 +42,19 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * The 404.
+ * The 404: a short conversation, played one message at a time (`NotFoundChat.tsx`). A lost
+ * visitor says hello, I tell them it is fine, and then point them to the main site and to
+ * MelodySheep. The way out is the first link, inside the conversation, rather than a button under
+ * it.
  *
- * **It is `global-not-found` rather than `not-found` because of the one requirement everything
- * else here follows from: the whole page has to fit inside the viewport.** `app/not-found.tsx`
- * renders as `children` of the root layout — measured, that leaves 286px of clear space on a
- * 1280x800 window and 134px on a 375px phone, between About and the real footer, with a fixed
- * cost of ~514px of chrome above and below it. A large numeral, a sentence and a button do not go
- * in 134px. `global-not-found` is the only convention that steps outside the layout (verified by
- * build against `output: 'export'`: it emits `out/404.html`, carries none of the layout's chrome,
- * and the page does not scroll), which is why `experimental.globalNotFound` is enabled in
- * `next.config.ts`.
+ * **It is `global-not-found` rather than `not-found` because the page has to have the window to
+ * itself.** `app/not-found.tsx` renders as `children` of the root layout — measured when the CV was
+ * the home page, that left 286px of clear space on a 1280x800 window and 134px on a 375px phone,
+ * with a fixed cost of ~514px of chrome above and below it. A conversation of eight messages does
+ * not go in that, and a 404 under the site's header would read as the home page broken.
+ * `global-not-found` is the only convention that steps outside the layout (verified by build
+ * against `output: 'export'`: it emits `out/404.html` and carries none of the layout's chrome),
+ * which is why `experimental.globalNotFound` is enabled in `next.config.ts`.
  *
  * The cost of stepping outside the layout is that five things it normally provides have to be
  * named here — and each of them is imported rather than restated, because a second copy is the
@@ -67,11 +70,21 @@ export async function generateMetadata(): Promise<Metadata> {
  * - **the analytics tag**, for the same reason — otherwise this is the one page whose visits are
  *   never counted, and a 404 is arguably the page you most want to know about.
  *
- * What it does *not* re-create is the header, the tab bar, About or the footer. That is the point
- * of the file, not an omission.
+ * What it does *not* re-create is the header, the hero or the footer. That is the point of the
+ * file, not an omission.
+ *
+ * **Its links are plain `<a>`s, never `next/link`, and that is a fix rather than a preference.**
+ * Because this file replaces the root layout instead of rendering inside it, the client router has
+ * no app tree here to reconcile a new route into. A `<Link>` still intercepted the press and pushed
+ * `/` into the address bar, then aborted the navigation — leaving the 404 on screen at the site's
+ * own URL, which is worse than doing nothing. Reproduced from a real 404 URL and from `/404.html`
+ * alike. A full document load is also the honest thing from a standalone page: `/` is a static file
+ * the CDN already has. And it is a link home rather than a `history.back()` for a separate reason:
+ * on a 404 the history is unknowable — a typed URL or a fresh tab has none, where `back()` does
+ * nothing at all — so a link to `/` is the one way out that is true in every case.
  *
  * `suppressHydrationWarning` rides on the same flag as the theme script, for the same reason as in
- * `layout.tsx`: that script writes an attribute the server never sent, and it is the only thing
+ * the root layouts: that script writes an attribute the server never sent, and it is the only thing
  * that touches this element. On the production branch no script is emitted, nothing mutates it,
  * and a genuine mismatch here should still be reported.
  *
@@ -110,43 +123,11 @@ export default async function GlobalNotFound() {
           </div>
 
           <div className={styles.inner}>
-            {/* The page's only heading, and unlike the in-layout alternative there is no second
-                `<h1>` on screen to compete with it — `ProfileHeader` is not rendered here.
-                The four handles and the rule are empty spans: decorative, and contributing
-                nothing to the accessible name, which stays exactly "404". */}
-            <h1 className={styles.code}>
-              404
-              <span className={styles.selectionUnderline} />
-              <span className={styles.handle} data-corner="top-left" />
-              <span className={styles.handle} data-corner="top-right" />
-              <span className={styles.handle} data-corner="bottom-left" />
-              <span className={styles.handle} data-corner="bottom-right" />
-            </h1>
-
-            <p className={styles.line}>
-              How did you manage to get lost in a single-page website?
-            </p>
-
-            {/* **A plain `<a>`, not `next/link`, and that is a fix rather than a preference.**
-                This page replaces the root layout instead of rendering inside it, so the client
-                router has no app tree here to reconcile a new route into. A `<Link>` still
-                intercepted the press and pushed `/` into the address bar, then aborted the
-                navigation — leaving the 404 on screen at the site's own URL, which is worse than
-                doing nothing. Reproduced from a real 404 URL and from `/404.html` alike.
-                A full document load is also the honest thing from a standalone page: `/` is a
-                static file the CDN already has.
-
-                It is a link home rather than a `history.back()` button for a separate reason. On
-                a 404 the history is unknowable: a typed URL or a fresh tab has none, where
-                `back()` does nothing at all — the silent no-op this codebase already has a
-                paragraph about — and where history does exist it usually leads off-site, which is
-                the opposite of what this control is for. A link to `/` is true in every case and
-                still works with JavaScript off. The label names the destination the way the
-                site's other controls do, and matches the tab it lands on. */}
-            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-            <a href="/" className={styles.back}>
-              Back to the CV
-            </a>
+            {/* The page's only heading, for whoever reads it by structure rather than by sight: the
+                conversation says what happened, but a heading is how a screen reader learns where
+                it has landed. Hidden because on screen the chat says it better. */}
+            <h1 className={styles.srOnly}>Page not found</h1>
+            <NotFoundChat />
           </div>
         </main>
         {/* Outside `.page` because it is `fixed` and belongs to the session rather than the

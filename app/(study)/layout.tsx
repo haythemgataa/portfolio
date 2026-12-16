@@ -57,10 +57,10 @@ export const metadata: Metadata = {
  *   glow is drawn by the page rather than here, because it takes the study's colour; see the
  *   note beside the dot texture below.
  *
- * What it deliberately does *not* render is `ProfileHeader`, `Tabs`, `About` and `SiteFooter`.
- * That is the point of the file, not an omission: a case study is a document, and the CV's own
- * introduction and tab bar above it would frame it as a subsection of the CV rather than as the
- * thing you navigated to.
+ * What it deliberately does *not* render is `ChatHeader`, the home page's hero or `SiteFooter`.
+ * That is the point of the file, not an omission: a case study is a document, and the site's own
+ * header and introduction above it would frame it as a subsection of the home page rather than as
+ * the thing you navigated to.
  *
  * **`--sticky-top` is `0px` here, and that is not a detail.** A case study's section titles are
  * the CV's, sticky at that offset — but there is no tab bar above them to clear, so they park at

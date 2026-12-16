@@ -11,6 +11,7 @@ content/                      # build-time input, NOT served
   cv.json                     # sections, items, order
   gallery.json                # gallery entries and captions
   media.json                  # per-asset facts, keyed by filename
+  conversation.md             # the home page's messages, edited by hand
   case-studies/<slug>.md      # markdown stays as files
 public/media/<file>           # ONE flat pool, shared by both tabs
 ```
@@ -42,9 +43,11 @@ Two things that follow from that, worth stating because they are easy to assume:
     "displayName": "Haythem Gataa",
     "byline": "Software Designer {& Engineer}",
     "location": "Tunisia {(GMT+1)}",
+    "availability": "Open to remote opportunities",
     "about": "I'm a detail-oriented Software Designer…",
     "photo": "profile.webp",
-    "galleryPreview": ["invoices-page.webp", "clicky.webp", "stolen-from-a-bento.webp"]
+    "galleryPreview": ["invoices-page.webp", "clicky.webp", "stolen-from-a-bento.webp"],
+    "companies": [{ "name": "InstaDeep", "tile": "instadeep-tile.svg" }]
   },
   "caseStudies": {
     "label": "Case Studies",
@@ -90,6 +93,9 @@ Two things that follow from that, worth stating because they are easy to assume:
   }
 }
 ```
+
+`profile.availability` is optional: a short status the home page's header draws under the name
+with a green dot. Omit it when it is not true, and the header shows the byline there instead.
 
 Rules:
 
@@ -138,7 +144,9 @@ One naming seam: media is authored under `media` but the loader resolves it to
 
 An ordered list of pool filenames — array order is display order, like everywhere else —
 rendered as a 2x2 grid under About that teases the gallery. Omit it, or leave it empty, and
-the block does not render at all.
+the block does not render at all. Since the home page became a conversation the grid is drawn
+only on the Studio's canvas; the home page's hero shows the whole gallery as a carousel instead,
+in `gallery.json`'s order, and does not read this field.
 
 ```json
 "galleryPreview": ["invoices-page.webp", "clicky.webp", "stolen-from-a-bento.webp", "ios-app-icon.webp"]
@@ -156,6 +164,24 @@ Three things to know:
   reference count.
 - **Four is what the layout expects**, since the grid is two fixed columns. A fifth entry
   starts a third row rather than being dropped, which is legal but is not the design.
+
+### `profile.companies`
+
+The "Worked with" row in the home page's hero: an ordered list of `{ name, tile }`, where `name` is
+the tile's tooltip and accessible name and `tile` a pool file, a square tile face (`*-tile.svg`,
+84x84 today). Omit it, or leave it empty, and the row does not render.
+
+```json
+"companies": [
+  { "name": "InstaDeep", "tile": "instadeep-tile.svg" },
+  { "name": "BioNTech", "tile": "biontech-tile.svg" }
+]
+```
+
+Each tile resolves through `resolveIcon`, so it has to be an image with dimensions in
+`media.json`; one that does not resolve is dropped with a build warning. Like `galleryPreview` it is
+a kind of reference nothing else names, so `collectReferences` bumps each tile and `cvUses` mirrors
+it — without that the sweep would offer to delete a tile the home page is showing.
 
 ### Muted runs in free text
 
@@ -583,8 +609,41 @@ presentation — which asset, in what order, with what caption:
   back silently to 16:9 and shift the layout.
 
 An absent or empty `gallery.json` renders a neutral empty state, so the route
-always builds. While it has no items, the CV page hides the tab bar entirely
+always builds. While it has no items, the header drops the Gallery segment
 rather than offering an empty tab.
+
+## `content/conversation.md`
+
+The home page's messages. Not JSON and not in the Studio: a long reply with paragraphs, links and
+lists is what a JSON string is worst at holding, so it is markdown, edited by hand, split into
+messages by marker comments on lines of their own:
+
+```markdown
+<!-- visitor -->
+Tell me about your experience.
+
+<!-- me cv="product-designer-at-instadeep" -->
+Most recently at [[instadeep-logo.svg] InstaDeep](https://instadeep.com), …
+
+<!-- works label="InstaDeep" -->
+![Patients list for a cancer vaccine programme](main-screen.webp)
+```
+
+The full grammar — `visitor`, `me`, `works`, `thread`, the `cv`, `time`, `continues`, `label`,
+`in="thread"`, `nothread`, `forwarded` and `draft` attributes, and the additions inside a message — is the
+header comment of `app/lib/conversation.ts`, which is the parser. Four things that bind it to the
+rest of the content:
+
+- **A `cv="id"` marker names `cv.json` items by `id`**, and the message takes their `year` and
+  `description` from there, so the chat's dates and bullets are the CV's. Renaming an item's `id`
+  breaks the reference: the build warns and the message renders without them.
+- **Everything it names is a pool file**, and those references live in prose, so they are counted
+  the way a case study's are: `conversationFiles()` lists them (images, works, icons with their
+  `-dark` and `-tile` siblings, the platform tiles, forwarded avatars) and the Studio adds them to
+  the markdown-borne list `collectReferences` already takes.
+- **A logo's hand-edited tile is found by name** — `<name>-tile.svg` for `<name>-logo.svg`, and for
+  any other `<name>.svg` — and is used instead of a tile composed from the logo.
+- **`draft` on a marker keeps that message out of production builds**, for placeholders.
 
 ## Write safety
 

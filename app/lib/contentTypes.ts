@@ -467,14 +467,23 @@ export function headingIconFiles(heading?: string): string[] {
  * rebuilt per call for the `lastIndex` reason above.
  */
 export function markdownImageFiles(markdown: string): string[] {
-  const pattern = /!\[[^\]]*\]\(\s*([^)\s]+)(?:\s+"[^"]*")?\s*\)/g;
-  const files: string[] = [];
+  return markdownImages(markdown).map((image) => image.file);
+}
+
+/**
+ * The same references with the alt text each was written with, for `/llms.txt`, which names the
+ * conversation's pictures by what they show. `markdownImageFiles` is this with the alt dropped,
+ * so the two cannot disagree about what counts.
+ */
+export function markdownImages(markdown: string): { alt: string; file: string }[] {
+  const pattern = /!\[([^\]]*)\]\(\s*([^)\s]+)(?:\s+"[^"]*")?\s*\)/g;
+  const images: { alt: string; file: string }[] = [];
   for (let match = pattern.exec(markdown); match !== null; match = pattern.exec(markdown)) {
-    const src = match[1];
+    const src = match[2];
     if (/^[a-z][a-z0-9+.-]*:/i.test(src) || src.startsWith('/')) continue;
-    files.push(src);
+    images.push({ alt: match[1].trim(), file: src });
   }
-  return files;
+  return images;
 }
 
 /**

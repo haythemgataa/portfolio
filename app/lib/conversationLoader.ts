@@ -17,6 +17,15 @@ const CONVERSATION_PATH = join(process.cwd(), 'content', 'conversation.md');
 const CASE_STUDIES_DIR = join(process.cwd(), 'content', 'case-studies');
 
 /**
+ * `content/conversation.md` as written, or null when there is none. `loadConversation` is what
+ * reads it for the page; `/llms.txt` reads it again for the pictures' alt text, which the page's
+ * payload does not carry (see `markdownImages`).
+ */
+export function readConversationFile(): Promise<string | null> {
+  return fs.readFile(CONVERSATION_PATH, 'utf8').catch(() => null);
+}
+
+/**
  * Which of these `study="…"` slugs name a case study that exists. A button to a 404 is worse than
  * no button, the rule `cv.json`'s case study cards follow; and a slug is only looked up on disk if
  * it is shaped like one, so a stray `../` cannot reach outside the directory.
@@ -134,9 +143,9 @@ async function composedTile(file: string): Promise<TileStyle> {
  */
 export async function loadConversation(): Promise<ResolvedConversation> {
   const [markdown, items, assets] = await Promise.all([
-    fs.readFile(CONVERSATION_PATH, 'utf8').catch(() => {
-      console.warn('content/conversation.md not found, rendering an empty conversation');
-      return '';
+    readConversationFile().then((text) => {
+      if (text === null) console.warn('content/conversation.md not found, rendering an empty conversation');
+      return text ?? '';
     }),
     cvItems(),
     loadMediaRegistry(),

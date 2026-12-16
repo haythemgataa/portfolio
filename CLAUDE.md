@@ -4102,10 +4102,19 @@ the only new elements are a `<link>` in `<head>` and a `display: none` script.
   is in the HTML, and the page rather than the layout, so `/gallery` does not get it. `description`
   is the About's first sentence and `sameAs` is the contact row's profiles; see
   `lib/agentReadable.ts`, which also explains why everything there is derived from `cv.json`.
-- **`/llms.txt`**, an index of the CV in the page's own words. It is a route handler because
-  neither alternative ships: a file in `public/` is a second copy of the CV, and anything
-  `npm run build` writes afterwards never runs on Cloudflare (see the build-command note above).
-  `llms.txt` is therefore a reserved slug in `contentLoader.ts`.
+- **`/llms.txt`**, everything the site says, in its own words: the old CV page's whole record and
+  the home page's conversation together. It is a route handler because neither alternative ships:
+  a file in `public/` is a second copy of the CV, and anything `npm run build` writes afterwards
+  never runs on Cloudflare (see the build-command note above). `llms.txt` is therefore a reserved
+  slug in `contentLoader.ts`. Since December 2026 it holds: the About, availability and location,
+  the "Worked with" companies, the pages and the CV's PDF, the conversation as a transcript
+  (each message's time, its recommendations quoted whole, its pictures listed by their alt text
+  and linked), the case study with its demo, and every CV section with every item's description,
+  which the CV page hid behind Details and the home page shows only for the entries it mentions.
+  A message about a CV entry carries the entry's dates and leaves its bullets to that entry's
+  section, so they are said once. The alt text is read from `conversation.md` again
+  (`readConversationFile`, `markdownImages`), because the page's payload does not carry it and
+  adding it there would ship it to every browser for this one file.
 - **`<link rel="me">` to the portfolios.here entry**, in `(site)/layout.tsx`'s `<head>`, from
   `PORTFOLIOS_HERE_URL` in `lib/site.ts`.
 

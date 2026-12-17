@@ -21,7 +21,7 @@ import { AnimatePresence } from "framer-motion";
 import Markdown from "react-markdown";
 import Scritto from "@scritto/react";
 import "@scritto/core/ssr.css";
-import Attachments, { PlayGlyph, imageBox, thumbnailWidth } from "./Attachments";
+import Attachments, { PlayGlyph, imageBox, thumbnailSrc, thumbnailWidth } from "./Attachments";
 import ChatComposer, { useMessageSender } from "./ChatComposer";
 import Lightbox from "./Lightbox";
 import { CheckIcon, EnvelopeIcon, PlatformIcon, hasPlatformIcon } from "./ContactIcon";
@@ -724,6 +724,7 @@ const ReceivedMessage: React.FC<{
   const [rowsMounted, setRowsMounted] = useState(false);
   const id = useId();
   const pile = useRef<PileHandle>(null);
+  const { media } = useContext(ChatContext);
 
   const bullets = (details?.match(/^\s*[*-]\s+/gm) ?? []).length;
   const placed = Object.values(threadFilesByEntry ?? {}).flat();
@@ -740,6 +741,13 @@ const ReceivedMessage: React.FC<{
   const frameRef = useRef<HTMLDivElement>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
   useFitWidth(bubbleRef, frameRef, !hasThread && !study && !stackFiles?.length && !forwarded);
+
+  // Everything a press here would bring in as a row, fetched while the reader is still on the way
+  // to pressing it. See `warmRow`.
+  const warm = () => {
+    if (open || (!hasThread && !stackFiles?.length)) return;
+    warmRow([...(stackFiles ?? []), ...(threadFiles ?? []), ...placed], media);
+  };
 
   const toggle = () => {
     if (!open) track('Thread opened', { message: trackAs ?? 'message' });
@@ -759,7 +767,16 @@ const ReceivedMessage: React.FC<{
   };
 
   return (
-    <div ref={frameRef} className={styles.message} style={style} data-open={open || undefined} data-pause={pause || undefined}>
+    <div
+      ref={frameRef}
+      className={styles.message}
+      style={style}
+      data-open={open || undefined}
+      data-pause={pause || undefined}
+      onPointerEnter={warm}
+      onPointerDown={warm}
+      onFocus={warm}
+    >
       <div className={styles.stack}>
         <div ref={bubbleRef} className={styles.received} data-pos={position}>
           <SmoothSkin className={styles.skin} edge tail={tail ? 'left' : undefined} />
@@ -988,6 +1005,35 @@ const ForwardedCard: React.FC<{ forwarded: Forwarded; text: string }> = ({ forwa
     </div>
   );
 };
+
+/**
+ * Pictures already asked for, kept so they stay decoded: a row that mounts later and asks for the
+ * same URL paints at once. A few dozen thumbnails of a few KB each, at most, once a visit.
+ */
+const warmed = new Map<string, HTMLImageElement>();
+
+/**
+ * Starts loading a thread-height row's thumbnails before the row exists. The rows behind a reply
+ * mount only when it opens (see `rowsMounted`), so without this every thumbnail was a fresh request
+ * at the moment it was needed and showed its blank rim while the pile spread into it. Called on
+ * intent — the pointer reaching the message, a press, keyboard focus — rather than on load, which
+ * is what mounting the rows used to cost. The URLs come from `thumbnailSrc`, the one the row builds,
+ * and the `framed` copy is `WorksRow`'s.
+ */
+function warmRow(files: string[], media: Record<string, ResolvedMedia>) {
+  for (const file of files) {
+    const item = media[file];
+    const still = item && (item.type === 'video' ? item.posterUrl : item.url);
+    if (!still) continue;
+    const url = thumbnailSrc(still, { ...item, framed: item.floating && item.framed }, THREAD_ROW_HEIGHT, ROW_RIM);
+    if (warmed.has(url)) continue;
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = url;
+    img.decode().catch(() => {});
+    warmed.set(url, img);
+  }
+}
 
 /**
  * A row of images in the conversation: the CV's own thumbnail row — its drag, fades, arrows and
@@ -1236,7 +1282,10 @@ const WorksPile: React.FC<{
                 <span className={styles.pileFace} style={matted ? undefined : { clipPath: paths.faceClip }}>
                   {/* eslint-disable-next-line @next/next/no-img-element -- a resized URL from Cloudflare, not next/image's pipeline */}
                   <img
-                    src={cloudflareImageUrl(still, { ...face, fit: matted ? 'contain' : 'cover', sharpen: THUMBNAIL_SHARPEN })}
+                    // The row's own thumbnail, not one cut to the print's 88px: opening the reply
+                    // puts these three in the row, and the same URL is already decoded there, so
+                    // they land drawn rather than blank. See `warmRow`.
+                    src={thumbnailSrc(still, { ...item, framed: matted }, THREAD_ROW_HEIGHT, ROW_RIM)}
                     alt=""
                     width={face.width}
                     height={face.height}

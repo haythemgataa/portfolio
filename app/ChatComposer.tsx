@@ -52,6 +52,11 @@ export function useMessageSender() {
             token.current = value;
             settle(value);
           },
+          // The slot takes room only while Cloudflare is asking for a click. It is not empty once
+          // the widget is rendered, invisible or not, and a margin on `:not(:empty)` moved the input
+          // up 8px the moment it was first tapped.
+          'before-interactive-callback': () => { container.dataset.asking = ''; },
+          'after-interactive-callback': () => { delete container.dataset.asking; },
           'expired-callback': () => { token.current = null; },
           'error-callback': () => {
             token.current = null;

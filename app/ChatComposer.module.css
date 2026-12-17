@@ -7,6 +7,9 @@
   bottom: 0;
   z-index: 14;
   padding: 16px 0 20px;
+  /* Inherited, so it reaches the fields and the buttons: iOS otherwise lays a dark rectangle over
+     whatever is tapped, square over the rounded input. */
+  -webkit-tap-highlight-color: transparent;
   transition:
     opacity 240ms ease,
     translate 420ms cubic-bezier(0.33, 1, 0.68, 1);
@@ -43,9 +46,11 @@
   pointer-events: none;
 }
 
-/* Turnstile's slot, empty for nearly everyone. When Cloudflare does want a click, the widget
-   appears here, directly above the input it is guarding. */
-.widget:not(:empty) {
+/* Turnstile's slot, invisible for nearly everyone. When Cloudflare does want a click, the widget
+   appears here, directly above the input it is guarding. `data-asking` rather than `:not(:empty)`:
+   the invisible widget fills the slot too, on the first focus, and the margin then lifted the input
+   8px under the finger that had just tapped it. */
+.widget[data-asking] {
   margin-bottom: 8px;
 }
 

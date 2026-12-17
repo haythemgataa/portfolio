@@ -621,8 +621,16 @@ const SentMessage: React.FC<{
   const frameRef = useRef<HTMLDivElement>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
   const draft = bubble.kind === 'plain' && bubble.draft;
-  // The receipt takes room on the last line as it changes, so the bubble is fitted again each time.
-  useFitWidth(bubbleRef, frameRef, true, bubble.meta?.status ?? (draft ? 'draft' : undefined));
+  // The time and the receipt take room on the last line as they change, so the bubble is fitted
+  // again each time. The time is part of it for the opening: the authored messages hydrate with the
+  // server's empty time and are fitted then, before the clock's value replaces it, and a bubble
+  // narrowed to lines without the time took a third line when the time arrived.
+  useFitWidth(
+    bubbleRef,
+    frameRef,
+    true,
+    bubble.meta ? `${bubble.meta.time} ${bubble.meta.status ?? ''}` : draft ? 'draft' : undefined,
+  );
   return (
     <div ref={frameRef} className={styles.message} style={style}>
       <div ref={bubbleRef} className={styles.sent} data-pos={position ?? undefined} data-draft={draft || undefined}>

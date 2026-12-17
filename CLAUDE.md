@@ -1211,7 +1211,11 @@ finished URLs — `RichText`'s split, for the same reason. Five things:
   A second message in the visit is not asked about again and goes straight to sending. The
   reader's words are shown as typed, and escaped (`literal`) before going into a note rendered as
   markdown. A receipt takes room on the last line as it changes, so `useFitWidth` takes a
-  `revision` and fits the bubble again when it does. `MessageText` is memoised, because
+  `revision` and fits the bubble again when it does. **The time is in that revision too**: the
+  authored messages hydrate with the server's empty time and are fitted then, before the clock's
+  value arrives, and with only the receipt in the revision a bubble narrowed to lines without its
+  time took a third line once the time landed (four of the ten at 402px, measured on a production
+  export in WebKit; dev hid it, because the font arriving late refitted everything). `MessageText` is memoised, because
   react-markdown parses on every render and a new message used to re-parse the whole page.
 - **The input comes up only once the page has been scrolled** past the opening's drop
   (`usePastOpening` in `ChatComposer.tsx`, measured off `[data-hero-space]` like `HeroMorph`), rising
@@ -1899,7 +1903,9 @@ so Reply answers them.
   it is Workers-only. Sending to a *verified destination address* is free on every plan and outside
   every quota, so this needs no paid Email Sending and no onboarding of the domain for it.
 - **Turnstile in `interaction-only` mode, loaded the first time the reader focuses the input**
-  (`useMessageSender`'s `prime`, in `ChatComposer.tsx`). Not in `<head>`, or every visitor would
+  (`useMessageSender`'s `prime`, in `ChatComposer.tsx`). Its slot takes room only while a challenge
+  is shown (`data-asking`, from the widget's interactive callbacks): the invisible widget fills the
+  slot too, and a margin on `:not(:empty)` lifted the input 8px under the tap that focused it. Not in `<head>`, or every visitor would
   fetch a third-party script for a form most never open. Invisible for nearly everyone. A send
   that beats the token waits for it, up to 30 seconds, under the typing dots. Every delivery resets
   the widget, since the server has spent that token whatever went wrong after it. The key and the

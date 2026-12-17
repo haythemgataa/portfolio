@@ -186,6 +186,43 @@ export function imageBox(media: Measured, frameWidth: number, frameHeight: numbe
   return { width: Math.round(available.height * ratio), height: available.height };
 }
 
+/**
+ * The box the picture itself fills inside a thumbnail. Matted: the image is inset on every side,
+ * so it is its box inside the mat, not the frame. Unmatted: it fills the frame *inside the border*
+ * — `box-sizing: border-box` means the border eats into the frame's width, so the displayed box is
+ * smaller than the frame by the border on each side. Asking for the frame would over-fetch and,
+ * with `fit: cover`, crop by those two pixels.
+ */
+function thumbnailImageBox(media: Measured, height: number, rim: number) {
+  const frameWidth = thumbnailWidth(media, height, rim);
+  return media.framed
+    ? imageBox(media, frameWidth, height, rim)
+    : { width: frameWidth - rim * 2, height: height - rim * 2 };
+}
+
+/**
+ * The exact URL a thumbnail of this row height asks for, given its still (the image, or a video's
+ * poster). Exported so something can ask for the same bytes *before* the row exists — the
+ * conversation's pile, whose prints are drawn from these URLs and which warms the rest on intent, so
+ * a row that mounts when a reply opens finds every thumbnail already in the cache rather than
+ * painting each one blank for the length of its request. Anything that builds the URL a second way
+ * stops matching the moment either changes, and the warm-up silently fetches the wrong file.
+ *
+ * The box asked for is the media's own ratio either way, so nothing is cropped or letterboxed:
+ * matted, it was derived from that ratio; unmatted, the frame carries it. The size is the real
+ * displayed box, not a square: asking for a square makes Cloudflare constrain by the wrong axis and
+ * return fewer pixels than the thumbnail needs, so the browser upscales and it looks soft.
+ */
+export function thumbnailSrc(still: string, media: Measured, height: number, rim: number = THUMBNAIL_BORDER): string {
+  const { width, height: imageHeight } = thumbnailImageBox(media, height, rim);
+  return cloudflareImageUrl(still, {
+    width,
+    height: imageHeight,
+    fit: media.framed ? 'contain' : 'cover',
+    sharpen: THUMBNAIL_SHARPEN,
+  });
+}
+
 type AttachmentsProps = {
   attachments: Array<any>,
   label?: string,
@@ -531,26 +568,9 @@ const Attachment: React.FC<AttachmentProps> = ({
     ? "high"
     : (!priority && index >= DEPRIORITISE_AFTER ? "low" : "auto");
 
-  // The displayed box, which is what the resize request must ask for. Asking for a square
-  // box (the previous behaviour) makes Cloudflare constrain by the wrong axis and return
-  // fewer pixels than the thumbnail needs, so the browser upscales and it looks soft.
+  // The displayed box, which is what the resize request must ask for. See `thumbnailSrc`.
   const displayWidth = thumbnailWidth(media, height, rim);
-
-  // Matted: the image is inset on every side, so the request is for its box inside the mat,
-  // not for the frame. Unmatted: it fills the frame *inside the border* — `box-sizing:
-  // border-box` means the border eats into the width set below, so the displayed box is
-  // smaller than the frame by the border on each side. Asking for the frame would over-fetch
-  // and, with `fit: cover`, crop by those two pixels.
-  const { width: imageWidth, height: imageHeight } = media.framed
-    ? imageBox(media, displayWidth, height, rim)
-    : {
-        width: displayWidth - rim * 2,
-        height: height - rim * 2,
-      };
-
-  // The box asked for is the media's own ratio either way, so nothing is cropped or
-  // letterboxed: matted, it was derived from that ratio; unmatted, the frame carries it.
-  const fit = media.framed ? 'contain' : 'cover';
+  const { width: imageWidth, height: imageHeight } = thumbnailImageBox(media, height, rim);
 
   /** The squircles for a smooth thumbnail, at its own size (Lisse caches the curves). See `smooth`. */
   const paths = smooth ? printPaths(displayWidth, height, THUMBNAIL_RADIUS, rim) : null;
@@ -563,7 +583,7 @@ const Attachment: React.FC<AttachmentProps> = ({
   const still = (url: string) => (
     <Image
       alt=""
-      src={cloudflareImageUrl(url, { width: imageWidth, height: imageHeight, fit, sharpen: THUMBNAIL_SHARPEN })}
+      src={thumbnailSrc(url, media, height, rim)}
       height={imageHeight}
       width={imageWidth}
       loading={THUMBNAIL_LOADING}

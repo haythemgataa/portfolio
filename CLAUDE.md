@@ -1048,8 +1048,10 @@ the list follows the signature after 32px.
   squircle. The picture is an inner face clipped by `SmoothClip`, since a clip on the slide takes
   its shadow with it. The corner is the gallery's: 8px on the picture, 9px on the slide around its
   1px edge. Only three
-  each side of the front are mounted and two carry a picture; the front one is eager and high
-  priority, and each is offered at five heights with a `sizes` that restates the slide's CSS width,
+  each side of the front are mounted, and all of them carry their picture, eagerly: the third one out
+  is the spare that makes a slide's picture arrive a step before the slide is on screen, where it
+  used to be an empty card that slid in from the window's edge and faded its picture in. The front
+  one is high priority and the ones past its neighbours low, and each is offered at five heights with a `sizes` that restates the slide's CSS width,
   so a phone or a short window no longer downloads the 1080px-tall version. **A picture in the
   server's HTML is never hidden**: it paints as it arrives, with JavaScript off and before
   hydration. Only a slide mounted later fades in, marked `data-waiting` in its ref before its first
@@ -1173,7 +1175,11 @@ finished URLs — `RichText`'s split, for the same reason. Five things:
   whole, hanging past the edge. Only for the flight, since the open row's phone bleed and the
   resting fan reach past it. The pile is exactly as tall as the row it opens into
   (`THREAD_ROW_HEIGHT`, 110), so nothing under it moves; its numbers reach the stylesheet inline
-  (`--pile-height`, `--pile-card-height`, `--pile-card-rim`).
+  (`--pile-height`, `--pile-card-height`, `--pile-card-rim`). **The prints are drawn from the row's
+  own thumbnail URLs** (`thumbnailSrc`, exported from `Attachments`), not from images cut to 88px, and
+  the rest of the row is fetched on intent (`warmRow`: the pointer reaching the message, a press,
+  focus). The row mounts only when the reply opens, so before this every thumbnail was a new request
+  at that moment and the spread landed on blank rims.
 - **The rows are `Attachments`**, with four props it grew for them: `height` (150 between messages,
   110 in a thread), `rim` (4px), `scrollbar={false}` and `smooth`. They are handed copies with
   `framed: false`, except floating artwork, which keeps its mat. The row's own 12px top offset is

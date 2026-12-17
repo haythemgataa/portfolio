@@ -39,12 +39,15 @@ const SWIPE_PX = 40;
 
 /**
  * Slides this far from the front are on the page; beyond, nothing is rendered at all. Three each
- * side covers the widest window with one to spare. Only the nearer two each side carry their
- * picture (`LOADED_RANGE`), so a picture starts loading two steps before it reaches the front — about
- * eight seconds — and the carousel never asks for more than five at once, however long the gallery.
+ * side covers the widest window with one to spare, and every one of them carries its picture, loaded
+ * eagerly. The spare is the point: on a desktop the second slide out is already at the window's edge,
+ * so a picture that only started loading as its slide became second out — which is how it was, with
+ * the third slide an empty card — was a blank card sliding into view and fading its picture in. Now
+ * a slide is mounted, and its picture fetched, a whole step (4.2s) before it is on screen. That is
+ * seven pictures at once rather than five, each at its displayed size; past the front pair they are
+ * hinted `low`, so they never compete with the one being looked at.
  */
 const MOUNTED_RANGE = 3;
-const LOADED_RANGE = 2;
 
 /** A slide's shape is its picture's, kept between these so a tall icon or a panorama stays a card. */
 const MIN_RATIO = 0.75;
@@ -86,7 +89,7 @@ const noSubscription = () => () => {};
  * attribute set on the element in the ref, during the commit and before the first paint, and taken
  * off on load, so React never renders it and the server's markup and the client's agree.
  */
-const SlideImage: React.FC<{ url: string; ratio: number; eager: boolean; priority: boolean }> = ({ url, ratio, eager, priority }) => {
+const SlideImage: React.FC<{ url: string; ratio: number; priority: 'high' | 'auto' | 'low' }> = ({ url, ratio, priority }) => {
   const hydrating = useSyncExternalStore(noSubscription, () => false, () => true);
   const [fromServer] = useState(hydrating);
   const mountedAt = useRef(0);
@@ -115,8 +118,10 @@ const SlideImage: React.FC<{ url: string; ratio: number; eager: boolean; priorit
       srcSet={SLIDE_HEIGHTS.map((height) => `${at(height)} ${Math.ceil(height * ratio)}w`).join(', ')}
       sizes={`(max-width: 480px) calc((100vw - 80px) / 1.8 * ${ratio}), calc((56vh - 240px) * ${ratio})`}
       alt=""
-      loading={eager ? 'eager' : 'lazy'}
-      fetchPriority={priority ? 'high' : 'auto'}
+      // Never lazy: the slides out to the sides are moved there by transform, and Safari only starts
+      // a lazy picture once it is nearly on screen — the blank card `MOUNTED_RANGE` exists to avoid.
+      loading="eager"
+      fetchPriority={priority}
       decoding="async"
       draggable={false}
       onLoad={(event) => {
@@ -141,7 +146,7 @@ const SlideImage: React.FC<{ url: string; ratio: number; eager: boolean; priorit
  * **Loading.** The front picture is the opening's largest paint, so it is fetched eagerly at high
  * priority and is in the HTML the server sends. The rest are only rendered near the front (see
  * `MOUNTED_RANGE`), and it only moves while it is on screen and the tab is visible, so a reader who
- * never looks at it costs five pictures, not thirty.
+ * never looks at it costs seven pictures, not thirty.
  *
  * It waits under the pointer or keyboard focus, off screen, or in a hidden tab. Under reduced motion
  * it does not advance on its own; a press or a swipe still moves it.
@@ -237,9 +242,11 @@ export const HeroSlideshow: React.FC<{ slides: HeroSlide[] }> = ({ slides }) => 
               <SmoothSkin className={styles.slideSkin} edge />
               <span className={styles.slideFace}>
                 <SmoothClip className={styles.slideEdge} />
-                {Math.abs(offset) <= LOADED_RANGE && (
-                  <SlideImage url={slide.url} ratio={ratios[i]} eager={Math.abs(offset) <= 1} priority={i === 0} />
-                )}
+                <SlideImage
+                  url={slide.url}
+                  ratio={ratios[i]}
+                  priority={i === 0 ? 'high' : Math.abs(offset) <= 1 ? 'auto' : 'low'}
+                />
               </span>
             </Link>
           );

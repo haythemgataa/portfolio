@@ -37,7 +37,7 @@ Two years as a UI Designer at [[wearemoon-logo.svg] Weare Moon](https://www.face
 ![Rizouya job matching homepage](rizouya-job-matching-homepage.webp)
 
 <!-- me cv="ux-instructor-part-time-at-gomycode, ux-ui-teacher-part-time-at-ecole-polytechnique-sousse" -->
-Meanwhile, I was also teaching UX: four cohorts at [[gomycode-logo.svg] GoMyCode](https://gomycode.com/), and the whole course at [[polytechnique-logo.svg] Ecole Polytechnique Sousse](https://polytechsousse.tn/) as a guest lecturer.
+Meanwhile, I was also teaching UX: four cohorts at [[gomycode-logo.svg] GoMyCode](https://gomycode.com/), and the whole course at [[polytechnique-logo.svg] Ecole Polytechnique Sousse](https://www.polytecsousse.tn/) as a guest lecturer.
 
 <!-- works label="Teaching" in="thread" -->
 ![Teaching the UX course at Ecole Polytechnique Sousse](ecole-polytechnique-sousse.webp)

@@ -1229,11 +1229,12 @@ finished URLs — `RichText`'s split, for the same reason. Five things:
   else's), and `==the best part==` inside one paragraph is all the card shows until it is pressed —
   its inline "See more", LinkedIn's wording, or anywhere on the card for a pointer. Open, the picked
   part keeps the full ink (`<mark>`) and the rest takes the secondary one. `forwardedQuote` in
-  `lib/conversation.ts` parses it and decides the ellipses: one only where the excerpt cuts a
-  sentence. The height animates on the Web Animations API, the bubble is full width so it only grows
-  downwards, and a keyboard press hands focus from "See more" to "See less". The two avatars are
-  192px pool files like the case study chat's (`avatar-nabil.webp`, `avatar-brian.webp`), cropped
-  to the face from the photos supplied.
+  `lib/conversation.ts` parses it and decides the ellipses: one at each end where the quote has
+  words left out, whether at the start, the end, or both, and whether the cut falls mid-sentence or
+  between whole sentences. The height animates on the Web Animations API, the bubble is full width
+  so it only grows downwards, and a keyboard press hands focus from "See more" to "See less". The
+  three avatars are 192px pool files like the case study chat's (`avatar-nabil.webp`,
+  `avatar-brian.webp`, `avatar-sirine.webp`), cropped to the face from the photos supplied.
 - **Links are tiles and words, nothing trailing**: a leading `[file]` becomes the tile, a profile
   URL with none gets its platform's, a `mailto:` copies (the tile turns into a green check, in its
   own box, so the sentence does not move), and anything else is underlined text. In a sentence an

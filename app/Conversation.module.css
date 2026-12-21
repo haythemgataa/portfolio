@@ -448,9 +448,10 @@
 }
 
 /* ── Forwarded ──────────────────────────────────────────────────────────────
-   A recommendation in my bubble, previewed like a shared post: the label, then a card on the page's
-   ground — one step up from the bubble, as a tag is — with an orange opening quote, the words at the
-   page's own size, and the author at the foot with the platform's mark at the far end. */
+   A recommendation in my bubble, previewed like a shared post: the label with its arrow and the
+   platform's mark inline before its name, then a card on the page's ground — one step up from the
+   bubble, as a tag is — with an orange opening quote, the words at the page's own size, and the
+   author at the foot. */
 .forwarded {
   display: flex;
   flex-direction: column;
@@ -614,10 +615,9 @@
 }
 
 .forwardedSource {
-  flex-shrink: 0;
-  width: 16px;
-  height: 16px;
-  color: var(--foreground-tertiary);
+  position: relative;
+  top: -1px;
+  vertical-align: middle;
 }
 
 /* ── Threads ────────────────────────────────────────────────────────────────

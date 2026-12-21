@@ -964,7 +964,16 @@ const ForwardedCard: React.FC<{ forwarded: Forwarded; text: string }> = ({ forwa
         <svg viewBox="0 0 12 12" aria-hidden="true">
           <path d="M7 2.5 10 5.5 7 8.5M10 5.5H5a3 3 0 0 0-3 3v1" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
-        Forwarded{forwarded.source ? ` from ${forwarded.source}` : ''}
+        <span>
+          Forwarded
+          {forwarded.source && (
+            <>
+              {' from '}
+              {platform && <PlatformIcon platform={platform} className={styles.forwardedSource} />}
+              {platform ? ` ${forwarded.source}` : forwarded.source}
+            </>
+          )}
+        </span>
       </p>
       <figure
         className={styles.forwardedCard}
@@ -1007,7 +1016,6 @@ const ForwardedCard: React.FC<{ forwarded: Forwarded; text: string }> = ({ forwa
             <span className={styles.forwardedName}>{forwarded.name}</span>
             {forwarded.role && <span className={styles.forwardedRole}>{forwarded.role}</span>}
           </span>
-          {platform && <PlatformIcon platform={platform} className={styles.forwardedSource} />}
         </figcaption>
       </figure>
     </div>

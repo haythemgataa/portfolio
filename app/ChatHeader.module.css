@@ -139,7 +139,7 @@
   max-width: 100%;
   box-sizing: border-box;
   height: 40px;
-  padding: 0 10px 0 2px;
+  padding: 0 16px 0 2px;
   border: 0;
   border-radius: 20px;
   background: transparent;
@@ -192,8 +192,9 @@
    fill the whole box. Only the corner, the hairline's place and the shadow repaint, on a 52px
    element.
 
-   The photo is a cutout on transparency, so the fill is the ground it stands on: the page's raised
-   surface, `--background-muted`, the well the old portfolio's print stood in. */
+   The photo is a cutout on transparency, so the fill is the ground it stands on: a darker step of
+   `--background-muted`, the well the old portfolio's print stood in, so the cutout reads against
+   it. */
 .avatar .print {
   /* 0 at the top, 1 docked: the scale is 52px → 36px. */
   --to-disc: var(--p);
@@ -205,7 +206,7 @@
   left: 0;
   border: 0;
   border-radius: var(--print-corner);
-  background-color: var(--background-muted);
+  background-color: color-mix(in srgb, #000 10%, var(--background-muted));
   box-shadow:
     0 1px 2px rgba(0, 0, 0, calc(0.06 * (1 - var(--to-disc)))),
     0 3px 8px rgba(0, 0, 0, calc(0.12 * (1 - var(--to-disc))));

@@ -237,15 +237,12 @@ export type ForwardedQuote = {
   /** The words as written, paragraph by paragraph, with the picked part split out. */
   paragraphs: QuoteRun[][];
   /**
-   * The part the card shows until it is pressed, and whether words were cut from the sentence it
-   * starts or ends in — which is what earns it an ellipsis at that end. Absent when nothing is
-   * picked, and the card shows the whole quote with nothing to open.
+   * The part the card shows until it is pressed, and whether the quote has words before or after
+   * it — which is what earns it an ellipsis at that end. Absent when nothing is picked, and the
+   * card shows the whole quote with nothing to open.
    */
   excerpt?: { text: string; cutBefore: boolean; cutAfter: boolean };
 };
-
-/** Where a sentence ends: its stop, and any closing quote or bracket after it. */
-const SENTENCE_END = /[.!?…]["'”’)\]]*$/;
 
 /**
  * A forwarded message's body, read as quoted words rather than as markdown.
@@ -257,40 +254,40 @@ const SENTENCE_END = /[.!?…]["'”’)\]]*$/;
  *
  * `==…==` marks the part worth leading with — the markdown highlight extension's syntax, so it
  * reads as a highlight in an editor that knows it and as plain text in one that does not. Only the
- * first is the excerpt; it has to sit inside one paragraph. The ellipses follow quoting convention:
- * one where the excerpt starts or ends mid-sentence, none where it is whole sentences, however much
- * of the quote is left out around them. The "See more" beside it already says there is more.
+ * first is the excerpt; it has to sit inside one paragraph. An ellipsis marks each end where words
+ * of the quote are left out, whether that cut falls mid-sentence or between whole sentences: at the
+ * start, the end, or both. A whole-sentence excerpt from the middle would otherwise read as the
+ * whole quote.
  */
 export function forwardedQuote(text: string): ForwardedQuote {
   let excerpt: ForwardedQuote['excerpt'];
-  const paragraphs = text
+  const sources = text
     .split(/\n\s*\n/)
     .map((paragraph) => paragraph.replace(/\s+/g, ' ').trim())
-    .filter(Boolean)
-    .map((paragraph) => {
-      const runs: QuoteRun[] = [];
-      let last = 0;
-      for (const match of paragraph.matchAll(/==(.+?)==/g)) {
-        const at = match.index ?? 0;
-        const picked = match[1].trim();
-        if (at > last) runs.push({ text: paragraph.slice(last, at) });
-        if (!excerpt) {
-          const before = paragraph.slice(0, at).trim();
-          excerpt = {
-            text: picked,
-            cutBefore: before !== '' && !SENTENCE_END.test(before),
-            cutAfter: !SENTENCE_END.test(picked),
-          };
-          runs.push({ text: match[1], picked: true });
-        } else {
-          // A second mark is not a second excerpt: its words are simply part of the quote.
-          runs.push({ text: match[1] });
-        }
-        last = at + match[0].length;
+    .filter(Boolean);
+  const paragraphs = sources.map((paragraph, index) => {
+    const runs: QuoteRun[] = [];
+    let last = 0;
+    for (const match of paragraph.matchAll(/==(.+?)==/g)) {
+      const at = match.index ?? 0;
+      const picked = match[1].trim();
+      if (at > last) runs.push({ text: paragraph.slice(last, at) });
+      if (!excerpt) {
+        excerpt = {
+          text: picked,
+          cutBefore: index > 0 || paragraph.slice(0, at).trim() !== '',
+          cutAfter: index < sources.length - 1 || paragraph.slice(at + match[0].length).trim() !== '',
+        };
+        runs.push({ text: match[1], picked: true });
+      } else {
+        // A second mark is not a second excerpt: its words are simply part of the quote.
+        runs.push({ text: match[1] });
       }
-      if (last < paragraph.length) runs.push({ text: paragraph.slice(last) });
-      return runs;
-    });
+      last = at + match[0].length;
+    }
+    if (last < paragraph.length) runs.push({ text: paragraph.slice(last) });
+    return runs;
+  });
   return { paragraphs, ...(excerpt ? { excerpt } : {}) };
 }
 

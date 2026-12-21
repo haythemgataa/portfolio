@@ -55,6 +55,13 @@ What sets Haythem apart is how innovative he is. ==He didn't just design screens
 
 Any team building ambitious AI products would be lucky to have him. I recommend Haythem without hesitation.
 
+<!-- me forwarded="Sirine Ben Hamida" role="Web Developer · InstaDeep" source="LinkedIn" avatar="avatar-sirine.webp" -->
+From his first month at InstaDeep, Haythem has shown a real gift for turning business needs into designs that look good and intuitive. We worked together on several projects, including the DeepPCB website, and his creative designs challenge my technical skills. ==His sharp eye for detail pushes me and the frontend team to implement every part of the design properly, so we ship a clean, polished result.==
+
+Beyond the web design, his touch on the company assets is remarkable, and his contribution to the DeepPCB product is well recognized. He also comes up with new ideas and knows how to defend them with solid reasoning, which makes him a pleasure to collaborate with.
+
+Some people think UI designers are less necessary in the age of AI. I see it differently: AI can generate options quickly, but it still takes someone with taste and a real understanding of the product to make something unique. Haythem is that person.
+
 <!-- me forwarded="Brian C Hayes" role="Clinical Hypnotherapist · Client" source="LinkedIn" avatar="avatar-brian.webp" -->
 I had the pleasure of working with Haythem on a UI/UX project. ==He was an absolute pleasure to work with.== Delivers great work, exceptional UI, great UX and delivers. Highly recommended. Very reliable high standard work.
 

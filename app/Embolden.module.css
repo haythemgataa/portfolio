@@ -1,0 +1,119 @@
+/* The phrase's weight and colour at rest are `.description strong`'s, in `About.module.css`; this
+   file is only the movement. Without it — reduced motion, or once the opening has played — the
+   letters are not drawn at all and what is on the page is the text. */
+.letters {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .phrase {
+    /* Overlaps the signature: the hand is still writing when the first letter starts to thicken, so
+       the two read as one movement crossing the page. Waiting for it to lift reads as the second
+       item in a queue. */
+    --embolden-delay: calc(var(--signature-delay) + var(--signature-duration) * 0.82);
+    --embolden-stagger: 32ms;
+    --embolden-duration: 480ms;
+    /* The drawn letters are placed one by one, so they cannot kern against each other. The text
+       under them must not either, or the word would shift by the difference when they hand over. */
+    font-kerning: none;
+  }
+
+  /* Holds the letters and the word on one line: the box they are in is an atomic inline, and a line
+     may otherwise break after it. */
+  .word {
+    white-space: nowrap;
+    color: transparent;
+  }
+
+  /* No width, so it moves nothing, and in the line rather than absolutely positioned: that puts the
+     letters on the word's own baseline with nothing to measure, and an absolutely positioned box
+     would put a line break in the copied text. */
+  .letters {
+    display: inline-block;
+    width: 0;
+    pointer-events: none;
+  }
+
+  .letter {
+    display: inline-grid;
+    /* From the letter's own origin, not centred on its slot: centred, it would travel by fractions
+       of a pixel as it widened. */
+    justify-items: start;
+  }
+
+  .letter::before,
+  .letter::after {
+    grid-area: 1 / 1;
+    content: attr(data-letter);
+  }
+
+  /* The finished letter, unseen, holding the slot at the width the text under it has. */
+  .letter::after {
+    visibility: hidden;
+  }
+
+  .letter::before {
+    color: var(--foreground-primary);
+    animation: embolden var(--embolden-duration) cubic-bezier(0.33, 1, 0.68, 1) both;
+    animation-delay: calc(var(--embolden-delay) + var(--i) * var(--embolden-stagger));
+  }
+
+  /* Once per page load, with the signature it follows (`HeroMorph`): from here the text shows itself
+     and the letters go. */
+  :global(:root[data-opening-played]) .word {
+    color: inherit;
+  }
+
+  :global(:root[data-opening-played]) .letters {
+    display: none;
+  }
+
+  /* Pointed at, the same wave passes through once more. It starts from the bold the phrase is now
+     in, so each letter thins to the sentence's weight and comes back rather than all of them
+     dropping to it at once.
+
+     Only once the opening has played, and that is what makes it safe to leave: the rule above has
+     put the load animation away by then, so there is nothing for the pointer leaving to restart.
+     Gated on `hover: hover` because on touch `:hover` sticks after a tap. */
+  @media (hover: hover) {
+    :global(:root[data-opening-played]) .phrase:hover .word {
+      color: transparent;
+    }
+
+    :global(:root[data-opening-played]) .phrase:hover .letters {
+      display: inline-block;
+    }
+
+    :global(:root[data-opening-played]) .phrase:hover .letter::before {
+      animation: rebolden 720ms ease-in-out both;
+      animation-delay: calc(var(--i) * var(--embolden-stagger));
+    }
+  }
+}
+
+/* From the sentence's own weight and ink, so until its turn a letter is indistinguishable from the
+   words either side. */
+@keyframes embolden {
+  from {
+    font-weight: var(--weight-base);
+    color: var(--foreground-secondary);
+  }
+
+  to {
+    font-weight: var(--weight-emphasis);
+    color: var(--foreground-primary);
+  }
+}
+
+@keyframes rebolden {
+  0%,
+  100% {
+    font-weight: var(--weight-emphasis);
+    color: var(--foreground-primary);
+  }
+
+  40% {
+    font-weight: var(--weight-base);
+    color: var(--foreground-secondary);
+  }
+}

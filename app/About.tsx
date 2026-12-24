@@ -1,3 +1,4 @@
+import Embolden from "./Embolden";
 import RichText from "./RichText";
 import styles from "./About.module.css";
 
@@ -26,7 +27,7 @@ const About: React.FC<{ about?: string }> = ({ about }) => {
   return (
     <section className={styles.about} aria-label="About">
       <div className={styles.description}>
-        <RichText text={about} />
+        <RichText text={about} strong={Embolden} />
       </div>
     </section>
   );

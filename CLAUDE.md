@@ -1064,8 +1064,9 @@ the list follows the signature after 32px.
   a hidden tab. Under reduced motion it does not advance on its own.
 - **The opening draws once per page load.** The signature is the layout's, so it is drawn once
   whichever page is loaded first and a switch never redraws it. Four seconds after the layout mounts,
-  `HeroMorph` marks `<html>` `data-opening-played`, and About's shimmer (and the signature's strokes,
-  to no visible effect) drop their entrance animations, whose resting states are the finished ones.
+  `HeroMorph` marks `<html>` `data-opening-played`, and About's bold phrase (and the signature's
+  strokes, to no visible effect) drop their entrance animations, whose resting states are the finished
+  ones.
   Coming back from the gallery the opening is simply there; redrawn each time, it read as the page
   loading slowly. A timer rather than the unmount, because React's development double mount would
   set it at once.
@@ -1715,59 +1716,38 @@ Three things it depends on:
     phrase reads as the page's ink and the rest of the sentence as secondary. Declared on the
     element because `RichText` emits classless markdown; there is no other handle — which is
     safe because the paragraph has exactly one bold phrase and it is this one.
-  - **Two orange bands cross that phrase in one sweep as the signature finishes writing it**,
-    and they replay when it is hovered. The two being one gesture is the point: `--shimmer-delay` is
-    `calc(var(--signature-delay) + var(--signature-duration) * 0.82)` — 1.25s, while the `H`'s
-    last contour (which opens at 1.40s) is still being drawn. Waiting for the hand to lift reads
-    as the second item in a queue; overlapping reads as one movement crossing the page. **That
-    is why `--signature-duration` and `--signature-delay` moved to `globals.css`**: two
-    components now have to agree about when the hand finishes, and written twice the sum is two
-    chances to update one of them, the argument `--sticky-top` already makes.
-    `--signature-min-stroke` stayed in `Signature.module.css`, being the nib's own floor.
+  - **That phrase starts at the sentence's weight and ink and thickens into its own, a letter at a
+    time, as the signature finishes writing it** (`Embolden.tsx`, December 2026). It replaced two
+    orange bands sweeping across the bold phrase (in git history: `git show 84d7fa7:app/About.module.css`).
+    It opens at 82% of the signature's hand, 1.25s, with the hand still writing until 1.5s:
+    waiting for it to lift reads as the second item in a queue. **That is why
+    `--signature-duration` and `--signature-delay` are in `globals.css`**, since two components have to
+    agree about when the hand finishes. 32ms between letters, 480ms each, done by about 2.6s. Six things:
+    - **The words stay text and the letters that move are drawn over them**, the signature's
+      arrangement. Each word is one unbroken text node in its final bold, transparent while the letters
+      are up; the letters are `content: attr(data-letter)` inside an `aria-hidden` box, so they are in
+      no copied, searched, spoken or scraped text.
+    - **Nothing moves, and that is what the drawing is for.** A letter widens as it gets heavier, so
+      animating the words would push the line along (about 5px over the phrase) and at some widths move
+      a word to the next line. The words underneath hold the finished width from the first frame.
+      Measured at 1280, 402, 375 and 320px: one paragraph height and one phrase position across every
+      frame.
+    - **`.letters` is a zero-width inline-block, not absolutely positioned.** In the line it sits on the
+      word's baseline with nothing to measure, and an absolutely positioned box is blockified, which
+      puts a line break in the copied text (see **Insertion marks**). It is per word, with `nowrap` on
+      the word, so it stays with its word wherever the line breaks.
+    - **The letters go once `data-opening-played` is set** and the text shows itself. `font-kerning:
+      none` on the phrase is what makes the two agree, since boxes placed one by one cannot kern: worth
+      0.3px over the phrase. The hand-over is pixel-identical in WebKit and within 0.06px in Chromium.
+    - **Pointing at it sends the wave through again**, each letter thinning to the sentence's weight and
+      coming back, since starting from the light weight would drop all of them at once. It is available
+      only after `data-opening-played`: a `:hover` animation over a resting rule that declares one
+      restarts the resting one, delay and all, when the pointer leaves, and by then there is none.
+    - **Reduced motion draws no letters**: the plain bold phrase. The Studio's canvas shows that too,
+      because the split comes in through `RichText`'s `strong` prop, which only `About.tsx` passes.
 
-    It is the `background-clip: text` construction `.sectionHeader h2` uses — a band on top, the
-    page's ink underneath, `color: transparent` to get the UA's fill out of the way — with the
-    band moved by `background-position` rather than held still. Five things:
-    - **The load sweep runs on `.description` and the hover sweep on the phrase itself, both
-      animating one registered property.** `@property --shimmer-position` in `globals.css` is
-      what makes a custom property interpolate at all (unregistered, it is a token stream and
-      steps discretely) and what lets the value be produced by an ancestor and read by the
-      `<strong>`. **The obvious arrangement — one animation on the phrase, another on `:hover` —
-      has a bug that is easy to ship and hard to attribute**: leaving a hover state restarts
-      whatever animation the resting rule declares, so every un-hover queues the load sweep
-      again, delay and all. Handed down from above, the resting rule declares no animation, so
-      there is nothing to restart. Verified: on un-hover the phrase has zero animations and holds
-      10% both immediately and 1.6s later.
-    - **Both bands live in one gradient, and that is what makes them chase each other.** They
-      are two peaks in a single stop list, at 1/3 and 1/2 of the image, so one sweep carries
-      both and the second is on the phrase while the first is still crossing it. Two
-      *iterations* of a one-band sweep is what this replaced, and it read as what it was: two
-      passes with a pause, however short the pause was made — and the pause could not be
-      removed, because CSS has no way to state a gap *between* iterations, so it had to be held
-      inside the keyframes where it was visible.
-    - **The range is 90% → −15%, and both ends exist so nothing is tinted at rest.** At
-      `background-size: 300%` a position percentage resolves against a negative `box − image`, so
-      a band at image-fraction `f` sits at `3f − 2P` box-widths from the left edge: the pair is
-      at `1.5 − 2P` and `1 − 2P`, half a box-width apart. The ends put the leading band at −0.3
-      and the *trailing* one at +1.3, each clear of the phrase at the end it is nearest — and the
-      trailing band is why the far end is negative, having half a box-width further to travel.
-      Getting this wrong is quiet: 80% → 20% shipped for a day and left about 0.05 of a box-width
-      of the feathered edge *on* the phrase at each end, orange on the "P" before the animation
-      and on the "r" forever after.
-    - **`112deg`, so the bands lean**, and 12% of the image wide rather than the 10% they started
-      at. Upright they read as a progress bar passing through rather than as light catching a
-      surface, and at 10% the light was a hairline rather than a highlight.
-    - **Nothing depends on the phrase staying on one line, but it does**: measured at 375px, the
-      narrowest width supported, it is one 186px fragment with "6+ years, owning" still beside
-      it. A wrapped phrase would take one band across both fragments, since an inline box's
-      positioning area is the box as if unfragmented — no background can follow text flow, the
-      limit that title tint records too.
-
-    The whole treatment sits inside `@media (prefers-reduced-motion: no-preference)`, declared
-    there rather than declared and then switched off, so a reader who asked for less motion gets
-    the plain rule and not even the clip or the transparent `color` — machinery for an effect
-    they are not being shown. The hover half is additionally gated on `hover: hover`, since on
-    touch `:hover` sticks after a tap and would leave the phrase mid-sweep.
+    These figures were measured with Inter's variable font standing in for Switzer, which Fontshare's
+    block kept out of that session.
 - **`GalleryPreview.tsx` — the 2x2 teaser — is the CV page's first block**, rendered by
   `Profile.tsx` (the Studio's canvas now) and not by the layout; on the site its job went to the
   hero's carousel. That is what makes it CV-only without a route test: the
@@ -2253,7 +2233,7 @@ load-bearing, and most of them were found by rendering the thing and looking:
 - **Timing is a share of contour length, not a share of the letters.** `span` in the generated
   module is proportional to how far the nib travels through that contour, and
   `Signature.module.css` multiplies it by one `--signature-duration` (1.4s, and declared in
-  `globals.css` — About's shimmer starts while this hand is still moving, so the two cannot be
+  `globals.css` — About's bold phrase starts while this hand is still moving, so the two cannot be
   allowed to disagree about when that is). A fixed beat per
   glyph would crawl through `t` and sprint through the `H`; this is one hand at one speed.
 - **The strokes overlap, and the schedule for that is computed in the generator, not in CSS.**
@@ -3198,8 +3178,8 @@ makes it read as this site rather than as a detached page, at the cost of no req
 
 `![alt](filename.webp)` in the markdown, resolved against the pool. Three things follow.
 
-- **`RichText` grew one optional prop, `images`, and it is plain data rather than a component
-  override.** That is forced, not chosen: a server component cannot hand a *function* across the
+- **`RichText`'s `images` prop is plain data rather than a component override** (its other prop,
+  `strong`, is a component, and may be: only About passes it, from the server). That is forced, not chosen: a server component cannot hand a *function* across the
   boundary to a client one, and `RichText` is rendered from both sides. So the page resolves the
   filenames — which is where the registry and the build warning belong anyway — and `RichText` owns
   the markup. Every other caller passes nothing and keeps the module-level `components` constant

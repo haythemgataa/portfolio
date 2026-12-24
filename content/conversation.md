@@ -48,6 +48,9 @@ What's it like to work with you?
 <!-- me -->
 I'm biased, so I'll let the people I've worked with answer that one 👀
 
+<!-- me forwarded="Alain-Sam Cohen" role="Head of DeepPCB · InstaDeep" source="LinkedIn" avatar="avatar-alain-sam.webp" -->
+Haythem is one of the most talented designers I've worked with. I think it's mostly due to a natural gift complemented by a lot of hard work and effort to get deep product understanding.
+
 <!-- me forwarded="Nabil Chouba" role="DeepPCB Product Owner · InstaDeep" source="LinkedIn" avatar="avatar-nabil.webp" -->
 I had the pleasure of working with Haythem for four years at InstaDeep, where he was our GUI and web designer on DeepPCB, our AI-powered PCB design platform. He was there when DeepPCB was born, and he pushed it towards maturity every single day with a work ethic the whole team could count on.
 

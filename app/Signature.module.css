@@ -9,9 +9,9 @@
   max-width: 100%;
   height: auto;
   /* Every stroke's own duration and delay are derived from `--signature-duration` and
-     `--signature-delay` — which are in `globals.css`, because About's shimmer has to start
-     while this hand is still moving and the two cannot be allowed to disagree about when that
-     is — and from the two fractions the generator writes on each stroke.
+     `--signature-delay` — which are in `globals.css`, because About's bold phrase has
+     to start thickening while this hand is still moving and the two cannot be allowed to disagree
+     about when that is — and from the two fractions the generator writes on each stroke.
 
      The overlap that keeps the hand continuous is *not* in either place: it is baked into
      `start` by the generator, because it has to accumulate and CSS can only see one stroke at a

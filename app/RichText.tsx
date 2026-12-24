@@ -26,6 +26,12 @@ type RichTextProps = {
    * an `![...]()` falls through to react-markdown's plain `<img>`.
    */
   images?: Record<string, ResolvedMedia>,
+  /**
+   * Draws the text's `**bold**`, for About, whose opening claim thickens into it (`Embolden`).
+   * A component is fine to pass here where `images` could not be one: About is a server component,
+   * so this never crosses to the client. Every other caller gets a plain `<strong>`.
+   */
+  strong?: Components['strong'],
 };
 
 const Link: React.FC<React.JSX.IntrinsicElements['a']> = memo(({ href, children }) => {
@@ -43,6 +49,7 @@ const caseStudyPlugins = [remarkInsertions];
 const RichText: React.FC<RichTextProps> = ({
   text,
   images,
+  strong,
 }) => {
   // Rebuilt per render only when there are images to resolve, so every other caller keeps the
   // module-level constant and the memoised `Link` with it.
@@ -96,6 +103,8 @@ const RichText: React.FC<RichTextProps> = ({
       ins: ({ children }) => <Insertion>{children}</Insertion>,
     };
   }
+
+  if (strong) components = { ...components, strong };
 
   return (
     <Markdown components={components as any} remarkPlugins={images ? caseStudyPlugins : undefined}>

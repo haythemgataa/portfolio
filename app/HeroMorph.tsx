@@ -20,10 +20,11 @@ const BAND_RISE = 160;
 const NAME_GONE = 0.6;
 
 /**
- * How long the opening's drawing takes — the signature, then the shimmer across "Product Designer
- * & Engineer" — with room over. After it, `<html>` is marked `data-opening-played`, and the two
- * stylesheets drop their entrance animations: a reader coming back from the gallery is shown the
- * finished opening rather than watching it drawn again, which read as the page loading slowly.
+ * How long the opening's drawing takes — the signature, then "Product Designer & Engineer"
+ * thickening a letter at a time (`Embolden`), done by about 2.6s — with room over. After it, `<html>`
+ * is marked `data-opening-played`, and the two stylesheets drop their entrance animations: a reader
+ * coming back from the gallery is shown the finished opening rather than watching it drawn again,
+ * which read as the page loading slowly.
  * Their resting states are the finished ones, so dropping the animations changes nothing on screen
  * here. Set after the fact rather than when the page is first left, because React's development
  * double mount would otherwise set it before the first drawing had even started.

@@ -2,7 +2,7 @@
 
 > **This case study is still in progress.** Below is how it started; the rest is being written. In the meantime, you can try the app as it is today from the button at the bottom.
 
-This is the ^[in progress] story of how I accompanied DeepPCB from a project with no users to near 200k boards from unique and returning users.
+This is the ^[in progress] story of how I accompanied DeepPCB from a project with no users to a global user base.
 
 It was a joint effort, and credit goes to the PMs, AI, and software teams. My work wouldn’t matter if not for them. Thank you 🧡
 

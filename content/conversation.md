@@ -20,7 +20,7 @@ Hey! 👋 I just wrapped up four years as a Product Designer at [[instadeep-logo
 ![Grid of articles](home-grid-view.webp)
 
 <!-- me study="deeppcb" -->
-[[deeppcb-logo.svg] DeepPCB](/deeppcb), an AI that routes circuit boards in minutes instead of days. I designed it end to end, from the beta I inherited to a redesign that tripled monthly board uploads in a year. There's a demo if you want to play with it:
+[[deeppcb-logo.svg] DeepPCB](/deeppcb), an AI that routes circuit boards in minutes instead of days. I designed it end to end, from the beta I inherited to a redesign that drove a sharp rise in monthly board uploads. There's a demo if you want to play with it:
 
 [Try the DeepPCB demo ![The DeepPCB board viewer](deeppcb-demo.webp)](https://deeppcb.haythem.cv "Optimized for desktop, mobile in progress")
 

@@ -1,9 +1,5 @@
-/* The photo and the signature. About follows immediately below, in the same space above the tab
-   bar, so the gap here is the step from the name to the introduction rather than to the bar. */
-.header {
-  margin-top: 24px;
-  margin-bottom: 12px;
-}
+/* The print, the signature laid across it, and the dev badge: `ChatHeader.tsx` and `Hero.tsx` draw
+   them. */
 
 /* The signature crosses the photo instead of clearing it, which is the whole shape of this
    block: a mark laid over a print rather than a name beside an avatar.
@@ -11,7 +7,7 @@
    Both offsets are arithmetic on the traced box, not nudges. `--signature-pad` is the slack the
    generator leaves around the ink so antialiasing at the box edge has somewhere to go, and
    pulling exactly that back out is what lands the first stroke on the column's edge — the same
-   edge the photo, the tab bar and About all start from.
+   edge the photo and About start from.
 
    The vertical figure is the overlap itself: the print is 52px tall with the picture's lower
    edge 2px above its bottom, so `-16px` puts the box top at 36px and the ink top at 37.5px, 12.5px
@@ -111,9 +107,8 @@
   border-radius: calc(var(--photo-radius) - var(--photo-rim));
 }
 
-/* The hairline between the rim and the picture — the thumbnail's `::after`, on `::before` here
-   because `::after` is taken twice over: by the lit edge on the site and by the Studio's blue
-   press ring on the canvas, which shares this element. Positioned, so it paints over the picture's
+/* The hairline between the rim and the picture — the thumbnail's `::after`, on `::before` here.
+   Positioned, so it paints over the picture's
    edge rather than under it, which is the job. */
 .profilePhoto::before {
   content: "";
@@ -122,23 +117,4 @@
   border: 1px solid var(--border);
   border-radius: calc(var(--photo-radius) - var(--photo-rim));
   pointer-events: none;
-}
-
-/* The cursor's light, on that hairline — `.ring` from `EdgeGlow.module.css`, placed here because
-   the line it lights is inside the rim rather than on the element's border, so `.onBorder` would
-   put it on the white instead.
-
-   **The tilt is a transform at rest, so this ring is always in local coordinates.** A transform
-   makes the element the containing block for its own fixed background, which re-anchors the
-   shared viewport light to this 52px box — so the photo is `data-edge-glow-local="always"` and
-   `EdgeGlow.tsx` writes the cursor in its coordinates into `--edge-glow-at` on every frame rather
-   than only while it is hovered, which is the thumbnails' case. Scoped by that attribute so the
-   Studio's canvas, which reuses this class on a button whose `::after` is its press ring and
-   renders no light, is untouched. */
-.profilePhoto[data-edge-glow-local]::after {
-  inset: 0;
-  padding: 1px;
-  border-radius: calc(var(--photo-radius) - var(--photo-rim));
-  background-attachment: scroll;
-  background-origin: border-box;
 }

@@ -62,16 +62,13 @@ const Colophon: React.FC = () => {
  * (`Lightbox.tsx` gets away without one for the same reason.)
  *
  * Everything structural here is the lightbox's, deliberately — it is the only shippable overlay
- * this codebase has, and the Studio's `AskDialog` is not a precedent to copy: it has no portal, no
- * scroll lock and no focus trap, because the Studio is already `fixed; inset: 0` and owns the
- * screen. What is reused: the `window`-level key handler, the focus round trip, the
+ * this codebase has. What is reused: the `window`-level key handler, the focus round trip, the
  * reference-counted scroll lock (as a shared hook, since a second copy of that counter is a bug),
  * the backdrop-as-sibling layering, and the close button's two-span cross.
  *
  * What differs, and only this: the backdrop **veils** rather than replaces. The lightbox is a total
  * takeover of the gallery and so paints an opaque `--background-primary`; this is a panel over a
- * page you are still reading, so it takes `--backdrop`, the token `globals.css` has carried since
- * the Studio needed it and nothing on the site had yet used.
+ * page you are still reading, so it takes `--backdrop`.
  */
 const ColophonDialog: React.FC<{ close: () => void }> = ({ close }) => {
   const dialogRef = useRef<HTMLDivElement>(null);

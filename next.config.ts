@@ -1,18 +1,18 @@
 import type { NextConfig } from "next";
 import { PRODUCTION_BRANCH, getGitBranch, isProductionBranch } from "./scripts/branch.mjs";
 
-// The content Studio (/studio) is a dev-only tool that writes to public/content
-// via route handlers. Two things keep it out of the production build:
+// `npm run dev` differs from a build in two ways, both for one file: `app/api/contact/route.dev.ts`,
+// the local stand-in for the Cloudflare Function that sends the visitor's message.
 //
-//  1. Its files are named `page.studio.tsx` / `route.studio.ts`, which only
-//     count as routes while the extra pageExtensions below are active.
+//  1. It is named `route.dev.ts`, which only counts as a route while the extra pageExtension
+//     below is active, so it is never part of a production build.
 //  2. `output: 'export'` rejects any non-static route handler even when merely
 //     running `next dev`, so it is applied to production builds only.
 //
-// Tradeoff of (2): `next dev` no longer enforces static-export constraints, so
+// Tradeoff of (2): `next dev` does not enforce static-export constraints, so
 // an unsupported feature added elsewhere in the app surfaces at `npm run build`
 // rather than immediately in dev. `npm run build` still runs the full export.
-const STUDIO_ENABLED = process.env.NODE_ENV === "development";
+const IS_DEV_SERVER = process.env.NODE_ENV === "development";
 
 // The message form's Turnstile widget (see `NEXT_PUBLIC_TURNSTILE_SITE_KEY` below), created in the
 // Cloudflare dashboard, and Cloudflare's documented always-passes key for local builds.
@@ -20,7 +20,7 @@ const TURNSTILE_SITE_KEY = "0x4AAAAAAGhdOK6Snrox_VIw";
 const TURNSTILE_TEST_SITE_KEY = "1x00000000000000000000AA";
 
 const nextConfig: NextConfig = {
-  output: STUDIO_ENABLED ? undefined : 'export',
+  output: IS_DEV_SERVER ? undefined : 'export',
   experimental: {
     // Turns on `app/global-not-found.tsx`, which is what lets the 404 page step outside the root
     // layout. It has to: `app/not-found.tsx` renders as the layout's `children`, and the header,
@@ -35,8 +35,8 @@ const nextConfig: NextConfig = {
     // check actually happens.
     globalNotFound: true,
   },
-  pageExtensions: STUDIO_ENABLED
-    ? ["studio.tsx", "studio.ts", "tsx", "ts", "jsx", "js"]
+  pageExtensions: IS_DEV_SERVER
+    ? ["dev.ts", "tsx", "ts", "jsx", "js"]
     : ["tsx", "ts", "jsx", "js"],
   images: {
     unoptimized: true,

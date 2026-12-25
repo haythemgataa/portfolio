@@ -1,9 +1,7 @@
 import type {
   CaseStudy,
-  ContactItem,
   CvItem,
   CvProfile,
-  HeadingSegment,
   MediaAsset,
   ResolvedCaseStudy,
   ResolvedIcon,
@@ -15,34 +13,17 @@ import { darkVariant, inferMediaType, plainText, splitHeading, splitMuted } from
 import type { GalleryEntry, GalleryItem } from './galleryTypes';
 
 /**
- * Turning authored JSON into the shapes the components render — with **no filesystem access**,
- * which is the whole reason this is its own module.
+ * Turning authored JSON into the shapes the components render — with **no filesystem access**.
+ * Which files exist, what a missing dimension means, how tags are normalised: all of it is decided
+ * here, once, for every loader.
  *
- * Two callers need this logic and only one of them can touch disk. `contentLoader` and
- * `galleryLoader` run at build time and resolve a pool filename to a URL carrying its content
- * hash, which means reading the bytes. The Studio's canvas renders the *same* content in the
- * browser, from an unsaved document that is not on disk yet at all — so it resolves against a
- * plain `/media/<file>` URL instead.
- *
- * The half that matters is that everything *else* — which files exist, what a heading's
- * `[token]` becomes, what a missing dimension means, how tags are normalised — is decided in
- * exactly one place. A second copy in the Studio would be a copy that drifts, and the way it
- * would drift is silent: the editor would show something the built site does not.
- *
- * So the URL is injected (`AssetUrlFn`) and nothing here imports `fs`, `path` or `crypto`.
+ * The one half that needs disk is the URL, which carries a hash of the file's bytes. That is
+ * injected (`AssetUrlFn`, `assetUrl` in `mediaRegistry.ts`), so nothing here imports `fs`, `path` or
+ * `crypto`. A bad reference is reported with `console.warn`, which lands in the build log.
  */
 
 /** How a pool filename becomes a URL. See the note above — this is the only fs-shaped seam. */
 export type AssetUrlFn = (file: string) => string;
-
-/**
- * Where a bad reference is reported. The loaders send these to the build log; the Studio
- * passes a no-op, because an author mid-edit produces broken intermediate states constantly
- * and a console full of them says nothing.
- */
-export type WarnFn = (message: string) => void;
-
-const noWarn: WarnFn = () => {};
 
 /**
  * Turn a filename reference into something a component can render. Returns null — with a
@@ -53,23 +34,22 @@ export function resolveMedia(
   file: string,
   assets: Record<string, MediaAsset>,
   urlFor: AssetUrlFn,
-  referrer: string,
-  warn: WarnFn = console.warn
+  referrer: string
 ): ResolvedMedia | null {
   const asset = assets[file];
   if (!asset) {
-    warn(`${referrer}: "${file}" is not in content/media.json, skipping`);
+    console.warn(`${referrer}: "${file}" is not in content/media.json, skipping`);
     return null;
   }
 
   const type = asset.type ?? inferMediaType(file);
   if (!type) {
-    warn(`${referrer}: cannot determine media type for "${file}", skipping`);
+    console.warn(`${referrer}: cannot determine media type for "${file}", skipping`);
     return null;
   }
   if (!asset.width || !asset.height) {
     // Without dimensions the aspect-ratio box collapses and the layout shifts.
-    warn(`media.json: "${file}" is missing width/height, skipping`);
+    console.warn(`media.json: "${file}" is missing width/height, skipping`);
     return null;
   }
 
@@ -92,24 +72,19 @@ export function resolveMedia(
  * A pool filename as an icon: a picture with no poster, no mat and no lightbox, plus whichever
  * `-dark` sibling the registry happens to hold.
  *
- * Both sizes of item icon go through here — the 20px one a `[filename]` token puts inline in a
- * heading, and the 40px one `item.icon` stands beside the heading and subheading — which is what
- * keeps the `-dark` convention, the "must be an image" rule and the missing-dimensions rule from
- * being stated twice. Returns null for anything unrenderable; the caller decides what to show
- * instead, because those two differ: a token falls back to its own literal text, and an item
- * simply draws no icon.
+ * The conversation's icons and the hero's company tiles go through here, and a heading's tokens are
+ * checked by it. Returns null for anything unrenderable; the caller decides what to show instead.
  */
 export function resolveIcon(
   file: string,
   assets: Record<string, MediaAsset>,
   urlFor: AssetUrlFn,
-  referrer: string,
-  warn: WarnFn = console.warn
+  referrer: string
 ): ResolvedIcon | null {
-  const resolved = resolveMedia(file, assets, urlFor, referrer, warn);
+  const resolved = resolveMedia(file, assets, urlFor, referrer);
   if (!resolved) return null;
   if (resolved.type !== 'image') {
-    warn(`${referrer}: "${file}" is not an image, skipping`);
+    console.warn(`${referrer}: "${file}" is not an image, skipping`);
     return null;
   }
 
@@ -126,79 +101,45 @@ export function resolveIcon(
 }
 
 /**
- * Turn a heading's `[filename]` tokens into inline icons, and produce the plain string
- * alongside — the latter is what accessible names and the attachment row's label use, since
- * neither wants markup or a literal filename in it.
+ * A heading as plain text, its `[filename]` tokens dropped: what `/llms.txt` lists an item under.
  *
- * A token that does not resolve stays visible as its literal text rather than vanishing. The
- * warning goes to the build log, but an author editing in the Studio never sees that, and
- * silently rendering nothing makes a typo look like a feature that does not work.
+ * A token that does not resolve stays as its literal text rather than vanishing, so a typo is
+ * visible where it was made as well as in the build log.
  */
-export function resolveHeading(
+export function plainHeading(
   heading: string | undefined,
   assets: Record<string, MediaAsset>,
   urlFor: AssetUrlFn,
-  referrer: string,
-  warn: WarnFn = console.warn
-): { segments: HeadingSegment[]; plain: string } {
-  if (!heading) return { segments: [], plain: '' };
+  referrer: string
+): string {
+  if (!heading) return '';
 
-  const segments: HeadingSegment[] = [];
-  let plain = '';
-
-  const pushText = (text: string) => {
-    const previous = segments[segments.length - 1];
-    // Merge with the run before it, so an unresolved token in the middle of a heading does not
-    // leave the text split across adjacent nodes.
-    if (previous?.kind === 'text') previous.text += text;
-    else segments.push({ kind: 'text', text });
-    plain += text;
-  };
-
-  for (const part of splitHeading(heading)) {
-    if (part.kind === 'text') {
-      pushText(part.text);
-      continue;
-    }
-
-    const icon = resolveIcon(part.file, assets, urlFor, `${referrer} heading icon`, warn);
-    if (!icon) {
-      pushText(`[${part.file}]`);
-      continue;
-    }
-
-    segments.push({ kind: 'icon', icon });
-  }
-
-  // Collapse the whitespace the removed tokens leave behind, so a label does not carry a
-  // double space where a logo used to be.
-  return { segments, plain: plain.replace(/\s{2,}/g, ' ').trim() };
+  return splitHeading(heading)
+    .map((part) => {
+      if (part.kind === 'text') return part.text;
+      return resolveIcon(part.file, assets, urlFor, `${referrer} heading icon`) ? '' : `[${part.file}]`;
+    })
+    .join('')
+    // Collapse the whitespace a removed token leaves behind, so a label does not carry a double
+    // space where a logo used to be.
+    .replace(/\s{2,}/g, ' ')
+    .trim();
 }
 
-/** One item in an orderable section, with its media, its heading icons and its own icon resolved. */
+/** One item in an orderable section, with its heading as plain text. */
 export function resolveItem(
   item: CvItem,
   assets: Record<string, MediaAsset>,
   urlFor: AssetUrlFn,
-  sectionKey: string,
-  warn: WarnFn = console.warn
+  sectionKey: string
 ): ResolvedItem {
-  // `icon` is destructured out for the same reason `media` is: both are authored as bare
-  // filenames, and `...rest` is spread verbatim, so leaving either in place would hand the
-  // component a string where it expects a resolved shape.
+  // `media` and `icon` are destructured out because `...rest` is spread verbatim, and both are bare
+  // filenames that nothing downstream draws.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { media, icon, ...rest } = item;
-  const referrer = `cv.json ${sectionKey}/${item.id}`;
-  const attachments = (media ?? [])
-    .map((file) => resolveMedia(file, assets, urlFor, referrer, warn))
-    .filter((m): m is ResolvedMedia => m !== null);
-
-  const { segments, plain } = resolveHeading(item.heading, assets, urlFor, referrer, warn);
   return {
     ...rest,
-    heading: plain,
-    attachments,
-    headingSegments: segments,
-    icon: icon ? resolveIcon(icon, assets, urlFor, `${referrer} icon`, warn) : null,
+    heading: plainHeading(item.heading, assets, urlFor, `cv.json ${sectionKey}/${item.id}`),
   };
 }
 
@@ -211,8 +152,7 @@ export function resolveItem(
 export function resolveProfile(
   profile: CvProfile,
   assets: Record<string, MediaAsset>,
-  urlFor: AssetUrlFn,
-  warn: WarnFn = console.warn
+  urlFor: AssetUrlFn
 ): ResolvedProfile {
   return {
     displayName: profile.displayName,
@@ -223,15 +163,9 @@ export function resolveProfile(
     about: profile.about,
     ...(profile.availability?.trim() ? { availability: profile.availability.trim() } : {}),
     profilePhoto: urlFor(profile.photo),
-    // Resolved here rather than in the component so the grid gets each file's real
-    // dimensions — the same registry pass every other reference makes, and the reason a
-    // tile can lock its own ratio instead of assuming one.
-    galleryPreview: (profile.galleryPreview ?? [])
-      .map((file) => resolveMedia(file, assets, urlFor, 'cv.json: profile.galleryPreview', warn))
-      .filter((media): media is ResolvedMedia => media !== null),
     // An icon like any other, so a tile is held to the same image and dimension rules.
     companies: (profile.companies ?? []).flatMap((company) => {
-      const tile = resolveIcon(company.tile, assets, urlFor, 'cv.json: profile.companies', warn);
+      const tile = resolveIcon(company.tile, assets, urlFor, 'cv.json: profile.companies');
       return tile ? [{ name: company.name, tileUrl: tile.url }] : [];
     }),
   };
@@ -241,29 +175,26 @@ export function resolveProfile(
  * A colour that is safe to hand to an SVG `fill`.
  *
  * The value is authored free text, and the failure it guards against is quiet rather than loud:
- * a malformed hex does not throw, it silently paints the folder black. So an unrecognised value
+ * a malformed hex does not throw, it silently paints the badge black. So an unrecognised value
  * warns and falls back to the page's own ink, which reads as deliberate rather than broken.
  *
- * Hex only. The folder's colour is a brand fact — one flat value per product — and accepting
+ * Hex only. The colour is a brand fact — one flat value per product — and accepting
  * arbitrary CSS colour syntax here would widen what a content file can inject into an attribute
  * for no authoring benefit.
  */
 const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 
 /** The fill a case study falls back to when its colour cannot be read. */
-export const FALLBACK_FOLDER_COLOR = 'var(--foreground-primary)';
+export const FALLBACK_STUDY_COLOR = 'var(--foreground-primary)';
 
 /**
- * One case study, with its logo and cover resolved through the registry.
+ * One case study, with its logo resolved through the registry.
  *
  * The logo comes back as a bare URL: it is painted as a CSS mask, so nothing downstream wants
  * its intrinsic size. It still goes *through* `resolveMedia` rather than straight through
  * `urlFor`, because that is what checks the file is actually registered — an unregistered name
  * would otherwise reach the stylesheet as a `url()` that quietly masks everything away, leaving
- * a blank flap and no warning.
- *
- * A video cover is rejected. The sheet peeking out of the folder is a page, and nothing on this
- * card would ever play it.
+ * a blank badge and no warning.
  *
  * A `demo` whose `url` is not an absolute `https:` URL is dropped with a warning. It lands in an
  * `href`, where a typo fails nothing — it ships a link to a relative path on this site, or a
@@ -272,29 +203,24 @@ export const FALLBACK_FOLDER_COLOR = 'var(--foreground-primary)';
 export function resolveCaseStudy(
   entry: CaseStudy,
   assets: Record<string, MediaAsset>,
-  urlFor: AssetUrlFn,
-  warn: WarnFn = console.warn
+  urlFor: AssetUrlFn
 ): ResolvedCaseStudy {
+  // `cover` is destructured out for the reason `media` is in `resolveItem`.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { logo, cover, demo, ...rest } = entry;
   const referrer = `cv.json caseStudies/${entry.slug}`;
 
-  const logoMedia = logo ? resolveMedia(logo, assets, urlFor, referrer, warn) : null;
-
-  let coverMedia = cover ? resolveMedia(cover, assets, urlFor, referrer, warn) : null;
-  if (coverMedia && coverMedia.type !== 'image') {
-    warn(`${referrer}: cover "${cover}" is a video, and the folder's sheet is a still — skipping`);
-    coverMedia = null;
-  }
+  const logoMedia = logo ? resolveMedia(logo, assets, urlFor, referrer) : null;
 
   let color = entry.color;
   if (!HEX_COLOR.test(color ?? '')) {
-    warn(`${referrer}: color "${color}" is not a hex value, falling back to the page's ink`);
-    color = FALLBACK_FOLDER_COLOR;
+    console.warn(`${referrer}: color "${color}" is not a hex value, falling back to the page's ink`);
+    color = FALLBACK_STUDY_COLOR;
   }
 
   const demoOk = demo !== undefined && isHttpsUrl(demo.url);
   if (demo !== undefined && !demoOk) {
-    warn(`${referrer}: demo url "${demo.url}" is not an absolute https URL — skipping the demo`);
+    console.warn(`${referrer}: demo url "${demo.url}" is not an absolute https URL — skipping the demo`);
   }
 
   return {
@@ -302,7 +228,6 @@ export function resolveCaseStudy(
     ...(demoOk ? { demo } : {}),
     color,
     logoUrl: logoMedia?.url ?? null,
-    cover: coverMedia,
   };
 }
 
@@ -315,11 +240,6 @@ function isHttpsUrl(value: unknown): boolean {
   }
 }
 
-/** Contact rows carry no media and no tokens, so they pass through untouched. */
-export function resolveContactItems(items: ContactItem[] | undefined): ContactItem[] {
-  return items ?? [];
-}
-
 /**
  * Tags are hand-authorable free text, so the array can arrive with blank strings, repeats, or
  * — from a bad edit — not be an array at all. Normalising here is what lets `GalleryItem.tags`
@@ -330,10 +250,10 @@ export function resolveContactItems(items: ContactItem[] | undefined): ContactIt
  * nothing rather than failing the build — the same call the loader already makes for a missing
  * file, since one bad label is not worth blocking a deploy over.
  */
-export function resolveTags(raw: unknown, id: string, warn: WarnFn = console.warn): string[] {
+export function resolveTags(raw: unknown, id: string): string[] {
   if (raw === undefined) return [];
   if (!Array.isArray(raw)) {
-    warn(`gallery.json: "${id}" has a non-array "tags", ignoring it`);
+    console.warn(`gallery.json: "${id}" has a non-array "tags", ignoring it`);
     return [];
   }
 
@@ -351,19 +271,18 @@ export function resolveGalleryEntry(
   entry: GalleryEntry,
   index: number,
   assets: Record<string, MediaAsset>,
-  urlFor: AssetUrlFn,
-  warn: WarnFn = console.warn
+  urlFor: AssetUrlFn
 ): GalleryItem | null {
   if (!entry.file) {
-    warn(`gallery.json: item at index ${index} has no "file", skipping`);
+    console.warn(`gallery.json: item at index ${index} has no "file", skipping`);
     return null;
   }
   if (!entry.id) {
-    warn(`gallery.json: "${entry.file}" has no "id", skipping`);
+    console.warn(`gallery.json: "${entry.file}" has no "id", skipping`);
     return null;
   }
 
-  const media = resolveMedia(entry.file, assets, urlFor, `gallery.json ${entry.id}`, warn);
+  const media = resolveMedia(entry.file, assets, urlFor, `gallery.json ${entry.id}`);
   if (!media) return null;
 
   return {
@@ -375,11 +294,8 @@ export function resolveGalleryEntry(
     title: entry.title ?? null,
     caption: entry.caption ?? null,
     date: entry.date ?? null,
-    tags: resolveTags(entry.tags, entry.id, warn),
+    tags: resolveTags(entry.tags, entry.id),
     posterUrl: media.posterUrl,
     floating: media.floating,
   };
 }
-
-/** The Studio's warn: an author mid-edit produces broken states constantly. */
-export const silent = noWarn;

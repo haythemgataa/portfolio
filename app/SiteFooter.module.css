@@ -30,8 +30,7 @@
    the footer's 16px padding and the input's 20px foot, so 40px from the input on `/`; 16px below,
    to the line box of the date and the place, whose capitals sit about 7px further down. They were
    36px and 24px, and the pills read as a toolbar hanging off the input. A margin rather than more
-   footer padding, because `.footer`'s 16px is what the gallery's list is measured against and the
-   Studio's canvas shares it. */
+   footer padding, because `.footer`'s 16px is what the gallery's list is measured against. */
 .socials {
   display: flex;
   gap: 8px;
@@ -127,16 +126,21 @@
   }
 }
 
-/* **The site's lines: the date at one end, the place at the other, the colophon under the place.**
-   `.row` is shared with the Studio's canvas, which still lays out the older arrangement below, so
-   the site's is a modifier rather than an edit to it.
+/* **The footer's lines: the date at one end, the place at the other, the colophon under the place.**
    Plain `baseline`, the first line's, puts the date on the place's line — the right stack's first.
    The date then stands alone on its side, with only the cursor's room under it, which is the one
    thing the date needs; the colophon's line sits at the far end from the hand.
-   Two classes, because `.row` is declared further down this file with its own `align-items` and
-   the same specificity would leave it the winner. */
-.row.rowDateFirst {
+
+   `wrap` and a `row-gap` are a floor rather than something the row reaches: it does not wrap at any
+   width the site supports, and a footer that overflowed would be worse than one that stacks. */
+.row {
+  display: flex;
+  flex-direction: row;
   align-items: baseline;
+  justify-content: space-between;
+  column-gap: 24px;
+  row-gap: 4px;
+  flex-wrap: wrap;
 }
 
 /* The place over the colophon, both against the column's right edge. `align-items: flex-end` also
@@ -146,65 +150,6 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  row-gap: 4px;
-  min-width: 0;
-}
-
-/* The place and the date at one end, stacked, and the colophon at the other.
-
-   **This carried `flex-wrap: wrap-reverse` and no longer does, and the reason it was there has
-   been satisfied rather than dropped.** The two lines used to sit at opposite ends of one row, so
-   the reversal existed to bring the location out *above* the date whenever the column got narrow
-   enough for them to collide — because stacked, the date wants to be last: the cursor animation
-   ends below it, and with the location underneath the hand lands on top of the location instead
-   of in clear space. The location is now above unconditionally, in `.stack`, so that argument is
-   built into the markup and no longer needs the cross axis reversed to express it. Left in place,
-   `wrap-reverse` would put the *colophon button* above the stack the moment this row wrapped,
-   which is the same bug pointed at a different pair.
-
-   **`align-items: last baseline`, which puts the control on the date's line rather than the
-   place's.** Plain `baseline` is the trap here and it is worth naming: a flex item's baseline is
-   its *first* line's, so on a column-flex `.stack` that is the place — the top line — which is the
-   one thing this must not align to. `last baseline` asks for the stack's final line instead, which
-   is the date, and lands the two on one baseline with nothing measured.
-
-   `flex-end` is declared first as the fallback, the same shape as `overflow-x: hidden` before
-   `clip` and every `light-dark()` in globals.css. It is a near miss rather than a different
-   design: the stack's bottom edge is the date's line box, so an engine without `last baseline`
-   puts the button within a pixel of the same place. Measured with the real rule: the button's
-   baseline and the date's are identical.
-
-   `wrap` and a `row-gap` are kept as a floor rather than because anything reaches them: measured
-   at 375px the row's contents come to roughly 200px of a 335px column, so it does not wrap at any
-   width the site supports. It is the date's width that could change that — it grows with the
-   month's name — and a footer that overflowed rather than wrapping would be worse than one that
-   stacks. */
-.row {
-  display: flex;
-  flex-direction: row;
-  align-items: flex-end;
-  align-items: last baseline;
-  justify-content: space-between;
-  column-gap: 24px;
-  row-gap: 4px;
-  flex-wrap: wrap;
-}
-
-/* The two lines of text, in the order the cursor needs them: place, then date, so the date is
-   last and the hand that parks below it has clear space to land in.
-
-   `row-gap: 4px` is the row's own stacked gap, restated — the two used to be the same measurement
-   because `wrap-reverse` produced this stack itself, and they should stay the same because it is
-   one relationship (these two lines, next to each other) whichever box expresses it.
-
-   `min-width: 0` so a long date shrinks the stack rather than pushing the colophon button off the
-   column's right edge; `align-items: flex-start` so `.location`, which is a button and therefore
-   a flex item that would otherwise stretch, stays exactly as wide as its text — the hit area of a
-   reveal should be the words it reveals, not the whole column. */
-.stack {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
   row-gap: 4px;
   min-width: 0;
 }
@@ -559,8 +504,7 @@
    on every phone and to every keyboard — the same argument that makes the contact row's address
    pill a button rather than a link. So the element changed and the appearance deliberately did
    not: no fill, no border, no padding, and `font: inherit` because a `<button>` inherits neither
-   the family nor the size (the trap `.tab` hit, where the Studio's `<button>` twin fell back to
-   Arial while the site's `<a>` stayed Switzer). `color: inherit` would take the UA's blue, so the
+   the family nor the size. `color: inherit` would take the UA's blue, so the
    token is declared outright.
 
    The one thing it does gain is a focus ring, which is the price of being reachable. */
@@ -622,23 +566,20 @@
 
 /* The colophon control, at the row's other end.
 
-   **A quiet text button, not a pill**, and that is the same argument `.detailsToggle` makes in
-   `Profile.module.css` and the gallery's Clear repeats: a filled `--background-muted` pill here
+   **A quiet text button, not a pill**, and that is the same argument the gallery's Clear
+   makes: a filled `--background-muted` pill here
    would be the loudest thing in the footer, competing with the two lines of text it sits beside
    for the whole length of the page's ending. It resolves to nothing at rest and to
    `--foreground-primary` under the pointer, which is enough to read as pressable and no more.
 
-   Set at `--type-size` rather than `.detailsToggle`'s `--secondary-type-size`, because that
-   control sits in a sticky header full of 12px labels and this one sits beside 14px text — the
-   register it has to match is the footer's, not the CV header's.
+   Set at `--type-size` rather than Clear's `--secondary-type-size`, because that
+   control sits in a bar of 12px labels and this one sits beside 14px text — the
+   register it has to match is the footer's.
 
    The declarations are duplicated by hand rather than shared: a CSS module cannot hand a class to
-   another module, so this is the same trade `.srOnly` already makes in four files here. If the
-   CV's toggle changes, this has to follow. */
+   another module, so this is the same trade `.srOnly` already makes in four files here. If
+   Clear changes, this has to follow. */
 .colophon {
-  /* No `align-self`. It carried `flex-start` while the button sat on the place's line, and that
-     would now silently win over `.row`'s `last baseline` — the row is the one place that decides
-     which line this sits on. */
   flex-shrink: 0;
   padding: 0;
   border: 0;

@@ -9,8 +9,8 @@ import DuotoneIcon, { type DuotoneMark } from "./DuotoneMark";
  * vocabulary: a contact row is drawn with a mark exactly when `content/cv.json` spells its
  * `platform` the way it is spelled here. Unlike a tag, though, an unmarked platform cannot simply
  * render unadorned — a compact pill with no glyph in it is an unlabelled dot — so its callers
- * spell out the platform's *name* instead: the CV's pill widens to carry it (on the Studio's
- * canvas), and the contact card prints it beside every mark anyway. Nothing breaks.
+ * spell out the platform's *name* instead: the contact card and the footer print it
+ * beside every mark anyway. Nothing breaks.
  *
  * Drawn on a 16x16 grid, where the tag set is 14 — which is what lets a 16px mark sit in a 40px
  * pill without filling it. The `evenOdd` flag the previous, single-path exports needed for the

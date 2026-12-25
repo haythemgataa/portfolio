@@ -46,7 +46,7 @@ rendering. Hinting goes because the face is only ever set at 28px.
 Metrics that other files are measured against, so re-cut with care: `unitsPerEm` 1000,
 `sTypoAscender` 986, `sTypoDescender` -250, and a digit ink height of **0.754em** sitting on the
 baseline. `SectionNumber.module.css` derives the numeral's offset from the second and third of
-those, and `--section-number-headroom` in `globals.css` from the last.
+those, and the numeral's own band from the last.
 
 **No licence terms travel with the file.** The source carries no `copyright` (nameID 0),
 `license` (13) or `licenseURL` (14) record at all, so nothing here establishes the right to

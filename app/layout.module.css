@@ -60,8 +60,7 @@
    `z-index: -1` rather than a stacking context: the body background propagates to the canvas
    and is painted below everything, so a negative layer still shows, and this way the sticky
    chrome keeps its z-indexes at the root and the Lightbox portal is unaffected. */
-/* `--glow-fraction` and `--glow-sweep` live in globals.css: the selected tab's pill reflects
-   this glow and has to draw with the same two values. The fraction is the share of this box
+/* `--glow-fraction` and `--glow-sweep` live in globals.css. The fraction is the share of this box
    the colour spans, so *lowering* it widens the glow — the box grows and the ramps below,
    being percentages of it, scale with it. That is also why it gets proportionally taller;
    widening it any other way would mean re-deriving both transcribed ramps. */

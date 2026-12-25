@@ -48,8 +48,7 @@ const versions = new Map<string, string | null>();
  * **Derived from the bytes rather than authored**, and that is the whole point. A hash written
  * into `media.json` by hand is a hash that can disagree with the file it describes, which is the
  * failure this exists to prevent — the same reasoning that made `type` inferred from the
- * extension instead of stored. It also means the Studio needs no part in this: it writes files
- * and `media.json`, and the version follows from what it wrote.
+ * extension instead of stored.
  *
  * Not the file's mtime, which would be the cheap version and is wrong: git does not preserve
  * mtimes, so every fresh clone and every CI checkout would invent new URLs and throw away a
@@ -111,9 +110,7 @@ export function assetUrl(file: string): string {
  * file's content hash.
  *
  * The logic itself lives in `resolveContent.ts`, which touches no filesystem — this binds it to
- * `assetUrl`, the half that does. The Studio binds the same function to a plain `/media/` URL so
- * its canvas resolves content the identical way without reading the pool. See the note at the
- * top of that module.
+ * `assetUrl`, the half that does.
  */
 export function resolveAsset(
   file: string,

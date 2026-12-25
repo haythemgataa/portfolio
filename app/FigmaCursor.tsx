@@ -3,7 +3,7 @@
  * name pill trailing it.
  *
  * Inlined rather than shipped as a file in `public/`, for two reasons. It is chrome, so it has
- * no `media.json` record and would be swept as an orphan if it went in the pool — and more to
+ * no `media.json` record and no place in the pool — and more to
  * the point, the click needs to scale the *arrow* while the pill stays put, which means
  * reaching the `#Cursor` group from CSS. An `<img>` is an independent document, so nothing
  * outside it can address a group inside.

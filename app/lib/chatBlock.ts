@@ -66,9 +66,8 @@ export function parseChat(source: string): ChatMessage[] {
 /**
  * Every avatar filename the `chat` fences in a markdown file name.
  *
- * **A filename inside free text is a pool reference, so it has to be counted** — the rule
- * `caseStudyImageFiles` states for `![alt](file)`, which is what calls this. Miss it and the
- * Studio's sweep reports an avatar that is on screen as an orphan.
+ * `caseStudyImageFiles` calls this, which is how the avatars reach the page's one map of resolved
+ * files.
  *
  * The fence regex is rebuilt per call, for the `lastIndex` reason `caseStudyImageFiles` gives, and
  * matches the closing marker to the opening one so a ``` inside a ~~~ fence cannot end it. Only

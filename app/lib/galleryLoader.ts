@@ -76,8 +76,7 @@ export async function loadGalleryItems(): Promise<GalleryItem[]> {
  * The same guarantee `contentLoader` makes for CV item ids, for the same reason and one more.
  * `Gallery` tracks the open item *by id* — the openable subset changes shape with a media query,
  * so an index would go stale — and `findIndex` stops at the first match, so two entries sharing
- * an id open the earlier one whichever was clicked. The Studio addresses entries by id too, and
- * would misroute an edit the same way. Fail the build rather than ship it.
+ * an id open the earlier one whichever was clicked.  Fail the build rather than ship it.
  */
 function assertUniqueIds(items: Array<{ id?: string }>): void {
   const seen = new Set<string>();

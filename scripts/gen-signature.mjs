@@ -10,7 +10,7 @@
  * it once buys three things instead: no font bytes on the wire, no second `@font-face`, and a
  * mark that themes with `currentColor` the way `Arrow12.tsx` and `handPaths.ts` already do.
  *
- * It is deliberately wired to no lifecycle hook. Nothing on the site or in the Studio reads the
+ * It is deliberately wired to no lifecycle hook. Nothing on the site reads the
  * font, so a build, an install and a fresh clone all have everything they need; this runs by
  * hand, on the machine that has the OTF, when the name or the size changes:
  *

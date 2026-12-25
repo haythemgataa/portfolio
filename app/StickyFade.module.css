@@ -2,20 +2,17 @@
    dead flat. This extends the background downwards as a fade, so media and text dissolve into the
    page instead. It has to stay click-through.
 
-   Two things pin: the tab bar on `/` and `/gallery`, and nothing at all on a case study, where the
-   section titles pin straight to the viewport edge and this is the only thing covering that band.
+   Two things pin: the chat header on `/` and `/gallery`, and nothing at all on a case study, where
+   the section titles pin straight to the viewport edge and this is the only thing covering that band.
 
-   **It is a sibling of the bar rather than the bar's own `::after`, and that is load-bearing:**
-   the CV's sticky section headers park directly below the bar, inside this fade's band, and have
-   to paint *over* it or they would be washed out. A pseudo-element of the bar could not be,
-   because the bar's `z-index: 20` makes it a stacking context that traps everything inside it
-   above the headers. As a separate element the stack can be ordered properly:
-   fade (12) < section header (15) < bar (20). The header still slides under the bar on its way
-   out, which is what makes the handover read correctly. On a case study there is no bar, so the
-   stack is just fade (12) < section header (15).
+   **It is a sibling of the header rather than the header's own `::after`, and that is load-bearing:**
+   the gallery's filter bar parks directly below the header, inside this fade's band, and has to paint
+   *over* it or it would be washed out. A pseudo-element of the header could not be, because the
+   header's `z-index: 20` makes it a stacking context. As a separate element the stack can be ordered
+   properly: fade (12) < filter bar or section title (15) < header (20).
 
-   Zero-height so it takes no space in flow; it pins at `--sticky-top`, which is the bar's height
-   on the CV and `0px` on a case study. Full-bleed because anything wider than the column — the
+   Zero-height so it takes no space in flow; it pins at `--sticky-top`, which is the header's height
+   on the site and `0px` on a case study. Full-bleed because anything wider than the column — the
    attachment carousel below 480px — would otherwise stay sharp beside it.
 
    Only shown while something is actually stuck, which is what allows it to be far taller than the

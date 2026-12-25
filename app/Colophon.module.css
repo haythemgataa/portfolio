@@ -19,8 +19,7 @@
    backdrop: that one is a total takeover of the gallery and paints an opaque
    `--background-primary`, where this is a panel over a page still being read.
 
-   `--backdrop` is the token for it and this is its first shipping use — it has been in globals.css
-   since the Studio needed it, asymmetric by theme (30% in light, 50% in dark) for the same reason
+   `--backdrop` is the token for it, asymmetric by theme (30% in light, 50% in dark) for the same reason
    `--overlay-strength` is: black over a light ground bites harder than black over a dark one, so
    matching the numbers would leave the dark theme's veil barely there. */
 .backdrop {
@@ -31,7 +30,7 @@
   cursor: pointer;
 }
 
-/* The Studio dialog's box, which is by now simply this site's dialog box: 440px, 12px radius, the
+/* The dialog's box: 440px, 12px radius, the
    page's own surface, one hairline, and a shadow deep enough to lift it off a veiled page.
 
    `100dvh`, not `100vh` — mobile Safari's `vh` includes the toolbar it then draws over, so a full

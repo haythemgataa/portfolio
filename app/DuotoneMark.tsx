@@ -14,8 +14,8 @@
  *   `<img>` every mark that follows the theme would have needed either a `-dark` sibling or a
  *   filter, plus a request apiece for one or two paths. That is the `Arrow12.tsx` rule.
  * - **They are chrome, so `public/media/` would be the wrong home even for the orange ones**,
- *   which do not follow the theme: that pool is reference-counted against `content/media.json`,
- *   and anything in it with no content record reads as an orphan and can be swept.
+ *   which do not follow the theme: that pool is content, described file by file in
+ *   `content/media.json`, and chrome has no record to be described by.
  *
  * Every record keyed by name is a **closed vocabulary with an honest empty case** rather than a
  * lookup with a generic fallback: an unlisted tag, platform or section key renders no mark, which

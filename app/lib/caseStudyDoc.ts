@@ -2,9 +2,7 @@
  * Splitting a case study's markdown into the sections the page renders as the CV's own numbered,
  * sticky-titled blocks.
  *
- * Pure — no filesystem, no React — for the same reason `resolveContent.ts` is: the page reads the
- * file, this decides what the file *means*, and keeping the two apart is what would let the Studio
- * render the same document from a string that is not on disk.
+ * Pure — no filesystem, no React: the page reads the file, this decides what the file *means*.
  *
  * The shape it expects is the shape a case study is already written in: an `h1` for the title,
  * then one `h2` per section. Nothing else about the markdown is interpreted; each section's body
@@ -14,11 +12,6 @@
  * file and is not rendered, which is how a study can show a short version while the full write-up
  * is still being drafted beneath it. An HTML comment because that is invisible in every markdown
  * preview an author might write in, so the file reads the same there as on the page.
- *
- * Its images still count. `caseStudyImageFiles` scans the raw file, marker and all, so a picture
- * the draft names stays referenced and the Studio's orphan sweep cannot offer to delete it while it
- * is waiting to be published — which is the reason the draft stays in this file rather than moving
- * somewhere the counter does not look.
  */
 
 import { chatAvatarFiles } from './chatBlock';
@@ -129,15 +122,6 @@ export function parseCaseStudy(markdown: string): CaseStudyDoc {
  * Every pool filename a case study's markdown names: each `![alt](file)`, and each avatar in a
  * ```` ```chat ```` fence (`chatAvatarFiles`). The page resolves the lot into one map, which is how
  * a chat's avatars reach `RichText` the same way the prose's images do.
- *
- * **This is a pool reference living inside free text, so it has to be counted**, exactly as a
- * heading's `[filename]` token is via `headingIconFiles()`. CONTENT-SCHEMA.md states the rule:
- * anything that embeds a filename in prose has to be added to `collectReferences`, or the sweep
- * reports an image that is on screen as an orphan and offers to delete it.
- *
- * It lives here, in the pure module, because two callers need it and only one of them can read
- * disk: the page resolves these to render them, and the Studio's counter has to know about them
- * without ever rendering the study.
  *
  * The image parser is `markdownImageFiles()` in `contentTypes.ts`, shared with the home page's
  * conversation, which holds pool references in prose the same way.

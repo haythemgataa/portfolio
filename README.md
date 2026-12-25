@@ -9,18 +9,12 @@
 </div>
 
 The layout and interaction design started as a rebuild of Read.cv. What
-it is now differs in three substantial ways:
+it is now differs in two substantial ways:
 
 - **Restructured data.** Content is three JSON files plus one flat, shared media pool
   (`content/cv.json`, `gallery.json`, `media.json` → `public/media/`) instead of
-  per-item folders. Array order is display order, media is described once and
-  reference-counted, and an asset can no longer disagree with itself about its own
+  per-item folders. Array order is display order, media is described once, and an asset can no longer disagree with itself about its own
   dimensions. The authoring contract is in [CONTENT-SCHEMA.md](CONTENT-SCHEMA.md).
-- **Content is managed through `/studio`**, a dev-only editor that *is* the site, made
-  editable: the canvas renders the real CV and gallery from the site's own components and
-  CSS, and every string a visitor can read is edited by clicking it where it sits. Writes
-  are atomic, guarded against stale overwrites, and reversible with
-  `git checkout -- content public/media`.
 - **It went static.** No database, no CMS, no server at runtime — `output: 'export'`
   produces a fully static build deployed to Cloudflare Pages, which also handles image
   resizing at the edge.
@@ -42,8 +36,7 @@ npm install
 npm run dev
 ```
 
-The site runs at `localhost:3000`, the editor at `localhost:3000/studio` (dev only — it does
-not exist in a production build).
+The site runs at `localhost:3000`. Content is edited by hand in `content/`.
 
 ## Scripts
 
@@ -61,7 +54,6 @@ There is no test framework.
 
 ```
 app/                 components, routes, and app/lib (loaders, content types, resolution)
-app/studio/          the dev-only editor
 content/             cv.json, gallery.json, media.json — build-time input, never served
 public/media/        the shared media pool
 scripts/             font fetch, export cleanup, CDN gate check

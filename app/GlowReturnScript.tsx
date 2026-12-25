@@ -1,5 +1,5 @@
 import type { ResolvedCaseStudy } from "./lib/contentTypes";
-import { FALLBACK_FOLDER_COLOR } from "./lib/resolveContent";
+import { FALLBACK_STUDY_COLOR } from "./lib/resolveContent";
 
 /**
  * Hands a case study's colour to the CV's glow when the reader has just come back from that study,
@@ -67,7 +67,7 @@ export function returnColours(studies: ResolvedCaseStudy[]): Record<string, stri
   const colours: Record<string, string> = {};
   for (const study of studies) {
     // The same test `CaseStudy.tsx` makes before drawing a brand layer at all.
-    if (study.color !== FALLBACK_FOLDER_COLOR) colours[study.slug] = study.color;
+    if (study.color !== FALLBACK_STUDY_COLOR) colours[study.slug] = study.color;
   }
   return colours;
 }

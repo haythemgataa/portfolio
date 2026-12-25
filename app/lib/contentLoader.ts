@@ -11,10 +11,9 @@ import { assetUrl, loadMediaRegistry } from './mediaRegistry';
  * Items reference media by filename; the dimensions live once in
  * content/media.json, so this module never needs sharp.
  *
- * The resolution itself is in `resolveContent.ts` and touches no filesystem, because the
- * Studio's canvas has to perform exactly the same one on a document that is not on disk yet.
- * What stays here is what is genuinely file- and build-shaped: reading the JSON, validating it,
- * and binding the URL function to `assetUrl` so the built site gets content-hashed URLs.
+ * The resolution itself is in `resolveContent.ts`, which touches no filesystem. What stays here is
+ * what is genuinely file- and build-shaped: reading the JSON, validating it, and binding the URL
+ * function to `assetUrl` so the built site gets content-hashed URLs.
  */
 
 const CV_PATH = join(process.cwd(), 'content', 'cv.json');
@@ -23,14 +22,13 @@ const CASE_STUDIES_DIR = join(process.cwd(), 'content', 'case-studies');
 /**
  * Slugs a case study may not take, because `app/[slug]` is a catch-all at the *root* and these
  * are already spoken for. A collision does not error anywhere — the more specific route simply
- * wins and the card links to a page that is not the case study — so it has to be caught here.
+ * wins and the link leads to a page that is not the case study — so it has to be caught here.
  *
  * `__placeholder__` is on the list because `[slug]/page.tsx` synthesises it when the directory
  * is empty and calls `notFound()` on it by name.
  */
 const RESERVED_SLUGS = new Set([
   'gallery',
-  'studio',
   'robots.txt',
   'sitemap.xml',
   'llms.txt',
@@ -38,9 +36,8 @@ const RESERVED_SLUGS = new Set([
 ]);
 
 /**
- * Ids name nothing on disk any more, but they are still React keys and the
- * Studio's addressing scheme, so a collision would make two items
- * indistinguishable. Fail the build rather than ship that.
+ * Ids name nothing on disk any more, but `conversation.md` addresses entries by them (`cv="…"`), so
+ * a collision would make two items indistinguishable. Fail the build rather than ship that.
  */
 function assertUniqueIds(cv: CvFile): void {
   const seen = new Set<string>();
@@ -68,12 +65,12 @@ function assertUniqueIds(cv: CvFile): void {
  * Case study slugs get their own namespace rather than joining the id pool above.
  *
  * A slug and an item id sharing a word collides in nothing: one is a URL and a file on disk, the
- * other a React key inside a section. Pooling them would reject a perfectly good document — a
+ * other an address inside the document. Pooling them would reject a perfectly good document — a
  * `deeppcb` case study beside a `deeppcb` CV item is exactly the pairing you would expect to
  * author.
  *
- * Uniqueness *among slugs* still has to hold: two entries with one slug would render two cards
- * pointing at one page, and the second would take the first's React key.
+ * Uniqueness *among slugs* still has to hold: two entries with one slug would be two sets of facts
+ * about one page.
  */
 function assertValidSlugs(cv: CvFile): void {
   const seen = new Set<string>();
@@ -102,14 +99,11 @@ function assertValidSlugs(cv: CvFile): void {
 /**
  * The case studies that have something to link to.
  *
- * **A card whose markdown file is missing is dropped**, because it would link to a 404 — worse
- * than no card at all. This is the same shape as the empty-section filter below, and the same
- * call `hasGalleryItems()` makes before the layout offers the Gallery tab.
+ * **An entry whose markdown file is missing is dropped**, because anything listing it would link to a
+ * 404. This is the same shape as the empty-section filter below, and the same call
+ * `hasGalleryItems()` makes before the layout offers the Gallery tab.
  *
- * It lives here rather than in `resolveContent.ts` because it needs disk, which is precisely the
- * seam that module exists to stay on the other side of. The consequence is that the Studio's
- * canvas cannot apply it and will show a card the site drops — which for a read-only view is the
- * better failure, since a missing `.md` is an authoring error worth seeing.
+ * It lives here rather than in `resolveContent.ts` because it needs disk.
  */
 async function resolveCaseStudies(
   cv: CvFile,
@@ -158,9 +152,7 @@ export async function loadProfileData(): Promise<ResolvedCv> {
   const assets = await loadMediaRegistry();
 
   // Empty sections were omitted by the original loader; keep that so an
-  // in-progress section does not render a bare heading. Note that the Studio
-  // deliberately does *not* apply this filter — a section you have just created
-  // has to be visible in order to put the first item in it.
+  // in-progress section does not render a bare heading.
   const sections: ResolvedSection[] = (cv.sections ?? [])
     .filter((section) => (section.items ?? []).length > 0)
     .map((section) => ({

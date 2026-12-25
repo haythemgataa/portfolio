@@ -8,8 +8,8 @@
  * that matter.
  *
  * **This lives in code rather than in `content/`, and that is the same rule the marks and the
- * favicons follow.** `content/` is authored through the Studio and reference-counted against
- * `media.json`; a colophon is neither authored content nor a pool asset — they are chrome, and a
+ * favicons follow.** `content/` is what the site says and
+ * `media.json` describes; a colophon is neither authored content nor a pool asset — it is chrome, and a
  * fourth content file would be a fourth thing to keep in sync for a list that changes when a
  * dependency does, not when the CV does. So this is the `TAG_MARKS` / `PLATFORM_MARKS` shape: a
  * hand-authored, closed vocabulary in a module, with an honest empty case (a group with no items

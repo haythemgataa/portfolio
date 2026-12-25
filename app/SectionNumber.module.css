@@ -4,31 +4,24 @@
 
    Absolutely positioned, and that is the whole reason this can exist at all. `.sectionHeader` is
    already `position: sticky`, so it is the containing block here without being given anything —
-   and out of flow the numeral adds nothing to the header's height. That figure is not incidental:
-   it is 42px, the tab bar parks every section title against it, and the Studio's canvas is
-   measured to match `/` on it exactly. A numeral in flow would have grown all three. Verified
-   unchanged after moving the numeral down onto the baseline and widening its box for the slant.
+   and out of flow the numeral adds nothing to the header's height. That figure is 42px,
+   which a numeral in flow would have grown. Verified unchanged after moving the numeral down onto the baseline and widening its box for the slant.
 
    Centring is what keeps it *inside* the header now that it is this big: the ink is `0.797 * size`
    tall, so at 40px it spans 31.9px of a 39.58px header with ~3.8px clear at either edge. It used
    to share the title's baseline, which put almost all of it above the heading — fine for a fading
    28px numeral, and useless for a band that has to have numeral on both sides of it.
-   `--section-number-headroom` stays 4px of daylight under the bar — see globals.css, which also
-   carries the ceiling this centring puts on the size. The numeral does still sit inside the fade
-   the bar casts, which is harmless: the fade is z-index 12 against the header's 15, the same way
-   the titles themselves already paint over it. */
+   The numeral does sit inside the fade at the top of the page, which is harmless: the fade is
+   z-index 12 against the header's 15, the same way the titles themselves paint over it. */
 .number {
   position: absolute;
 
   /* Behind the title, not over it. The numeral overlaps the heading's own glyphs now, and a
      positioned element paints above in-flow content whatever the source order says — so without
      this the `0` sat on top of the `W`. It is confined rather than escaping to an ancestor
-     because both places this renders are already stacking contexts for their own reasons:
-     `.sectionHeader` is `position: sticky; z-index: 15`, and the Studio's copy also carries
-     `.node`'s `isolation: isolate`. Neither header paints a background, which is what leaves the
-     numeral legible behind the text rather than buried under a surface. On the canvas it lands
-     above `.node::before` — the selection ring, also at -1 — by tree order, which is the right
-     way round: the ring is a hairline and a 3% tint, and the numeral reads through it. */
+     because `.sectionHeader` is already a stacking context (`position: sticky; z-index: 15`). It
+     paints no background, which is what leaves the numeral legible behind the text rather than
+     buried under a surface. */
   z-index: -1;
 
   /* Optical, and it costs nothing to get right: Bellina's `0` carries a 0.0933em left side
@@ -179,8 +172,7 @@
   background-clip: text;
   color: transparent;
 
-  /* Decoration laid over a sticky header: it must not eat a press meant for the title or the
-     Show/Hide control, and it must not join a selection dragged across the heading. */
+  /* Decoration laid over a sticky header: it must not eat a press meant for the title, and it must not join a selection dragged across the heading. */
   pointer-events: none;
   user-select: none;
 }

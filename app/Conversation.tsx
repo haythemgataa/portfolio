@@ -1475,7 +1475,7 @@ const Span: React.FC<SpanProps> = (props) => {
  * its own colour, Figma's many colours keep themselves on a dark tile, and an app icon is shown as
  * it is. 24px, which is exactly what the line has room for: placed to span the line's ascent and
  * descent, it moves no line apart. A token that does not resolve stays visible as its own literal
- * text — the call `resolveHeading` makes, so a typo fails where the author can see it.
+ * text — the call `plainHeading` makes, so a typo fails where the author can see it.
  */
 const LogoTile: React.FC<{ file: string; loose?: boolean; lead?: boolean }> = ({
   file,

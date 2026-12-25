@@ -19,10 +19,7 @@ import { IS_PRODUCTION_DEPLOY, SITE_URL } from './lib/site';
  * better answer anyway, since a branch gate could not cover the pages.dev hosts.
  *
  * On production there is nothing to hide either: the export contains exactly the routes in the
- * sitemap plus the media pool they reference. The Studio is not part of a production build at all
- * — its files are named `page.studio.tsx` / `route.studio.ts` and only resolve as routes under the
- * dev-only `pageExtensions` — so there is no `/studio` to hide, and naming one here would
- * advertise a path that does not exist.
+ * sitemap plus the media pool they reference.
  *
  * **The `Sitemap:` line is the one thing that does change per branch.** `SITE_URL` is hardcoded to
  * the production origin (deliberately — it is also what makes a dev page's canonical point at the

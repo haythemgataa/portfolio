@@ -31,8 +31,7 @@
  * **It deliberately paints no background.** `body` already carries `--background-primary`
  * (globals.css), and a background here would put an opaque, positioned surface over the glow and
  * the dot texture below — both of which sit at negative z-index and paint on the canvas. That is
- * exactly the trap the Studio canvas hit ("the canvas simply had no glow, which is the one thing
- * above the fold"). For the same reason this element must not become a stacking context: no
+ * an easy thing to lose without noticing, and it is the one thing above the fold. For the same reason this element must not become a stacking context: no
  * `z-index`, no `isolation`, no `transform`, no `filter`. `position: relative` alone does not
  * create one, and it is needed so `.decoration` has something to anchor to. */
 .page {

@@ -2,7 +2,7 @@
  * What a visitor's message is, and how one is checked — shared by the three places that handle it.
  *
  * - **`functions/api/contact.ts`**, the Cloudflare Pages Function that actually sends it.
- * - **`app/api/contact/route.studio.ts`**, the dev-only stand-in that lets `npm run dev` exercise
+ * - **`app/api/contact/route.dev.ts`**, the dev-only stand-in that lets `npm run dev` exercise
  *   the chat input without a Cloudflare runtime.
  * - **`ChatComposer.tsx`**, the chat input, which reads `MESSAGE_LIMITS` for its `maxLength`s.
  *
@@ -109,8 +109,7 @@ export function parseMessage(body: MessageRequest): ParsedMessage {
 }
 
 /**
- * The same-origin test for a POST, as the Studio's `assertLocalDev` does it: Fetch Metadata where
- * the browser sends it, `Origin` otherwise. Turnstile is what stops a script; this is what stops a
+ * The same-origin test for a POST: Fetch Metadata where the browser sends it, `Origin` otherwise. Turnstile is what stops a script; this is what stops a
  * page on another site from posting a visitor's browser at this endpoint.
  */
 export function isSameOrigin(request: Request): boolean {

@@ -4,13 +4,13 @@
   padding-top: 16px;
 }
 
-/* The way out, styled as the CV's Show/Hide Details control — the site's established quiet text
-   button, and the right register for this: it is a way back rather than the subject of the page,
+/* The way out, styled as the site's quiet text button (the gallery's Clear, the footer's colophon),
+   and the right register for this: it is a way back rather than the subject of the page,
    and a filled pill above an `h1` would compete with it.
 
-   The declarations are duplicated from `.detailsToggle` rather than shared, the same trade
-   `.srOnly` and the gallery's Clear button make: a CSS module cannot export a selector, so if that
-   control changes, this has to follow by hand. */
+   The declarations are duplicated from `.clear` in Gallery.module.css rather than shared, the same
+   trade `.srOnly` makes: a CSS module cannot export a selector, so if that control changes, this
+   has to follow by hand. */
 .back {
   display: inline-flex;
   align-items: center;
@@ -25,8 +25,7 @@
   transition: color 150ms ease;
 }
 
-/* Not gated on `hover: hover`. This is a text link with no fill to leave stuck on a tap — the
-   reason `.contactPill` and `.card` gate theirs — so there is nothing here for touch to hold. */
+/* Not gated on `hover: hover`. This is a text link with no fill to leave stuck on a tap, so there is nothing here for touch to hold. */
 .back:hover {
   color: var(--foreground-primary);
 }
@@ -70,14 +69,12 @@
   line-height: 1.2;
 }
 
-/* The title and the subtitle as one block beside the badge, centred on it by `.titleRow`: the
-   CV's item icon row (`.itemHeader`) and the folder card both lay a mark beside two lines this
-   way. The two lines come to 46.4px (the title's 24 and the subtitle's 22.4) against a 40px
-   badge, the same proportion as the CV's 40px icon beside its 44.8px pair, so the badge anchors
+/* The title and the subtitle as one block beside the badge, centred on it by `.titleRow`.
+   The two lines come to 46.4px (the title's 24 and the subtitle's 22.4) against a 40px
+   badge, so the badge anchors
    the block without setting its height.
 
-   The growing child of a flex row needs a floor of its own or a long title refuses to wrap: the
-   same `min-width: 0` `.itemHeading` and the folder card's `.text` carry. */
+   The growing child of a flex row needs a floor of its own or a long title refuses to wrap. */
 .titleText {
   flex: 1 1 auto;
   min-width: 0;
@@ -93,11 +90,10 @@
 /* The mark, on a tile of the study's own colour.
 
    **It is a white mask over the brand colour, not the logo file as drawn**, and that is one
-   decision rather than two. It is how the folder's front flap already paints it, so the card the
-   reader pressed and the page they land on show the same object; and because the mark is *painted*
-   rather than displayed, it needs no `-dark` sibling — a logo shown in its own colours on the
-   page's ground would need one file per theme, or a filter. See `CaseStudyFolder.tsx` for why a
-   mask is the only way to recolour an external SVG at all.
+   decision rather than two: because the mark is *painted* rather than displayed, it needs no `-dark`
+   sibling — a logo shown in its own colours on the page's ground would need one file per theme, or a
+   filter. A mask is the only way to recolour an external SVG at all: an `<img>` or an SVG `<image>` is
+   an independent document, and an SVG `<mask>` cannot reference one.
 
    **The tile and the mark have to be two boxes.** A `mask` clips the element's own background, so
    putting both on `.badge` gives a mark cut out of the brand colour floating on the page — the
@@ -187,8 +183,8 @@
   font-weight: var(--weight-emphasis);
 }
 
-/* Prose links take the CV description's treatment: the page's blue, underlined with a rule derived
-   from the text rather than a fixed grey — see the note on `.description a` in Profile.module.css. */
+/* Prose links take the introduction's treatment: the page's blue, underlined with a rule derived
+   from the text rather than a fixed grey — see the note on `.description p a` in About.module.css. */
 .body a,
 .intro a {
   color: var(--blue);
@@ -327,9 +323,12 @@
   min-width: 0;
 }
 
-/* The section title's tint, in the study's colour instead of Figma's: a short ramp of the colour
-   laid over the ink and clipped to the glyphs, at the same `--section-title-tint-strength`. See
-   `.sectionHeader:has(.sectionIcon) h2` in Profile.module.css for the mechanism and the strength.
+/* A tint in the study's colour: a short ramp of the colour
+   laid over the ink and clipped to the glyphs. Two layers, and their order is the mechanism: the
+   page's ink underneath, the colour on top, and `color: transparent` to get the UA's own fill out of
+   the way, since a background paints *behind* the text colour. `background-image`, never the
+   shorthand, which would reset `background-clip`; and the far stop is the same hue at zero alpha,
+   never `transparent`, which would drag the ramp through black. The strength is in globals.css.
 
    Behind `@supports` because it is built with relative colour syntax: in an engine without it the
    whole `background-image` is invalid, and the `color: transparent` that goes with it would leave

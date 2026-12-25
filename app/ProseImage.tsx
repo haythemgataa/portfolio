@@ -16,9 +16,7 @@ import type { ResolvedMedia } from "./lib/contentTypes";
  * that opens it.
  *
  * **It is a client module and `RichText` is not, which is the whole reason it is a separate file.**
- * `RichText` renders from both sides of the RSC boundary: the layout's About and a case study's
- * body are server components, the Studio's canvas is client. Marking `RichText` itself
- * `"use client"` to get an onClick would drag About across the boundary for a feature it does not
+ * `RichText` is a server component, rendering About and a case study's body. Marking it `"use client"` to get an onClick would drag About across the boundary for a feature it does not
  * use. A server component may render a client one, so the split costs nothing and the boundary
  * lands exactly where the interactivity starts.
  */
@@ -189,8 +187,7 @@ export type GroupItem = { media: ResolvedMedia, alt: string, title?: string };
  * picture as a matted print, so the main one is the large, flush view of the selected print —
  * the gallery's treatment, media to the frame's edge.
  *
- * **The row is `Attachments`, not a copy of it.** It takes `onSelect`, the prop the Studio's
- * canvas already uses to turn a press into something other than the lightbox, plus `activeIndex`
+ * **The row is `Attachments`, not a copy of it.** It takes `onSelect`, which turns a press into something other than the lightbox, plus `activeIndex`
  * and `advance`, so the strip is the Home page's thumbnails to the pixel — the frame arithmetic,
  * the mat, the drag and the fades included.
  *

@@ -7,8 +7,8 @@
  *   <!-- me -->                       a message from Haythem, drawn on the left
  *   <!-- me cv="item-id" -->          a message about a CV entry: its `year` is shown under the
  *                                     bubble like a send time, and its `description` sits behind a
- *                                     thread button. Both come from `cv.json`, so the bullets the
- *                                     Studio edits are the bullets the chat shows.
+ *                                     thread button. Both come from `cv.json`, so the chat and the
+ *                                     CV's record cannot disagree.
  *   <!-- me cv="a, b" -->             several CV entries in one message: their years become one
  *                                     span, and their bullets are grouped under their headings
  *   <!-- me time="2020 — 2022" -->    a time under the bubble, written here (overrides the CV's)
@@ -58,12 +58,10 @@
  *   a link alone on its line    a link card, like a chat app's preview: the text is the title,
  *                               the link's "title" its description, the host underneath
  *
- * Pure and dependency-free, because two callers need it and only one can read disk: the page
- * loader resolves what it names, and the Studio's reference counter has to know which pool files
- * it holds without rendering anything.
+ * Pure and dependency-free: the page loader reads the file and resolves what it names.
  */
 
-import { IMAGE_EXTS, darkVariant, markdownImageFiles } from './contentTypes';
+import { IMAGE_EXTS, markdownImageFiles } from './contentTypes';
 
 export type ConversationSender = 'visitor' | 'me';
 
@@ -324,31 +322,3 @@ export const PLATFORM_TILES: Record<string, string> = {
   Email: 'email-tile.svg',
 };
 
-/**
- * Every pool filename the conversation names — images, works and icons.
- *
- * **This is what keeps the sweep from deleting them.** The references live in a markdown file
- * rather than in `cv.json`, so `collectReferences` cannot see them on its own; the Studio adds
- * them to the markdown-borne list it already gathers for case studies.
- *
- * An icon's `-dark` sibling is listed too, because nothing names it — it is found by convention,
- * and the counter only derives it for icons it finds in headings. So is an image's, which a link
- * card's screen swaps in on a dark page. A sibling that does not exist is harmless: the sweep only
- * ever considers files that are in the registry.
- */
-export function conversationFiles(markdown: string): string[] {
-  const images = markdownImageFiles(markdown);
-  const icons = conversationIcons(markdown);
-  // A forwarded message's avatar is named in its marker, not in the prose.
-  const avatars = [...markdown.matchAll(/<!--[^>]*\bavatar\s*=\s*"([^"]+)"/g)].map((m) => m[1]);
-  return [
-    ...images,
-    ...images.map(darkVariant).filter((file): file is string => file !== null),
-    ...icons,
-    ...icons.map(darkVariant).filter((file): file is string => file !== null),
-    // Tiles are found by convention, not named, so they are counted here or swept as orphans.
-    ...icons.map(tileVariant).filter((file): file is string => file !== null),
-    ...Object.values(PLATFORM_TILES),
-    ...avatars,
-  ];
-}

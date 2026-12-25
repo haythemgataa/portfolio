@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import CaseStudy from './CaseStudy';
 import { caseStudyImageFiles, parseCaseStudy } from '../../lib/caseStudyDoc';
-import { FALLBACK_FOLDER_COLOR } from '../../lib/resolveContent';
+import { FALLBACK_STUDY_COLOR } from '../../lib/resolveContent';
 import { loadProfileData } from '../../lib/contentLoader';
 import { assetUrl, loadMediaRegistry } from '../../lib/mediaRegistry';
 import { ogImages } from '../../lib/ogImage';
@@ -145,9 +145,8 @@ export default async function CaseStudyPage({
       study={study ?? {
         slug,
         title: doc.heading ?? slug,
-        color: FALLBACK_FOLDER_COLOR,
+        color: FALLBACK_STUDY_COLOR,
         logoUrl: null,
-        cover: null,
       }}
       doc={doc}
       images={images}

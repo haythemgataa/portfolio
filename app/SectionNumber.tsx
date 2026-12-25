@@ -2,13 +2,13 @@ import { bellina } from "./lib/font";
 import styles from "./SectionNumber.module.css";
 
 /**
- * The ordinal on a section title — `01` beside Work Experience — set in Bellina and fading out
+ * The ordinal on a case study's section title — `01` — set in Bellina and fading out
  * as it goes.
  *
  * **The number is derived from position, never authored.** Array order is display order
  * everywhere in this content model, so the ordinal is a fact about where a section already sits
- * rather than a field that could disagree with it. Reordering sections in the Studio renumbers
- * them for free, and there is no way to commit a CV whose numbering skips or repeats.
+ * rather than a field that could disagree with it. Reordering sections renumbers
+ * them for free, and there is no way to publish a study whose numbering skips or repeats.
  *
  * `aria-hidden`, because the numbering is a visual device and the heading beside it is already
  * the section's accessible name. Left exposed it would prepend "01" to every one of them, which

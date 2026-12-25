@@ -259,8 +259,7 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
       </header>
       <StickyFade rise />
       {/* Air under the header that scrolls away, so content starts clear of it at rest but the
-          pinned header keeps only its own height. The old tab bar's `.airBottom`, for the same
-          reason. */}
+          pinned header keeps only its own height. */}
       <div className={styles.air} aria-hidden="true" />
     </>
   );

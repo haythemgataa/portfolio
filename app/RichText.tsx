@@ -60,7 +60,7 @@ const RichText: React.FC<RichTextProps> = ({
       if (!media) {
         // The author's own src, left exactly as written so a bad reference fails visibly.
         // Rendering nothing would make a typo look like a feature that silently does not
-        // work — the call `resolveHeading` already makes for an unresolved `[token]`.
+        // work — the call `plainHeading` already makes for an unresolved `[token]`.
         // eslint-disable-next-line @next/next/no-img-element -- see above
         return <img src={src} alt={alt ?? ''} title={title} />;
       }

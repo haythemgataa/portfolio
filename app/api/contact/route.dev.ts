@@ -10,8 +10,8 @@ import { MAX_BODY_BYTES, isSameOrigin, parseMessage, type MessageRequest } from 
  * summary to the dev server's console and answers as the Function would on success. Nothing leaves
  * the machine — the Turnstile check would need the network and the test secret proves nothing.
  *
- * Dev-only by the Studio's mechanism: `.studio.ts` only resolves as a route while `next.config.ts`
- * adds that page extension, which it does under `npm run dev` alone. So in a production export this
+ * Dev-only by its name: `.dev.ts` only resolves as a route while `next.config.ts` adds that page
+ * extension, which it does under `npm run dev` alone. So in a production export this
  * file is not a route, there is no `/api` in `out/`, and Cloudflare's Function owns the path.
  */
 export async function POST(request: Request): Promise<Response> {

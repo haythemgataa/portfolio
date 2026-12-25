@@ -67,7 +67,7 @@
 
 /* The name and the message are both the page's ink, not the prose's secondary grey: this is a
    quotation of someone else's words, and a chat client draws both at full strength. The leading is
-   tighter than the page's 1.6 for the label reason `CaseStudies.module.css` gives — the name and
+   tighter than the page's 1.6 because these are labels rather than prose — the name and
    its message are one unit taken in at once. */
 .thread .name,
 .text {

@@ -61,16 +61,7 @@ const SCROLLBAR_GAP = 8;
 const SCROLLBAR_GAP_UNDER_ADVANCE = 20;
 
 /**
- * How many thumbnails of the one above-the-fold row are hinted `high`.
- *
- * Priority has to be rationed, not spread: a hint given to everything is a hint given to
- * nothing. Only the row `priority` names is on screen at load, and only its leading
- * thumbnails are visible within it.
- */
-const PRIORITY_THUMBNAILS = 3;
-
-/**
- * Past this point in a row that is not on screen, a thumbnail is hinted `low`, so that when a
+ * Past this point in a row, a thumbnail is hinted `low`, so that when a
  * reader does scroll, the row's leading edge — the part they are looking at — arrives first.
  */
 const DEPRIORITISE_AFTER = 3;
@@ -227,21 +218,8 @@ type AttachmentsProps = {
   attachments: Array<any>,
   label?: string,
   /**
-   * True for the one row that is on screen when the page loads. Decided by whoever lays the rows
-   * out (the Studio's `CvCanvas.tsx`), the only place that knows where a row sits in the
-   * document — a row cannot tell from its own index, because every item renders its own.
-   */
-  priority?: boolean,
-  /**
-   * Overrides what pressing a thumbnail does. Absent — every case on the site — a press opens
-   * the lightbox, which is the row's whole purpose.
-   *
-   * It exists for the Studio, whose canvas renders this exact row so that what an author sees
-   * is what the page shows. There a press means "edit this asset's facts", not "look at it
-   * bigger", and the alternative to one optional prop was a second thumbnail renderer carrying
-   * a copy of this file's geometry — the frame arithmetic, the mat, the fades, the drag. A copy
-   * of that is a copy that drifts, and it would drift in the direction that matters most: the
-   * editor would stop showing what the site renders.
+   * Overrides what pressing a thumbnail does. Absent, a press opens the lightbox. A case study's image
+   * group passes it, so a press selects the main picture above the row instead.
    */
   onSelect?: (index: number) => void,
   /**
@@ -288,7 +266,6 @@ type AttachmentsProps = {
 const Attachments: React.FC<AttachmentsProps> = ({
   attachments,
   label,
-  priority = false,
   onSelect,
   activeIndex,
   advance,
@@ -475,7 +452,6 @@ const Attachments: React.FC<AttachmentsProps> = ({
                   index={index}
                   total={attachments.length}
                   label={label}
-                  priority={priority}
                   active={index === activeIndex}
                   advance={index === activeIndex ? advance : undefined}
                 />
@@ -531,7 +507,6 @@ type AttachmentProps = {
   total: number,
   label?: string,
   /** Whether this row is the one on screen at load. See `EAGER_THUMBNAILS`. */
-  priority?: boolean,
   /** See `activeIndex` on the row. */
   active?: boolean,
   /** See `advance` on the row; only the active thumbnail is handed it. */
@@ -546,7 +521,6 @@ const Attachment: React.FC<AttachmentProps> = ({
   index,
   total,
   label,
-  priority = false,
   active = false,
   advance,
 }) => {
@@ -561,12 +535,9 @@ const Attachment: React.FC<AttachmentProps> = ({
   /** Set once the preview has a frame to show, which is what it fades in on. */
   const [previewReady, setPreviewReady] = useState(false);
 
-  // Everything is fetched (see THUMBNAIL_LOADING); these hints are what order it. The leading
-  // thumbnails of the on-screen row first, the tail of every off-screen row last.
-  const leading = priority && index < PRIORITY_THUMBNAILS;
-  const fetchPriority = leading
-    ? "high"
-    : (!priority && index >= DEPRIORITISE_AFTER ? "low" : "auto");
+  // Everything is fetched (see THUMBNAIL_LOADING); this hint is what orders it, the tail of a row
+  // last. No row is on screen at load, so none is hinted `high`.
+  const fetchPriority = index >= DEPRIORITISE_AFTER ? "low" : "auto";
 
   // The displayed box, which is what the resize request must ask for. See `thumbnailSrc`.
   const displayWidth = thumbnailWidth(media, height, rim);

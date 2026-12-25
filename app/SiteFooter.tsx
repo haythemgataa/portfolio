@@ -30,9 +30,6 @@ type SiteFooterProps = {
  * `.footer`'s `padding-bottom` is the room reserved for that — so anything under the date is
  * something the hand lands on top of. The colophon, being the one control, goes under the place
  * instead, at the far side from the hand.
- *
- * (The Studio's canvas still draws the older arrangement from the same stylesheet: the place over
- * the date in `.stack`, the colophon on the date's line. Its notes in the stylesheet describe it.)
  */
 const LAST_UPDATED = new Date().toLocaleDateString("en-US", {
   month: "short",
@@ -71,7 +68,7 @@ const SiteFooter: React.FC<SiteFooterProps> = ({ location, contacts = [] }) => {
           ))}
         </ul>
       )}
-      <div className={`${styles.row} ${styles.rowDateFirst}`}>
+      <div className={styles.row}>
         {/* The date is computed here, in a server component, so it stays the build's date — see
             the note on LastUpdated for why that boundary matters. It renders the whole line, label
             included, because the cursor is positioned against it. */}

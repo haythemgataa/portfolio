@@ -4,13 +4,12 @@ import { join } from 'path';
 
 /**
  * A content-hashed URL for a file at the **`public/` root** — site chrome, as opposed to the
- * reference-counted media pool.
+ * media pool.
  *
  * Two separate rules meet here and both point at this module existing.
  *
- * - **Chrome does not belong in `public/media/`.** That pool is reference-counted against
- *   `content/media.json`, so a file in it with no content record reads as an orphan and can be
- *   swept. A favicon has no content record and never will, so it lives at the `public/` root —
+ * - **Chrome does not belong in `public/media/`.** That pool is content, described file by file
+ *   in `content/media.json`. A favicon has no content record and never will, so it lives at the `public/` root —
  *   the placement the note in CLAUDE.md's Data Layer already prescribes for exactly this case.
  * - **`public/_headers` gives `/*.png` a year of `immutable`.** So the filename *is* the cache
  *   key and nothing ever re-checks it. Publishing new bytes at a path a cache has promised not to
@@ -19,9 +18,8 @@ import { join } from 'path';
  *   a fixed path would repeat it exactly.
  *
  * So why not `assetUrl` from `mediaRegistry`? Because that function is *about the pool*: it
- * resolves against `public/media/` and its neighbours in that module are the registry and the
- * reference counting. Teaching it a second root would blur the one distinction that keeps chrome
- * out of the sweep's way.
+ * resolves against `public/media/` and its neighbour in that module is the registry.
+ * Teaching it a second root would blur the distinction between content and chrome.
  *
  * **Not the mtime**, for the reason the pool gives: git does not preserve mtimes, so every fresh
  * clone and CI checkout would invent new URLs and discard a warm cache for bytes that never

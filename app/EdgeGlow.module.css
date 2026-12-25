@@ -38,7 +38,7 @@
      without `mask-composite` would paint an orange blob over the element rather than a
      hairline. Drawing nothing is the honest fallback.
    - **The far stop is the same hue at zero alpha, never `transparent`**, which would drag the
-     falloff through black. `Profile.module.css`'s section-title tint documents the same trap.
+     falloff through black. `.demoTitle` in `CaseStudy.module.css` documents the same trap.
 
    **There is no hue in it**, which is worth saying because the files are named for a glow: the
    ramp is the hairline's own overlay ink at 10%, fading to nothing over a radius short enough to
@@ -58,8 +58,8 @@
     transition: opacity 200ms linear;
     background-attachment: fixed;
     /* `--edge-glow-at` is a seam, not a knob: it lets one host override *where* the light is
-       without restating the ramp. `Attachments`' hovered thumbnail and the profile photo, which is
-       tilted at rest, are the callers — see `.media:hover` and `.profilePhoto` — and the nested fallback is what keeps every other ring on the viewport's
+       without restating the ramp. `Attachments`' thumbnails are the callers, hovered or
+       active — see `.media:hover` — and the nested fallback is what keeps every other ring on the viewport's
        coordinates. */
     background-image: radial-gradient(
       circle var(--edge-glow-radius)

@@ -8,16 +8,14 @@ import layout from "../../layout.module.css";
 import profile from "../../Profile.module.css";
 import styles from "./CaseStudy.module.css";
 import type { CaseStudyDoc } from "../../lib/caseStudyDoc";
-import { FALLBACK_FOLDER_COLOR } from "../../lib/resolveContent";
+import { FALLBACK_STUDY_COLOR } from "../../lib/resolveContent";
 import type { ResolvedCaseStudy, ResolvedMedia } from "../../lib/contentTypes";
 
 /**
  * A case study, rendered as the CV is: a title block, then numbered sections with sticky titles.
  *
  * **The section chrome is the CV's own, imported rather than restated** — `Profile.module.css`'s
- * `.profileSection` and `.sectionHeader`, and `SectionNumber` itself. That is the same reuse the
- * Studio's canvas makes, and for the same reason: these are the site's section titles, so they
- * should be *the* section titles. It buys the sticky handover for free too, which depends on the
+ * `.profileSection` and `.sectionHeader`, and `SectionNumber` itself. It buys the sticky handover for free too, which depends on the
  * section box using `padding-bottom` rather than a margin so consecutive boxes touch.
  *
  * The ordinal is derived from position, never from the markdown. The draft numbers its own
@@ -41,7 +39,7 @@ const CaseStudy: React.FC<CaseStudyProps> = ({ study, doc, images }) => (
         (`Insertion.tsx`) draws in it. A custom property inherits through the DOM, boxes or not. */}
     <div
       className={styles.study}
-      style={study.color !== FALLBACK_FOLDER_COLOR
+      style={study.color !== FALLBACK_STUDY_COLOR
         ? { '--study-color': study.color } as React.CSSProperties
         : undefined}
     >
@@ -52,7 +50,7 @@ const CaseStudy: React.FC<CaseStudyProps> = ({ study, doc, images }) => (
         better default. See `.topGradientBrand`. */}
     <div className={layout.topGradient} aria-hidden="true">
       <div className={layout.topGradientBand}>
-        {study.color !== FALLBACK_FOLDER_COLOR ? (
+        {study.color !== FALLBACK_STUDY_COLOR ? (
           <div
             className={`${layout.topGradientBrand} ${layout.topGradientArrive}`}
             style={{ '--glow-brand': study.color } as React.CSSProperties}
@@ -78,9 +76,7 @@ const CaseStudy: React.FC<CaseStudyProps> = ({ study, doc, images }) => (
         {/* The study's mark, in the study's own colour. Only rendered when there is one — the
             title takes the whole row otherwise, rather than leaving an empty square. */}
         {study.logoUrl ? <Badge study={study} /> : null}
-        {/* The title and the subtitle as one block beside the mark: the arrangement the CV's
-            item icon and the folder card both use, so the card the reader pressed and the page
-            it opens name the study the same way. */}
+        {/* The title and the subtitle as one block beside the mark. */}
         <div className={styles.titleText}>
           {/* The page's only `h1`. The home page's, in its hero, is not rendered on this route,
               so there is nothing here for it to compete with. */}
@@ -102,15 +98,14 @@ const CaseStudy: React.FC<CaseStudyProps> = ({ study, doc, images }) => (
 
     {doc.sections.map((section, index) => (
       // Index keys: the list is derived from the markdown and rebuilt whenever the file changes,
-      // so there is no identity to preserve across renders — the same call the Studio's canvas
-      // makes for `headingSegments`.
+      // so there is no identity to preserve across renders.
       <section key={index} className={profile.profileSection}>
         <div className={profile.sectionHeader}>
           {/* In the study's colour, as the badge and the glow are. A study on the fallback ink
               keeps the numeral's own orange rather than turning it into a second heading. */}
           <SectionNumber
             index={index}
-            color={study.color !== FALLBACK_FOLDER_COLOR ? study.color : undefined}
+            color={study.color !== FALLBACK_STUDY_COLOR ? study.color : undefined}
           />
           <h2>{section.label}</h2>
         </div>
@@ -128,7 +123,7 @@ const CaseStudy: React.FC<CaseStudyProps> = ({ study, doc, images }) => (
         <div className={profile.sectionHeader}>
           <SectionNumber
             index={doc.sections.length}
-            color={study.color !== FALLBACK_FOLDER_COLOR ? study.color : undefined}
+            color={study.color !== FALLBACK_STUDY_COLOR ? study.color : undefined}
           />
           <h2>More coming soon…</h2>
         </div>

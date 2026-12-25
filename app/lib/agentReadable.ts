@@ -317,8 +317,7 @@ function list(title: string | null, entries: (string | null)[]): string {
 
 /**
  * One list line — `- [text](url): notes`, or `- text: notes` when there is no link — joining the
- * notes with the middot the site's own subheadings use. Null for an item with nothing to name it,
- * which the Studio can leave behind while one is half-written.
+ * notes with the middot the site's own subheadings use. Null for an item with nothing to name it.
  */
 function entry(
   text: string | undefined,

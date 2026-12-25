@@ -42,313 +42,29 @@ config before relying on it.
 
 **`functions/` is the one thing a deploy builds besides the export.** Pages compiles every file under
 it as a Pages Function on each deploy, independently of the build command, and routes only `/api/*`
-to them. Today that is `functions/api/contact.ts`, the message form's endpoint — see **The tab bar's
-actions**. `npm run dev` has no Pages runtime, so `app/api/contact/route.studio.ts` stands in for it
-locally. Like the `X-Robots-Tag` lesson above, the first deploy is the place to verify it rather than
-assume it: `POST /api/contact` on `dev.haythem.cv` should answer JSON, not the 404 page.
+to them. Today that is `functions/api/contact.ts`, the message form's endpoint — see **The CV
+download and messages**. `npm run dev` has no Pages runtime, so `app/api/contact/route.dev.ts` stands in
+for it locally. `.dev.ts` counts as a route only under `npm run dev`, through the `pageExtensions` in
+`next.config.ts`, and `output: 'export'` is applied to production builds only for the same file's sake,
+since it rejects a non-static route handler even in dev. The tradeoff is that static-export violations
+surface at `npm run build` rather than in dev. Like the `X-Robots-Tag` lesson above, the first deploy
+is the place to verify it rather than assume it: `POST /api/contact` on `dev.haythem.cv` should answer JSON, not the 404 page.
 
-### Content Studio (`localhost:3000/studio`)
+### Editing content
 
-A dev-only editor for all three content files. **It is the site, made editable.** The canvas
-renders the real CV and gallery — importing the site's own CSS modules and, where it can, the
-site's own components — and every string a visitor can read is edited by clicking it where it
-sits. Every mutation is a read-modify-write; `git checkout -- content public/media` is the undo.
+**By hand, in `content/`.** There was a dev-only editor at `/studio` until 2026-12-25, which drew the
+old CV page and made it editable; it was removed with everything only its canvas used (in git history:
+`git show 31eb377:app/studio/Studio.tsx`). Three things it did are now the author's to do:
 
-It replaced a three-pane form editor (regions → rows → fields). The forms are gone because a
-form cannot answer the question actually being asked while writing a CV, which is *how does this
-look on the page*. What the forms could answer, and the canvas cannot, is now the whole of the
-inspector's job — see below.
-
-**Measured against the live site rather than eyeballed**, which is the only way this claim stays
-true: at 917px the column, header, tab bar, About margins, section padding, year gutter, title
-box and section-header height (42px) matched `/` exactly, and the gallery's list height
-matches `/gallery` to 0.01px across every entry.
-
-**The CV half of that is now a claim about a page the site no longer has.** Since December 2026
-`/` is a conversation (see **The home page**), and on 2026-12-13 the CV's components —
-`Profile.tsx`, `ProfileHeader.tsx`, `Tabs.tsx` and `MessageButton.tsx` — were deleted. Their CSS
-modules (`Profile.module.css`, `ProfileHeader.module.css`, `Tabs.module.css`, `About.module.css`)
-survive, imported by the canvas and, for a few classes, by `Hero.tsx`, `ChatHeader.tsx` and
-`CaseStudy.tsx`. So the canvas is now the **only** place the old CV layout is drawn, and nothing on
-the site keeps its restatements honest any more. Everything it edits is still live: the items'
-dates and bullets feed the conversation (`cv="…"` markers), the profile feeds the header and the
-hero, and `gallery.json` feeds `/gallery` and the hero's carousel. `content/conversation.md` is not
-in the Studio and is edited by hand. The sections of this file that describe the old CV —
-the tab bar under **Gallery**, **The tab bar's actions**, **CV interactions**, the case study card
-— now describe the canvas and the CSS modules it shares; the deleted components are in git
-history (`git show 6217706:app/Profile.tsx`).
-
-#### The split: canvas or inspector
-
-Anything a visitor can read is edited on the canvas. Anything else is a fact about the document
-rather than a thing on it, and gets a panel: a link's *target* (the page shows only an arrow),
-an item's `icon` (a picture is not text to click, and which pool file it is is a fact about the
-document), an asset's intrinsic dimensions, its poster frame, the `framed`/`floating` flags, a
-section's machine-facing `key`, `profile.displayName` (the page shows a drawing of it — see **The
-signature**), and the orphan report.
-
-The rule is worth keeping: **a field that appears in both places is a field with two truths on
-screen at once**, and the one not being looked at is the one that will surprise you.
-
-**Two fields have been *moved* by that rule rather than placed by it, and both are worth knowing
-about.** The name is the shorter story: the heading is a traced signature, so there is no text on
-the page to click and no way to retype it into a shape that face could set — it became a fact
-about the document and moved to the Profile panel. The longer one:
-
-**A contact row is the other case where that rule moved a field rather than placing one.** Its
-`platform` and `handle` were both edited on the canvas while contact was a year-gutter row that
-printed them. As pills they mostly stopped being readable — a compact pill shows a mark and
-nothing else — so for those two the pair became facts about the link and moved to the inspector.
-What a visitor can still read stays put: the address pill's text, and the *name* of a platform
-with no mark drawn for it, which is that pill's whole visible content. The split did not change;
-what the page shows did.
-
-Two mechanical consequences on the canvas, both from the pills being small boxes in a horizontal
-row where the node chrome was measured for full-width rows in a column. `.contactNode` re-aims
-the toolbar above the pill and tightens the selection ring to 3px — anchored at the usual
-`top: -14px` the toolbar covered its own pill and its neighbours', and a 12px ring reached 4px
-into each neighbour, drawing a hairline through two pills nobody was pointing at. And because the
-row now renders in runs, **a pill's position inside its run is not its index in `contact.items`**;
-everything that reorders addresses the document, so the canvas looks the index up by id.
-
-The inspector floats *over* the canvas rather than sitting beside it as a flex sibling. That is
-not decoration — the site's full-bleed constructions (the tab bar's sticky wrapper, its fade, the
-dot texture) are all `calc(50% - 50vw)` measured from the centred column, so a canvas narrower
-than the viewport lands every one of them off-centre. Giving the canvas the whole width is what
-lets those files be reused untouched.
-
-#### `Editable`, and why it is not `contentEditable`
-
-A heading is not plain text: it carries `[filename]` tokens resolved into `<img>`s, `{braces}`
-resolved into muted spans, a link arrow. What is displayed and what is stored are different
-strings, and there is no honest way back from an `<img>` to the token that produced it. So the
-resting render is swapped for a control rather than being made editable in place — which also
-means the resting state can be arbitrarily rich while the editor is always the raw authored
-string.
-
-Four things about it are load-bearing:
-
-- **Nothing an affordance draws may move a glyph.** Hover tints are backgrounds and box-shadows
-  on inline boxes (which fragment per line, like a text highlight), selection rings are
-  absolutely positioned pseudo-elements, toolbars are absolute. So the canvas at rest measures
-  identically to the page and revealing a control never reflows what you were about to click.
-- **The caret lands where you clicked.** That is most of what separates editing on the page from
-  a form beside the page. Where the rendered text equals the stored string the offset transfers
-  directly; where it does not — a heading with a token, a byline with braces, a markdown
-  description — the *clicked text node* is found in the stored string and the offset taken from
-  there, because every one of those transformations only adds or removes markup around runs of
-  prose that survive verbatim. A run that appears twice is ambiguous and bails to the end, since
-  guessing puts the caret somewhere the author did not point.
-- **`font: inherit` does not carry `letter-spacing`**, which the name and the section titles both
-  set. Without it a heading visibly loosens the moment it is clicked.
-- **The draft is local while editing**, and there is deliberately *no* sync adopting an outside
-  change into an open field. An open field belongs to whoever is typing in it; the server's
-  stale-write guard is what protects the document, not a race between two values.
-
-Empty fields are handled two ways, and the split is deliberate. The year and the heading have
-boxes either way, so their placeholder is faded with **opacity** — the one reveal that cannot
-move anything, which keeps an empty slot clickable at rest. The subheading and description are
-omitted entirely by the site, so they are conditionally rendered on selection; an always-present
-empty `.details` would leave a phantom 11.2px gap under every item, because
-`.experienceContent:has(.subheading) .details .detailsInner` carries a top padding.
-
-#### What the canvas restates, and what it reuses
-
-Reused outright: `Attachments` (the whole thumbnail row — the frame arithmetic, the mat, the
-fades, the drag), `GalleryPreview`, `Signature`, `RichText`, `LastUpdated`, `TagIcon`,
-`SectionIcon`, `Arrow12`,
-and every relevant `.module.css`.
-
-`Attachments` took **one optional prop, `onSelect`**, which overrides its press from "open the
-lightbox" to "edit this asset". (It has since grown more, all optional and all off for the canvas:
-`activeIndex` and `advance` for a case study's image group, and `height`, `rim`, `scrollbar` and
-`smooth` for the conversation's rows — see **The home page**.) The alternative was a second
-thumbnail renderer carrying a copy of that file's geometry, and a copy of that is a copy that drifts
-— in the direction that matters most, where the editor stops showing what the site renders. Note
-that it maps the press back to a *filename* paired with its resolved media, never a bare index:
-unresolvable references are dropped from the row, so an index would name the wrong file the moment
-one reference broke.
-
-Restated (markup only; classes are the site's): the tab bar, because the site's tabs were `<Link>`s
-to real routes and here they switch documents without unmounting the editor; the header, About and
-footer, because `layout.tsx` is a server component reading from disk and so renders what is
-*saved* rather than what is being typed. The site's own tab bar and header are deleted now, so
-`CanvasShell.tsx`'s copies are the last ones; and the gallery rows, whose video behaviour is
-deliberately not reproduced — the intersection observer and dwell timer exist to stop a *reader*
-downloading clips they scrolled past, and in an editor they become a page of videos starting and
-stopping while you try to type.
-
-Three fidelity traps found by measurement, each invisible in code review:
-
-- **`.canvas` needs `isolation: isolate`.** The page glow and dot texture are drawn by `.column`
-  at `z-index: -1`/`-2`. A negative layer paints in the nearest ancestor *stacking context*, and
-  neither `.column` nor `.canvas` was one — so both escaped to `.studio` and painted at step 2 of
-  its order, while `.canvas`, being positioned and opaque, painted over them at step 8. The
-  canvas simply had no glow, which is the one thing above the fold.
-- **`.node` needs it too, and it costs something.** The selection ring is a `z-index: -1`
-  pseudo-element, so without isolation it escaped the same way and drew nothing at all. Isolating
-  fixes that but also confines `.tools` (z-index 16), which then paints *under* the tab bar's
-  fade (`Tabs.module.css`, z-index 12) — a positioned sibling in `.canvas`'s stack. Under a stuck
-  bar that fade starts fully opaque over 72px, so a hovered toolbar in that band was erased while
-  staying clickable. A node is therefore lifted to `z-index: 13` only while its toolbar is shown
-  (`:has(> .tools)`), which clears the fade and stays below the section header (15) and the bar
-  (20).
-- **Ring rules are ordered so the drop state comes last.** `.dropzone::before` and
-  `.node::before` both declare `border: 1px solid transparent` — a *shorthand*, which resets
-  `border-color` and `border-style`. `.dropping::before` has identical specificity, so it only
-  wins by being later in the file. Declared after it, `.dropzone::before` silently erased the
-  drop ring while leaving its background tint, which on the gallery is hidden behind the rows
-  themselves.
-
-  Verifying any of this in a pane that does not paint needs `transition: none` first — and the
-  selector must be `*, *::before, *::after`, since `*` does not match pseudo-elements. Without
-  it these rules read as broken: the computed colour is frozen at the transition's start value.
-- **A `<button>` does not inherit the page font.** `.tab` sets a size, a weight and a line height
-  but no family; on the site's `<a>` that inherits Switzer, on the canvas's `<button>` it fell
-  back to Arial — while the `.pillLabel` twins, being plain spans, stayed Switzer, so the
-  typeface swapped mid-travel as the pill crossed them.
-- **`data-stuck` must follow a sentinel**, not be pinned true. Pinned, the fade below the bar
-  washed out the top of About at rest and the pill's glow reflection was off while the glow was
-  still on screen. The observer's `root` is the canvas, because the canvas is the scroller.
-
-Gallery captions render as **plain text**, matching `Gallery.tsx` — passing them through
-`RichText` showed bold and links on the canvas that the published page prints as literal
-asterisks and brackets, which is the one failure an edit-in-place editor must not have.
-
-#### Structural editing
-
-Sections, items, contact rows and gallery entries all carry a hover toolbar (grip, ↑, ↓, ×) and
-reorder by drag or by arrow. Creating is inline and empty: a new item is created with no fields
-and selected, so its ghost slots appear and you type into the page. **Creating a section is the
-one exception that asks for text up front**, because a section's `key` is derived from that first
-label and is machine-facing and permanent, where the label itself stays free to rename.
-
-Two write-path details that are easy to get wrong:
-
-- **`contact.create` is sent `data: {}`, and the empty object is the point.** `createContactItem`
-  seeds `{ id, platform: '', handle: '' }` and merge-patches the payload over it — and
-  `mergePatch` *deletes* a key whose patch value is `''`. Passing the two empty strings
-  explicitly stripped both required fields and wrote a bare `{ "id": … }`.
-- **An emptied list field is sent as `null`, never `[]` and never `undefined`.** `mergePatch`
-  deletes on `''`/`null`/`undefined` and has no case for an empty array, so `[]` is written
-  verbatim — a committed diff line the schema says should be an absent key, and one nothing in the
-  UI could then remove. This binds `tags` and `galleryPreview`; teaching `mergePatch` about empty
-  arrays would change the contract for every caller to fix two fields.
-
-  **`null` and not `undefined` is the whole mechanism, and getting it wrong looks like it works.**
-  The payload is serialised with `JSON.stringify`, which *drops* keys whose value is `undefined` —
-  so an `undefined` never reaches the server as a key at all, `mergePatch` is handed `{}`, and the
-  field is left exactly as it was. It reads as a removal that silently does nothing. Verified by
-  POSTing `{"tags": null}` at the live route and confirming the key is gone from the file.
-
-#### The pool picker
-
-Choosing a file is a grid of thumbnails with a filter, not a `<select>` of filenames. The pool is
-89 files, several differing only by a `-poster` or `-dark` suffix, and a filename is a poor
-description of a picture. Videos show their poster frame, since that is the frame the site shows
-at rest. Files already used here are dimmed but still pickable — the same file in two places is
-the whole point of a shared pool.
-
-**`keepFocus` is the difference between the heading-icon insert working and being dead code.** An
-`[filename]` token is positional, and the only thing that knows the caret is the open inline
-field. Autofocusing the picker's filter box blurred that field, which committed it, unmounted the
-`<input>` and cleared its registration — so the token could only ever be appended. Both halves are
-needed: the picker skips its autofocus, and the sheet cancels the mousedown that would otherwise
-focus a tile before its click fires. The caller's button cancels its own mousedown for the same
-reason.
-
-Two smaller consequences of the same mechanism. The field registers its insert callback in a ref
-shared through context, and the cleanup **only clears the slot if it still holds its own
-callback** — clicking straight from one field into another opens the second before the first
-blurs, so an unconditional clear would deregister the successor. And the caret is restored by a
-`useLayoutEffect` with no dependency array that re-applies until the field's value catches up,
-because writing a controlled input's `value` puts the caret at the end and this insert triggers
-several commits; a single `requestAnimationFrame` fixed it and the next render moved it back.
-
-#### Guards
-
-**No native dialogs.** Every confirmation is an in-app dialog (`AskDialog` in `Overlays.tsx`), and
-that is a fix rather than a preference. Chrome offers a "Prevent this page from creating
-additional dialogs" checkbox once a page has produced a few in a row, and the old Studio produced
-one for every add, rename and delete — easy to tick without meaning to. From then on `confirm()`
-and `prompt()` return immediately with nothing shown, so every one of those buttons became a
-silent no-op, for the rest of the page's life, with no error and no way to tell it from a broken
-button. Some embedded webviews no-op dialogs the same way. Editing on the canvas has since
-retired the *prompts* — a new item is named in place — but the confirmations remain, and they are
-the half that failed dangerously.
-
-`Escape` is scoped in one place rather than per field: the window handler that clears the
-selection ignores the key when a dialog or picker is open, and when the event's target is an
-`INPUT`/`TEXTAREA`/`SELECT`. Without it, Escape-as-"I'm done with this field" also unmounted the
-inspector panel being typed into, and Escape-to-dismiss-a-dialog silently threw away the
-selection the dialog was about.
-
-Three guards make whole-file rewrites safe, and all three are load-bearing:
-
-- **Atomic write** — `cv.json.tmp` then `fs.rename`, so no reader sees a partial file.
-- **Stale-write rejection** — the UI sends the content hash it loaded and the route refuses a
-  mismatch with a 409. The hash covers all three content files, so a change to any of them
-  invalidates a pending edit. Without it, a tab left open would silently revert the whole CV on
-  its next keystroke. It is **required**, not optional: `writeDoc` used to test
-  `if (expectedHash && …)`, so omitting the field skipped the check altogether and the guard only
-  bound callers who volunteered for it. Uploads go through it too — the `FormData` is assembled
-  inside the `run()` callback rather than before it, because a form built once freezes the hash
-  and a replay after the resync would re-send the stale one. Verified live: changing `content/`
-  with `git checkout` underneath an open tab made its next write 409 rather than clobber the file.
-- **Selective writes** — only files whose serialization actually changed are rewritten, so a
-  CV-only edit leaves `gallery.json` untouched and out of the diff.
-
-Field edits are debounced with **one pending timer per field**, keyed by op+target+field. A single
-shared timer was silently lossy: each payload carries only the field it belongs to and the server
-merge-patches it, so the cancelled timeout was the sole carrier of that value. They deliberately
-do *not* go through `run()`'s stale-hash replay — their payload is a whole value, and replaying it
-could overwrite a change this tab never saw.
-
-**`/studio` has its own root layout, `app/studio/layout.tsx`.** There is no `app/layout.tsx`
-any more (the site's routes are split into `(site)` and `(study)` route groups), and `/studio` is in
-neither, so for a while it rendered with no `<html>` or `<body>` and the dev overlay said so on every
-load. The layout carries exactly what the Studio used to get from the site's root layout:
-`globals.css`, the font's variable class, the theme script, and the lit-edge driver. None of the
-site's chrome, which the canvas draws for itself. `Studio.module.css` still positions the tool
-`fixed; inset: 0`; that began as the way to cover the chrome it used to render under, and now just
-keeps it a tool rather than a scrolling page.
-
-**The layout is the one Studio file without the `.studio` extension, and it has to be.** As
-`layout.studio.tsx` it broke `npm run build` on any checkout where `npm run dev` had run: Next writes
-a type validator per layout, `tsconfig.json` includes the dev server's copy (`.next/dev/types`), and
-that copy checks a `/studio` layout against a global `LayoutProps` declared, during a build, from
-the production route list, which had no such layout. Pages and route handlers are checked through
-local types, not that global, so they can be dev-only. A fresh clone, like a Cloudflare deploy, has
-no `.next/dev` and never shows it. As a plain file it is in both route lists, and it still ships
-nothing, because in production there is no page under it. Verified: nine pages in the export, as
-before, and no file or string from the Studio.
-
-It exists only in `npm run dev`, enforced two ways in `next.config.ts`:
-
-- Its page and route handlers are named `page.studio.tsx` / `route.studio.ts`, which only resolve
-  as routes via the dev-only `pageExtensions`. The layout is not, for the reason above.
-- `output: 'export'` is applied to production builds only, because it rejects
-  non-static route handlers even when merely running `next dev`. The tradeoff is
-  that static-export violations now surface at `npm run build` rather than in dev.
-
-Route handlers refuse to run outside development, and `assertLocalDev` then checks two
-more things — each closing a hole the other does not:
-
-- **`npm run dev` binds `127.0.0.1`**, and that is what makes the `Host` allow-list mean
-  anything. `Host` is chosen by the caller, so while dev listened on 0.0.0.0 the check was
-  not an authorization check at all: anyone on the LAN could send `Host: localhost` and read
-  or destroy content. The allow-list is now the backstop rather than the guard, and it no
-  longer accepts an empty `Host` — only a hand-written request omits one.
-- **A same-origin check (`Sec-Fetch-Site`, falling back to `Origin`) on every unsafe
-  method**, which is what stops any page the author happens to visit from driving these
-  routes cross-site. Next's own dev-time cross-site guard covers its internal endpoints
-  (`/_next`, `/__nextjs`) and never sees these. Neither a JSON body sent as `text/plain` nor
-  a `multipart/form-data` upload is preflighted — both are CORS *simple* requests, and
-  `req.json()` does not consult Content-Type — so a visited page could POST
-  `{"op":"section.delete"}` blind. Section keys are guessable: they are the visible labels.
-  GET is exempt because a cross-site *read* is already contained (no `Access-Control-Allow-Origin`
-  comes back, so nothing is legible); it is the write, whose effect lands whether or not its
-  response can be read, that needed the check.
+- **Dimensions are measured by hand.** A new file in `public/media/` needs its `media.json` entry with
+  its real `width` and `height`, and a replaced one needs them checked: nothing warns when a record
+  disagrees with its file. CONTENT-SCHEMA.md has a script that finds the ones that do.
+- **Nothing collects unused files.** Removing a reference leaves the file in the pool. Before deleting
+  one, search `content/` for its name, and remember the references nothing names: a `-dark` or `-tile`
+  sibling is found by convention, a video's `poster` is named in `media.json`, and the platform tiles
+  are named in `app/lib/conversation.ts`.
+- **Some of `cv.json` is a record rather than something drawn.** `profile.galleryPreview`, an item's
+  `media` and `icon`, and a case study's `cover` were the old CV page's, and nothing reads them today.
 
 ## Architecture
 
@@ -382,7 +98,7 @@ Three consequences worth knowing:
   a second `@font-face` and an extra stylesheet link on *every page of the site*. Measured after
   the split: one `@font-face` each for Switzer and Bellina, and all four pages — `/`, `/gallery`,
   `/deeppcb`, `404` — carry the identical font variable class.
-- **Moving between root layouts is a full page load**, per Next's own docs. So the folder card and
+- **Moving between root layouts is a full page load**, per Next's own docs. So the links to a study and
   the case study's `← Back` are hard navigations. On a static export that costs nothing, and both
   were tested end to end: `next/link` works in both directions here, unlike on `global-not-found`,
   which has no app tree for the router to reconcile into at all.
@@ -531,8 +247,7 @@ rather than by filtering for its name. `lastModified` is the build clock for the
 `SiteFooter`'s "Last updated" is: publishing *is* rebuilding, so that date cannot go stale.
 
 **The social card is `app/opengraph-image.png`** — a Next file convention, not a `public/` asset,
-and not a `public/media/` one (that pool is reference-counted against `media.json`, so chrome put
-there reads as an orphan and can be swept). The convention buys three things a hand-written
+and not a `public/media/` one (that pool is content, and each file in it has a record in `media.json`). The convention buys three things a hand-written
 `images` entry does not: the type and the *real* pixel dimensions read off the artwork, and a
 content hash in the query so a redrawn card busts caches — which matters because `_headers` gives
 `/*.png` a year of `immutable`. `opengraph-image.alt.txt` beside it supplies `og:image:alt`;
@@ -607,8 +322,7 @@ Behind the glow, `.dotTexture` is a full-bleed dot grid masked to fade out down 
 page grain rather than part of the content column, at `z-index: -2` so the glow reads over it.
 
 Site chrome that needs a real image file does **not** belong in `public/media/`. That pool is
-reference-counted against `content/media.json`, and anything in it that nothing references is
-reported as an orphan and can be swept; chrome has no content record to be referenced by, so it
+content, described file by file in `content/media.json`; chrome has no such record, so it
 belongs at the `public/` root instead. **The favicons are the first files to take that route**
 (`favicon-light.png` / `favicon-dark.png`), and they surfaced the second half of the rule:
 
@@ -620,8 +334,8 @@ with `Cf-Cache-Status: HIT`. `chromeAssetUrl()` is `assetUrl()`'s shape for the 
 content hash (never the mtime — git does not preserve those, so every fresh clone would invent
 new URLs and throw away a warm cache), memoised per file per build, and a missing file degrades
 to an unversioned path rather than failing the build. It is deliberately *not* folded into
-`mediaRegistry.ts`, whose neighbours are the registry and the reference counting — teaching that
-module a second root would blur the one distinction keeping chrome out of the sweep's way. It is
+`mediaRegistry.ts`, whose neighbour is the registry — teaching that module a second root would blur the
+distinction between content and chrome. It is
 server-only, which is also why it is not in `lib/site.ts`: `ChatHeader` pulls that into the
 browser.
 
@@ -670,25 +384,16 @@ Keeping it in `public/` shipped 27 never-requested JSON files to the CDN and mad
 CV fetchable at `/content/.../item.json`. Media has to stay under `public/`.
 
 **Resolution — authored JSON to what components render — lives once, in `app/lib/resolveContent.ts`,
-and that module touches no filesystem.** Two callers need the same logic and only one of them can
-read disk: `contentLoader` and `galleryLoader` run at build time and resolve a pool filename to a
-URL carrying its content hash, which means reading the bytes; the Studio's canvas renders the same
-content in the browser, from a document that is not on disk yet at all, against a plain
-`/media/<file>`. So the URL function is *injected* and everything else — which files exist, what a
-heading's `[token]` becomes, what a missing dimension means, how tags are normalised — is decided
-in one place. A second copy in the Studio would drift, and it would drift silently, in the one
-direction that matters: the editor showing something the built site does not.
-
-`mediaRegistry.resolveAsset` is that function bound to `assetUrl`; nothing else changed. Verified
-rather than assumed: built the pre-refactor tree in a worktree and diffed the exports — identical
-rendered text, identical `/media/` URLs including every `?v=` hash (64 on `/`, 38 on `/gallery`),
-identical `description`/`og:*`/`twitter:*`, identical sitemap.
+and that module touches no filesystem.** Which files exist, what a heading's `[token]` becomes, what a
+missing dimension means, how tags are normalised: all of it is decided there, for every loader. The one
+half that needs disk is the URL, which carries a hash of the file's bytes, so the URL function is
+*injected*; `mediaRegistry.resolveAsset` is the module's `resolveMedia` bound to `assetUrl`.
 
 The schema and its rationale are documented in **`CONTENT-SCHEMA.md`**; the types are in
 `app/lib/contentTypes.ts`. Key rules:
 
 - **Array order is display order.** There are no `NNN-` filename prefixes anywhere. Reordering
-  is a pure JSON edit, which is what lets the Studio avoid renaming directories.
+  is a pure JSON edit.
 - **`profile` is pinned first, `contact` pinned last**, and neither lives in `sections[]`.
   `sections[]` therefore holds only the homogeneous, timeline-shaped sections — every entry
   renders identically, which is *why* reordering it is safe. This replaced a `kind` discriminator:
@@ -698,100 +403,34 @@ The schema and its rationale are documented in **`CONTENT-SCHEMA.md`**; the type
 - **`section.key` is machine-facing and stable; `section.label` is free text** and safe to rename.
   This replaced the hardcoded `SECTION_MAP`, so adding a section needs no code change.
 - **`item.id` is stable and unique across the whole document.** It no longer names anything on
-  disk, but it is still a React key and the Studio's addressing scheme, so `contentLoader.ts`
+  disk, but it is what `conversation.md` addresses an entry by (`cv="…"`), so `contentLoader.ts`
   throws on a duplicate rather than shipping it.
 - **Media lives in one flat pool, described once in `media.json`.** `cv.json` and `gallery.json`
   reference filenames only. This replaced per-item folders because a file used by both tabs had
   two dimension records that drifted — the awards video was recorded 1920x1080 (the 16:9 fallback,
   since `sharp` cannot measure video) against a true 1254x704. Dedup saved 6.5 MB of 51.7 MB, but
   the point is that an asset can no longer disagree with itself.
-- **Detaching is not deleting.** The `×` on an item's thumbnail drops the reference and nothing
-  else: the file stays in `public/media/` and in `media.json` so it can be attached to another
-  item from `+ From pool`. It surfaces as an unreferenced orphan until it is, which is the
-  reminder that it is still there. Only the operations that say *delete* — item, section, and
-  gallery-entry deletion — collect garbage.
-- **That collection is reference-counted.** A file goes only when nothing references it — CV item
-  media, an item's own icon, its inline heading icons, the profile photo, the gallery teaser,
-  gallery entries and poster frames all count, so an item
-  deleted out from under a thumbnail leaves it alone if the gallery still shows it (and vice versa).
-  `planGarbage()` is pure and the route writes JSON *before* deleting files, so a rejected write
-  cannot destroy media. `collectReferences()` is the **only** counter — `planGarbage` and
-  `findOrphans` both read it — so a whole *kind* of reference missing from it is not a small bug:
-  the assets it protects get reported as unreferenced and can be swept while still in use. Anything
-  new that can name a pool file has to be counted there, and mirrored in the Studio's `cvUses`.
-- **`[filename]` in a heading renders that pool image inline, where the token sits** — a tool's app
-  icon, a company's logo mid-title (see CONTENT-SCHEMA.md). The loader splits the heading into
-  `headingSegments` server-side and also hands back `heading` as the token-stripped plain string,
-  which is what accessible names and the attachment row's label use — neither wants a filename in
-  it. On the home page a heading appears only as an entry's title inside a thread that groups
-  several entries (`cv="a, b"`), where the conversation's own token handling (`remarkChatIcons`)
-  draws the icon as a tile; the treatment below is the CV's, drawn now only on the Studio's
-  canvas. Three consequences to keep in mind:
-  - **The pool reference lives inside free text**, so `collectReferences()` parses headings via
-    `headingIconFiles()`. That parser is in `app/lib/contentTypes.ts` precisely because both the
-    loader and the Studio's counter need it, and it builds its regex per call — a shared `g` regex
-    carries `lastIndex` and would skip tokens depending on who ran it last.
-  - **The icon is `inline-block` inside `.title`, which stays a plain block.** Making it a flex row
-    would pull every token onto one line; as an inline box the icon behaves like a word, wraps with
-    the text, and leaves the link-arrow's `&#xfeff;` + `nowrap` trick beside it alone. It carries no
-    horizontal margin on purpose — the authored spaces around the token are the gaps, so adding any
-    would silently widen what was typed.
-  - **`ICON_SIZE` lived in `Profile.tsx`** because the Cloudflare request and the CSS box both
-    derived from it; the canvas restates the 20px box and makes no request, since it resolves
-    against a plain `/media/<file>`. `.titleIcon`'s `vertical-align` is tuned to it (half the box
-    less half the cap height), so changing the size means revisiting that offset.
-  - **A `-dark` sibling is swapped by `<picture>`, not by JavaScript.** Dark mode here is
-    `prefers-color-scheme` on a static export — there is no theme state to read, so a scripted swap
-    would paint the light file and correct itself after hydration, and do nothing with JS off. A
-    `<source media="(prefers-color-scheme: dark)">` is resolved before the request, so one file is
-    downloaded and the right one paints on the first frame. `next/image` cannot emit a `<picture>`,
-    which is why the icon is a plain `<img>` (and why `no-img-element` stays quiet — the rule
-    accepts an `<img>` inside a `<picture>`).
-  - **The dark variant is found by convention, so the counter has to derive it.** A heading only ever
-    names the light file; `darkVariant()` produces the sibling and `collectReferences` counts it as
-    referenced exactly when the light one is — the same rule as a video's poster. Without that it
-    reads as unreferenced and the sweep deletes it. It is also added to `itemFiles`, where a
-    non-existent name is harmless because `planGarbage` skips anything absent from the registry.
-- **`item.icon` is the other item icon, and the two are different things rather than two sizes of
-  one.** A `[filename]` token puts a 20px logo *inline in the heading's words*; `icon` names one
-  pool file drawn at **40px to the left of the heading and the subheading** — the App Store
-  arrangement, with the description and the thumbnail row running full width below rather than
-  indented behind it. Only Personal Projects uses it today, and like a heading's token it is drawn
-  only on the Studio's canvas now. Six things:
-  - **It is a field on the item, never a setting on the section.** `sections[]` is homogeneous
-    precisely so reordering it is safe, and a treatment that switched on which section an item sat
-    in would be the `kind` discriminator this content model already replaced with a shape. An item
-    either names an icon or it does not, in any section.
-  - **It is a new *kind* of pool reference**, so `collectReferences()` bumps it and its derived
-    `-dark` sibling and the Studio's `cvUses` mirrors that. Missing it is the failure that rule
-    exists for: the sweep would report an icon the CV is currently drawing as unreferenced.
-  - **`resolveIcon` in `resolveContent.ts` is shared with the heading tokens**, which is what
-    keeps the `-dark` convention, the must-be-an-image rule and the missing-dimensions rule from
-    being stated twice. The callers differ only in the fallback, and deliberately: a token that
-    does not resolve stays visible as its own literal text, where an item simply draws no icon.
-  - **`icon` is destructured out in `resolveItem`, and that is not tidiness.** That function
-    spreads the rest of the item verbatim, so an authored `icon` left in place would reach the
-    component as a bare filename where every other resolved field is a URL. `media` is stripped
-    for the same reason.
-  - **Wrapping the title and subheading is what moved `.subheading ~ .details` onto `:has()`.** An
-    icon standing beside both lines needs them in one box, and `~` is a DOM relationship rather
-    than a layout one — so the rule that spaces a description under a subheading silently stopped
-    matching the moment the wrapper appeared (`display: contents` would not have rescued it
-    either). `.experienceContent:has(.subheading)` asks the question the rule was always asking,
-    of a box no wrapper can come between. The wrapper is unconditional, icon or not: measured, an
-    item with no icon has the same title baseline and the same content height as before, and two
-    markup paths through the row would have been two for the Studio's canvas to keep matching.
-  - **No border and no radius on the box.** These are app icons — the artwork carries its own
-    squircle on transparency, so a frame would trace an edge it has not got and a radius would
-    clip the one it has. That is the `floating` argument from `media.json`, applied to a box that
-    is always this kind of picture rather than sometimes.
+- **`[filename]` in a heading names a pool image that belongs inline, where the token sits** (see
+  CONTENT-SCHEMA.md). On the home page a heading appears only as an entry's title inside a thread that
+  groups several entries (`cv="a, b"`), where the conversation's own token handling (`remarkChatIcons`)
+  draws the icon as a tile. Everywhere else, which today is `/llms.txt`, wants plain text:
+  `plainHeading` drops the tokens, and leaves one that does not resolve as its literal text. The parser,
+  `splitHeading`, builds its regex per call — a shared `g` regex carries `lastIndex` and would skip
+  tokens depending on who ran it last.
+- **An icon's `-dark` sibling is found by convention and swapped by `<picture>`, not by JavaScript.**
+  `darkVariant()` derives the name and `resolveIcon` looks it up in the registry. Dark mode here is
+  `prefers-color-scheme` on a static export — there is no theme state to read, so a scripted swap
+  would paint the light file and correct itself after hydration, and do nothing with JS off. A
+  `<source media="(prefers-color-scheme: dark)">` is resolved before the request, so one file is
+  downloaded and the right one paints on the first frame. `next/image` cannot emit a `<picture>`,
+  which is why the icon is a plain `<img>` (and why `no-img-element` stays quiet — the rule
+  accepts an `<img>` inside a `<picture>`).
 - **Every video carries a `poster`, and that is a load-time contract rather than a nicety.**
   Nothing resizes video: Cloudflare Image Resizing does not accept it, so a `<video>` always
   fetches the whole file whatever box it is shown in. The poster is what both surfaces show at
   rest — see the CV row below, and `Gallery.tsx`'s `preload="none"` — so a video without one is
   not a missing detail but an asset that reverts to downloading megabytes to fill a thumbnail.
-  Posters are pool files like any other, counted by `collectReferences()` exactly when their
-  video is.
+  Posters are pool files like any other.
 - **Pool video has no single resolution cap, and `media.json` is the only record of what each
   file is.** A re-encode is 30 fps, VP9 CRF 30, no audio, and never upscales either axis. Audio is
   stripped because every `<video>` on the site — row, gallery and lightbox alike — is `muted`.
@@ -879,8 +518,7 @@ The schema and its rationale are documented in **`CONTENT-SCHEMA.md`**; the type
   written for, so a third field reuses them instead of growing another delimiter. The half worth
   remembering is that the byline is *also* the site's `description`, `og:description` and
   `twitter:description` — so the loader hands the metadata layer a brace-stripped string and the
-  component renders `bylineSegments`, the same split as a heading's `heading` vs
-  `headingSegments`. Writing the raw string into metadata would ship a literal `{` into the
+  component renders `bylineSegments`. Writing the raw string into metadata would ship a literal `{` into the
   search result and the social card.
 - Optional fields are **omitted, not written as `""`**.
 
@@ -896,8 +534,8 @@ so they are gone.
 
 **`/` is a conversation, opened by a hero.** `(site)/page.tsx` renders `Hero` and `Conversation`
 under the `ChatHeader` the layout renders for both routes. It replaced the CV page in December
-2026, in rounds decided with the owner; the old CV survives only on the Studio's canvas (see
-**Content Studio**). Most of what follows is stated at length in the files' own comments; this is
+2026, in rounds decided with the owner; the old CV is in git history
+(`git show 6217706:app/Profile.tsx`). Most of what follows is stated at length in the files' own comments; this is
 the map, and the parts that are load-bearing across files.
 
 #### The header (`ChatHeader.tsx`)
@@ -1026,8 +664,7 @@ the list follows the signature after 32px.
   pulled up by `--chat-header-height` so the signature lands on the print with the old overlap (see
   **The signature**).
 - **The company tiles** are `profile.companies` (`{ name, tile }`, tile a `*-tile.svg` in the pool),
-  resolved through `resolveIcon` like any icon, and a new kind of reference, so counted in
-  `collectReferences` and the Studio's `cvUses`.
+  resolved through `resolveIcon` like any icon.
 - **The carousel is the gallery's pictures**, in `gallery.json`'s order, videos left out — a
   poster standing still among pictures read as one that would not load. The page passes each
   one's URL and shape and nothing else. Slides keep their own ratio, clamped to 0.75–1.8, and are
@@ -1081,7 +718,7 @@ the list follows the signature after 32px.
 
 #### The conversation
 
-**Written in `content/conversation.md`, not in the Studio**: markdown split by marker comments
+**Written in `content/conversation.md`**: markdown split by marker comments
 (`<!-- visitor -->`, `<!-- me cv="id" -->`, `<!-- works label="…" -->`, `<!-- thread -->`, a
 forwarded testimonial, `draft`), and inside a message a few additions to markdown — `[file.svg]`
 tiles, links drawn as tags, `mailto:` links that copy, `` `labels` ``, `![alt](file)` inline
@@ -1110,12 +747,7 @@ finished URLs — `RichText`'s split, for the same reason. Five things:
   hands those over as `darkMedia` and `LinkCard` swaps them in with `<picture>`, as a heading icon
   does, so it follows the OS rather than the dev deploy's theme switch. The DeepPCB demo card is the
   one that has one (`deeppcb-demo.webp` / `deeppcb-demo-dark.webp`).
-- **The references are counted like a case study's.** `conversationFiles()` lists every image,
-  work, icon, the images' and icons' `-dark` siblings, the icons' `-tile` siblings, the platform
-  tiles and any forwarded avatar, and the
-  Studio's `readDoc` adds them to `caseStudyImages`, the markdown-borne list every caller of
-  `collectReferences` already passes. `![…]()` is parsed by `markdownImageFiles` in
-  `contentTypes.ts`, the one parser case studies use too.
+- **`![…]()` is parsed by `markdownImageFiles`** in `contentTypes.ts`, the one parser case studies use too.
 - **The three reads (markdown, `cv.json`, `media.json`) and the tile reads run in parallel**, and
   `<!-- thread -->` text is folded into `details` so the page is sent the thread once.
 
@@ -1317,14 +949,9 @@ input and the conversation's prints wear the same edge. Two things about it:
   `app/lib/galleryTypes.ts`. Entries reference the shared pool; dimensions come from
   `media.json` via `app/lib/mediaRegistry.ts`, which both loaders share.
 - **`tags` are filters, joined to the date by middots** — `2026 · DeepPCB · UI`, each with a mark
-  of its own. Blanks, repeats and stray whitespace are stripped twice: in the Studio on write, so
-  the file cannot record them, and in `galleryLoader` on read, which is what covers a hand edit
-  that never went through the Studio. That is also what makes `GalleryItem.tags` a plain `string[]`
-  the component maps over without re-checking, and what makes the tag safe as a React key.
-  Emptying the field removes the key rather than writing `"tags": []`, normalised to `undefined`
-  at the call site exactly as `removeMediaRef` does for `media` — `mergePatch` deletes on
-  `''`/`null`/`undefined`, and teaching it about empty arrays would change the contract for every
-  caller to fix one field.
+  of its own. Blanks, repeats and stray whitespace are stripped in `resolveTags` on read. That is what
+  makes `GalleryItem.tags` a plain `string[]` the component maps over without re-checking, and what
+  makes the tag safe as a React key.
 
   That normalising used to be tidiness and is now correctness: **a tag is the filter key**, so two
   entries agreeing on a tag is precisely what puts them in one filtered set, and a trailing space
@@ -1365,19 +992,15 @@ input and the conversation's prints wear the same edge. Two things about it:
     *measuring* in there: a zero-size baseline probe inside `align-items: center` reports the
     line's centre, not its baseline, which is off by half the line box and looks like a real
     misalignment. Measure from the text's font box instead.
-  - **Clear is the CV's Show/Hide Details control, restyled to match it exactly** (verified
-    property by property against the live element, not by eye). Consistency is the smaller half
-    of the reason: the note beside `.detailsToggle` explains that it stays quiet *because* it
-    sits in a sticky header, where a filled pill parked under the tab bar for the length of a
-    section competes with the label beside it. This bar is sticky, in the same slot, with a label
-    beside it. It was a `--background-muted` pill first, which is exactly what that argument
-    rules out. The declarations are duplicated rather than shared, the same trade `.srOnly`
-    makes — so if the CV's toggle changes, this has to follow by hand.
+  - **Clear is a quiet text button, not a pill**, because this bar is sticky: a filled pill parked under
+    the header for the length of the list would compete with the label beside it. A case study's Back
+    and the footer's colophon button restate its declarations by hand, the same trade `.srOnly`
+    makes, so if this changes, they have to follow.
   - **The jump back to the top is `scrollTo`, never `scrollIntoView`** — and that is a consequence
     of the bar being sticky. A pinned sticky element's rect reports the *pinned* position, so
     `scrollIntoView` on it sees something already exactly where it asked to be and does nothing at
     all, which reads as the scroll silently failing. The clearance is measured off `.list` instead:
-    its `scroll-margin-top` (the tab bar), its `margin-top` (which `.filter + .list` already
+    its `scroll-margin-top` (the header), its `margin-top` (which `.filter + .list` already
     varies), and the bar's own height. All three are read from the DOM rather than restated in JS.
   - **The scroll happens at all** because filtering shortens the list under a reader who is
     somewhere down it, leaving them in blank space past the last surviving row.
@@ -1432,22 +1055,20 @@ input and the conversation's prints wear the same edge. Two things about it:
 - Each entry carries a **required, authored `id`**. It used to be derived from the array index
   (`${index}-${entry.file}`), which meant every id changed whenever the gallery was reordered.
 - `width`/`height` are **required**, not measured. This retires a live footgun: `sharp` cannot
-  measure video, so an undeclared video used to fall back silently to 16:9 and shift the layout.
-  Now the migration and the Studio always write real numbers and images and videos behave alike.
+  measure video, so an undeclared video used to fall back silently to 16:9 and shift the layout. Now
+  real numbers are always written, and images and videos behave alike.
 - Missing files listed in `gallery.json` are skipped with a build warning rather than
   failing the build.
 - Each entry's `id` must be **unique**, enforced in `loadGalleryItems` the way `contentLoader`
   enforces CV item ids. `Gallery` tracks the open item by id and `findIndex` stops at the first
-  match, so a duplicate opens the earlier entry whichever was clicked, and misroutes a Studio
-  edit the same way.
+  match, so a duplicate opens the earlier entry whichever was clicked.
 - An absent/empty `gallery.json` renders a neutral empty state, so the route always builds.
   While the gallery has no media, the layout calls `hasGalleryItems()` and the header drops the
   Gallery segment — visitors are never offered an empty tab, and it appears on its own once media
   is added. `/gallery` stays reachable directly, and **`ChatHeader` re-adds the segment when the
   pathname is already `/gallery`**: the header is rendered by the shared root layout, which
   computes `showGallery` once for both routes, so an emptied gallery would otherwise take the tab
-  off `/gallery` itself. (The old `Tabs.tsx` learnt that first, when it left a visitor arriving
-  from a link with no way back to the CV.)
+  off `/gallery` itself, and leave a visitor arriving from a link with no way back.
 
 Videos autoplay muted when scrolled into view and pause when they leave, via
 `IntersectionObserver`, so only one video decodes at a time. Under
@@ -1499,356 +1120,80 @@ introduced an item stays on the page behind it.
 Each item is wrapped in an aspect-ratio box derived from its intrinsic dimensions, which
 holds the row's height before the media loads — verified at CLS 0.
 
-#### The old tab bar, and what it left behind
+### Shared chrome: the pages, the fade, About
 
-**From here to the end of this section is the tab bar, `ProfileHeader` and About as the CV page
-drew them above both routes.** On the site that chrome is now `ChatHeader` — a floating capsule
-with a segmented control, see **The home page** — and `Tabs.tsx` and `ProfileHeader.tsx` are
-deleted. Their stylesheets are not: the Studio's canvas (`CanvasShell.tsx`) still draws this bar and
-header from `Tabs.module.css`, `ProfileHeader.module.css` and `About.module.css`, and `Hero.tsx` and
-`ChatHeader.tsx` reuse `ProfileHeader.module.css`'s `.name`, `.profilePhoto` and `.betaBadge`. So
-the construction below still governs those files, and much of its reasoning carried over to the
-header: real routes as `<Link>`s, the thumb moving on the press, a full-bleed sticky band that is
-transparent at rest, the fade as a sibling below it. Where it says `Tabs.tsx`, the component is in
-git history (`git show 6217706:app/Tabs.tsx`).
+What outlived the CV page's tab bar and header (`Tabs.tsx`, `ProfileHeader.tsx`, both in git history at
+`6217706`), and is still true of the site:
 
-`Tabs.tsx` switched between `/` and `/gallery`. They are real routes, not client-side tab
-state, so the tabs were `<Link>`s with `aria-current="page"` rather than `role="tab"` — and
-`ChatHeader`'s segments still are.
+- **`/` and `/gallery` are real routes, not client-side tab state**, so `ChatHeader`'s segments are
+  `<Link>`s with `aria-current="page"` rather than `role="tab"`. They read "Home" and "Gallery", both
+  places, and the `<nav>` is "Pages".
+- **The fade is `StickyFade.tsx`, a sibling of what is pinned rather than its `::after`.** The gallery's
+  filter bar parks inside the fade's band and has to paint over it, which a pseudo-element could not
+  allow because the header's `z-index: 20` makes it a stacking context. The stack is fade (12) < filter
+  bar or section title (15) < header (20). Two callers: `ChatHeader` asks for `rise`, and the fade comes
+  up with the scroll after the header docks (see **The header**); a case study leaves it out, and the
+  component observes its own sentinel.
+- **`--sticky-top` is where every sticky thing below the header parks.** It is `0px` in `globals.css` and
+  set by the layouts: `--chat-header-height` in `(site)`, `0px` in `(study)`, which has nothing pinned.
+- **The byline renders only without `profile.availability`**, in the header's status slot. The *field*
+  stays in `cv.json` either way: it is the site's `description`, `og:description` and
+  `twitter:description`.
+- **`.description strong` is a real rule, not the browser's `bolder`.** The opening claim is
+  `**Product Designer & Engineer**` in the markdown, and left to the UA a variable face
+  resolves `bolder` to 700 — a step past `--weight-emphasis` and, beside 350 body copy, a
+  different voice rather than an emphasis. It takes `--foreground-primary` with it, so the
+  phrase reads as the page's ink and the rest of the sentence as secondary. Declared on the
+  element because `RichText` emits classless markdown; there is no other handle — which is
+  safe because the paragraph has exactly one bold phrase and it is this one.
+- **That phrase starts at the sentence's weight and ink and thickens into its own, a letter at a
+  time, as the signature finishes writing it** (`Embolden.tsx`, December 2026). It replaced two
+  orange bands sweeping across the bold phrase (in git history: `git show 84d7fa7:app/About.module.css`).
+  It opens at 82% of the signature's hand, 1.25s, with the hand still writing until 1.5s:
+  waiting for it to lift reads as the second item in a queue. **That is why
+  `--signature-duration` and `--signature-delay` are in `globals.css`**, since two components have to
+  agree about when the hand finishes. 32ms between letters, 480ms each, done by about 2.6s. Six things:
+  - **The words stay text and the letters that move are drawn over them**, the signature's
+    arrangement. Each word is one unbroken text node in its final bold, transparent while the letters
+    are up; the letters are `content: attr(data-letter)` inside an `aria-hidden` box, so they are in
+    no copied, searched, spoken or scraped text.
+  - **Nothing moves, and that is what the drawing is for.** A letter widens as it gets heavier, so
+    animating the words would push the line along (about 5px over the phrase) and at some widths move
+    a word to the next line. The words underneath hold the finished width from the first frame.
+    Measured at 1280, 402, 375 and 320px: one paragraph height and one phrase position across every
+    frame.
+  - **`.letters` is a zero-width inline-block, not absolutely positioned.** In the line it sits on the
+    word's baseline with nothing to measure, and an absolutely positioned box is blockified, which
+    puts a line break in the copied text (see **Insertion marks**). It is per word, with `nowrap` on
+    the word, so it stays with its word wherever the line breaks.
+  - **The letters go once `data-opening-played` is set** and the text shows itself. `font-kerning:
+    none` on the phrase is what makes the two agree, since boxes placed one by one cannot kern: worth
+    0.3px over the phrase. The hand-over is pixel-identical in WebKit and within 0.06px in Chromium.
+  - **Pointing at it sends the wave through again**, each letter thinning to the sentence's weight and
+    coming back, since starting from the light weight would drop all of them at once. It is available
+    only after `data-opening-played`: a `:hover` animation over a resting rule that declares one
+    restarts the resting one, delay and all, when the pointer leaves, and by then there is none.
+  - **Reduced motion draws no letters**: the plain bold phrase. The split comes in through
+    `RichText`'s `strong` prop, which only `About.tsx` passes.
 
-**They read "Home" and "Gallery", and the first was "CV".** The pair was one category label
-beside one destination — a document name next to a place — so on `/gallery` the way back was
-labelled with a genre rather than with somewhere to go. Both are routes, so both are places. It
-costs the travelling pill nothing, because tabs are `flex: 1 1 0` and its geometry is derived
-from `--tab-count` rather than from any label's width. The `<nav>`'s accessible name followed:
-`aria-label="Pages"`, not "Sections", which was already loose and became plainly wrong once the
-tabs named places — the CV's own sticky headings are the sections, and a bar announcing itself as
-section navigation sends a screen reader looking for headings it does not have.
-
-The styling started as shadcn/ui's Tabs ported into `Tabs.module.css` against this project's
-tokens and has since diverged — the actual component was never used because it is
-Tailwind-based and Radix Tabs switches panels within one document rather than navigating.
-
-There is no track surface left: the track is transparent and each tab is its own fully
-rounded pill carrying the wash and hairline the track used to. The selection is a pill that
-**travels** between them — near-black on the light theme, near-white on the dark one. It is
-filled with `--foreground-primary` and labelled in `--background-primary`, which is what "inverts
-the ground it sits on" means literally: the pill is the page's ink and its label the page's
-ground, so it cannot drift from either and on the gallery route the label follows that route's
-ground for nothing. It had two tokens of its own (`#000`/`#fff` and the reverse) and they are
-gone; the pill moved by ΔE 0.178 in light and 0.051 in dark, which is below what reads as a
-change. The way it is built is the point:
-
-- `.pillLayer` holds one `.pillCell` per tab, on the same grid as the tabs themselves. Three
-  nested boxes, each with exactly one job: `.pillCell` is the static mask, fixed in the shape
-  of its own tab; `.pillWindow` is the moving mask, slid to sit over the active tab; and
-  `.pillTravel` is a full-width copy of the row — opaque ground, inverted labels —
-  counter-slid so it stays put in the bar while the window crosses it.
-- **Two masks, and both are needed.** Their intersection is `travelling pill ∩ pill shapes`,
-  so crossing the gap the ground is cut off at one pill's edge and picks up at the next
-  instead of sliding through the space between them. One cell per tab because a single
-  rectangular window cannot be in two places.
-- **The travel is a `transform`, and used to be an animated `clip-path`.** That is what the
-  window/counter-window pair buys: a `clip-path: inset(… round 999px)` is repainted on the
-  main thread every frame, where a transform is handed to the compositor. The construction is
-  otherwise unchanged. The counter-translation must be the window's exactly negated — same
-  variable, same easing, same duration, so every frame's pair sums to zero — or the labels
-  slide under their own pill.
-- Only the mask moves. So the pill's movement and the labels' colour flip are the same
-  operation: a label is inverted exactly where the pill has reached it and normal everywhere
-  else. Animating a background and a colour separately would cross-fade instead, and drift.
-- **The pill starts moving on the click, not on the route change.** `usePathname()` only updates
-  once the router has the new route, so driving the pill off it alone left the pill sitting still
-  and then jumping — short on a static export, still long enough to read as unresponsive. `Tabs.tsx`
-  kept a `pendingHref` set by the click and discarded it *during render* when the pathname changed
-  (React's adjust-state-on-input pattern, not an effect, which would let a stale frame paint), and
-  `ChatHeader` still does. `data-active` follows the pill; `aria-current` follows the real pathname,
-  because that is a claim about which page is open. The click handler sets `pendingHref` **only for
-  a click that will navigate this tab** — not a modified click, not a non-primary button, not the
-  tab already open. `onClick` runs before next/link decides, and next/link bails on a modified
-  event, so cmd-clicking Gallery opened a new tab and parked *this* page's pill on Gallery for the
-  rest of the session: the reset is keyed on the pathname changing, and it never changed.
-- Geometry is derived, never measured: tabs are `flex: 1 1 0` with a known `--tab-inner-gap`,
-  so tab *n* starts at `n x (width + gap)`. Exact at any column width, no ResizeObserver. Each
-  copy is pulled back into the bar's coordinates, which is why all of them mask to the same
-  rect. Watch the percentages: in `left` one resolves against the containing block and in
-  `transform` against the element's own width, which is why `--tab-width` is written on
-  `.pillTravel` — the box it must resolve against — and not on the window.
-- `.pillFill::after` reflects the page glow onto the pill, drawn with the same
-  `--glow-sweep` at the same `--glow-fraction` scale — both in `globals.css` precisely so the
-  reflection cannot drift from the glow. Its strength is `--tab-reflection-opacity` rather than a
-  literal, because the same sweep that reads as a highlight on black reads as a colour cast on
-  the dark theme's white pill, so that one is dialled back. It is fixed in the bar's coordinates rather than the
-  pill's, so the pill travels *through* it the way a reflection of something stationary
-  behaves, and it is masked to fade downwards so it reads as light caught on a surface. It
-  fades out on `data-stuck`, on the same 160ms as the bar's background: once the bar has left
-  the top of the page there is no glow overhead to reflect.
-- The copy is `aria-hidden` (the real links stay the accessible ones) and click-through.
-  `.pillLabel` must keep `.tab`'s box metrics exactly — including a transparent 1px border —
-  or the light label lands a pixel off its dark twin and the handover smears. It also needs
-  `position: relative`: `.pillFill` is absolutely positioned, and positioned descendants
-  paint above in-flow content whatever the source order, so in-flow labels end up *under*
-  their own black ground.
-
-The bar is sticky at `top: 0`. The bar itself spans the content column, but its sticky
-wrapper is full-bleed — pulled out to the viewport edges with negative margins and pushed
-back in with equal padding — so the opaque background covers the full width. Anything wider
-than the column (below 480px the attachment carousel bleeds past both edges) would otherwise
-stay visible beside the bar as it scrolls under. Below the wrapper, a separate `.fade`
-element continues the background downwards, so content dissolves into the page instead of
-being cut flat at the bar's edge; it is only shown once the bar is stuck, so nothing is
-dimmed at rest.
-
-The bar's full-bleed background is transparent until it is actually stuck. At rest it has no
-content to hide, and staying transparent is what lets `.topGradient` and `.dotTexture` run
-behind it instead of being cut by a full-width band. The track inside is transparent in both
-states; what paints there are the tab pills. Its stuck background comes from
-`--background-primary`, which is what makes it follow the gallery's muted ground automatically.
-
-**The fade itself now lives in `StickyFade.tsx`, shared with the case study route.** That page has
-no bar, so its section titles pin straight to the viewport edge with the document scrolling visibly
-behind them — the same band, the same nine-stop ramp, and two copies of that would drift invisibly.
-The canvas's bar passes `stuck` in (as `Tabs` did), because the same flag already drives its band
-and a second observer would be a second answer to a settled question; a case study omits it and the
-component observes its own sentinel, since nothing else on that route needs to know. `ChatHeader`
-passes neither: it asks for `rise`, and the fade comes up with the scroll after the header docks,
-with the header's band (see **The header**).
-
-The fade is a sibling of the bar rather than the bar's own `::after`, and that matters: the
-CV's sticky section headers park inside the fade's band and have to paint over it, which a
-pseudo-element could not allow because the bar's `z-index: 20` makes it a stacking context.
-The stack is fade (12) < section header (15) < bar (20) — so a header still slides *under*
-the bar on its way out. `--sticky-top` in `globals.css` is where the headers park; the
-layout overrides it to `0` when the tab bar is not rendered at all.
-
-Three things it depends on:
-
-- **`ProfileHeader.tsx` held the photo and the signature, and About sat directly under it** —
-  together they were the *entire* content above the tab bar. The rule the bar imposes is not
-  about which blocks go up there but about whether they are route-dependent: the bar is sticky
-  and shared, so its resting height is however tall everything above it is, and anything that
-  differs between `/` and `/gallery` makes it land at a different height per route and jump when
-  the tabs are switched. The photo, the signature and the introduction are identical on both.
-- **The byline no longer renders anywhere.** It was "Product Designer {& Engineer}" directly
-  under the name, and the description that replaced it opens with the same claim in full a few
-  pixels lower — one sentence said twice, stacked. The *field* stays in `cv.json`, because it was
-  never only a line on the page: it is the site's `description`, `og:description` and
-  `twitter:description`, and a short phrase is worth more there than the paragraph now on screen.
-  So `profile.byline` is now a metadata-only field, which is the one thing to know before
-  wondering why editing it changes nothing visible.
-- **About renders *above* the bar, from the root layout** (`About.tsx`), and this is the third
-  arrangement. It began there, moved below the bar when the CV grew a gallery teaser that
-  `/gallery` has no business showing, and has come back up with the signature — which is fine,
-  because the thing that had to move was never About. CV-only content above the bar moved the bar
-  500px between routes; About is identical on both, so it costs the bar nothing. What the earlier
-  move actually bought was the space *under* the tabs, and the teaser still has it. Three things
-  follow:
-  - **The layout renders About, not each page.** The text is identical on both routes, so a
-    per-page copy would be two copies of one fact. Anything genuinely per-route goes in the
-    page, below the bar.
-  - **The bar owns all of its own air, and nothing else contributes any.** `.about` has no
-    `margin-bottom` and neither the CV's teaser nor the gallery's list has a `margin-top`;
-    everything between About and the first row was rendered by `Tabs.tsx`. It is **32px on each
-    side at rest and 8px on each side once pinned** — a 96px band collapsed to 48px, which is
-    what the split below buys.
-
-    That 8px is also the lever for how much air sits above a pinned section title or the
-    gallery's filter bar, and the right one to reach for: both park at `--sticky-top` and this is
-    two thirds of it, where the header's own 6px padding is load-bearing for the 42px box
-    everything is measured against. Measured, the gap from the pills' bottom edge to a pinned
-    title's cap is 14px, down from 22px when this was 12px and the CV additionally applied
-    `--section-number-headroom` — and it is now 14px on *both* routes, which is the first time
-    they have agreed.
-  - **Which pixels are padding decides which of them survive the stick, and that is the whole
-    mechanism.** Padding on a sticky wrapper is inside the box being pinned, so it cannot scroll
-    away; a bar whose gaps are all padding parks in exactly as much space as it rests in. Only
-    `--tab-bar-gap-stuck` is therefore padding. The remainder — `--tab-bar-gap-top` and
-    `--tab-bar-gap-bottom` less that — is two plain flow boxes either side of the wrapper
-    (`.airTop` / `.airBottom`), which scroll off like any other content. Four things about it:
-    - **Nothing moves, at rest or on the way in.** `spacer + padding` is the same total on each
-      side, so the document's height and the bar's position in it are unchanged to the pixel —
-      verified against the previous build at six widths on both routes, and the resting
-      screenshot at 917px is byte-identical.
-    - **Shrinking the padding on `[data-stuck]` instead is the version that does not work.** It
-      shortens the bar's flow box at the threshold and jumps everything below it up by the
-      difference; animating that is 160ms of relayout on a 5,400px document, with scroll
-      anchoring pulling the other way.
-    - **It needs no transition, because there is no edge to move.** At rest the wrapper's
-      background is transparent — that is what lets the glow and the dot texture run behind it —
-      so where its box ends is invisible until the band fades in, already parked, at 48px.
-    - **`.airBottom` goes *after* `.fade`, not between it and the bar.** The fade pins at
-      `--sticky-top` and its flow position is whatever follows the wrapper, so a spacer in
-      between would delay its pin by that much scroll and leave a strip of unfaded content
-      between the band's hard bottom edge and the top of the fade. Immediately after the
-      wrapper, the two pin on the same pixel, because the wrapper's box *is* `--sticky-top`
-      tall. Measured across the threshold: the band's bottom and the fade's top are equal at
-      every scroll position.
-  - **Symmetry within each state is the rule, not symmetry between them.** The gaps were 16 above
-    and 32 below, with About's 24px `margin-bottom` making up the difference on top — which
-    looked deliberate at rest and came apart the moment the bar stuck, because the margin scrolls
-    away and the padding does not: the pill sat 16px from the top of the window and 32px off the
-    page beneath it. That was an accident of where the air lived. The two states differ
-    deliberately now, and both are even.
-  - **`--sticky-top` is the *pinned* height, `--tab-bar-stuck-height`.** A pinned section title
-    parks flush under the bar however these change, and the resting height is irrelevant to it:
-    the bar sits above those headers in flow and is taller than this, so it has always stuck
-    first — a header cannot pin under an unstuck bar. It is a named token rather than a sum
-    because `layout.tsx` (which overrides it per route) and the Studio's canvas both restate it,
-    and three copies of one calc is three chances to update two of them.
-    Margins on the followers could not have done that job either: a margin does not collapse into
-    padding, so `Gallery.module.css`'s `.list` had to give up its own `margin-top: 36px`
-    (invisible for a long time, shadowed by About's larger margin collapsing against it) or the
-    gallery would have started 36px lower than the CV.
-  - **`.sentinel` in `Tabs.module.css` carried a `margin-top: 12px`, and it was a fourth,
-    invisible contributor to the gap above the bar.** The zero-height marker the stick observer
-    watches sits immediately before the wrapper, so its margin is simply more air above the tabs
-    — which is how the gap measured 44px against 32px below while `--tab-bar-gap-top` said 32.
-    Nothing named it and nothing accounted for it. It is gone; removing it does not move the
-    sentinel *relative to* the wrapper, which is the only relationship the observer depends on —
-    and that relationship is also why `.airTop` goes *before* the sentinel: air between the two
-    would fire the stick that much early.
-  - It still carries no visible title: a sticky heading would have nothing to pin under, and
-    the `<section>` takes its accessible name from `aria-label`.
-  - **`.description strong` is a real rule, not the browser's `bolder`.** The opening claim is
-    `**Product Designer & Engineer**` in the markdown, and left to the UA a variable face
-    resolves `bolder` to 700 — a step past `--weight-emphasis` and, beside 350 body copy, a
-    different voice rather than an emphasis. It takes `--foreground-primary` with it, so the
-    phrase reads as the page's ink and the rest of the sentence as secondary. Declared on the
-    element because `RichText` emits classless markdown; there is no other handle — which is
-    safe because the paragraph has exactly one bold phrase and it is this one.
-  - **That phrase starts at the sentence's weight and ink and thickens into its own, a letter at a
-    time, as the signature finishes writing it** (`Embolden.tsx`, December 2026). It replaced two
-    orange bands sweeping across the bold phrase (in git history: `git show 84d7fa7:app/About.module.css`).
-    It opens at 82% of the signature's hand, 1.25s, with the hand still writing until 1.5s:
-    waiting for it to lift reads as the second item in a queue. **That is why
-    `--signature-duration` and `--signature-delay` are in `globals.css`**, since two components have to
-    agree about when the hand finishes. 32ms between letters, 480ms each, done by about 2.6s. Six things:
-    - **The words stay text and the letters that move are drawn over them**, the signature's
-      arrangement. Each word is one unbroken text node in its final bold, transparent while the letters
-      are up; the letters are `content: attr(data-letter)` inside an `aria-hidden` box, so they are in
-      no copied, searched, spoken or scraped text.
-    - **Nothing moves, and that is what the drawing is for.** A letter widens as it gets heavier, so
-      animating the words would push the line along (about 5px over the phrase) and at some widths move
-      a word to the next line. The words underneath hold the finished width from the first frame.
-      Measured at 1280, 402, 375 and 320px: one paragraph height and one phrase position across every
-      frame.
-    - **`.letters` is a zero-width inline-block, not absolutely positioned.** In the line it sits on the
-      word's baseline with nothing to measure, and an absolutely positioned box is blockified, which
-      puts a line break in the copied text (see **Insertion marks**). It is per word, with `nowrap` on
-      the word, so it stays with its word wherever the line breaks.
-    - **The letters go once `data-opening-played` is set** and the text shows itself. `font-kerning:
-      none` on the phrase is what makes the two agree, since boxes placed one by one cannot kern: worth
-      0.3px over the phrase. The hand-over is pixel-identical in WebKit and within 0.06px in Chromium.
-    - **Pointing at it sends the wave through again**, each letter thinning to the sentence's weight and
-      coming back, since starting from the light weight would drop all of them at once. It is available
-      only after `data-opening-played`: a `:hover` animation over a resting rule that declares one
-      restarts the resting one, delay and all, when the pointer leaves, and by then there is none.
-    - **Reduced motion draws no letters**: the plain bold phrase. The Studio's canvas shows that too,
-      because the split comes in through `RichText`'s `strong` prop, which only `About.tsx` passes.
-
-    These figures were measured with Inter's variable font standing in for Switzer, which Fontshare's
-    block kept out of that session.
-- **`GalleryPreview.tsx` — the 2x2 teaser — is the CV page's first block**, rendered by
-  `Profile.tsx` (the Studio's canvas now) and not by the layout; on the site its job went to the
-  hero's carousel. That is what makes it CV-only without a route test: the
-  layout is never told which route it is rendering, so anything conditional up there needs
-  `usePathname()`, whereas inside the CV page being on the CV *is* the condition. Five things
-  worth knowing before touching it:
-  - **It must stay below the bar.** Above it, the bar's resting height stops matching
-    `/gallery`'s and the jump comes back — measured at 500px, the block's height plus its
-    margin.
-  - **`.wrap` deliberately carries no top margin**, though the reason has changed. It used to be
-    that `.about` ended in `margin-bottom: 52px` right above it and adjacent margins collapse, so
-    anything here was shadowed. About has moved above the bar; the gap is now
-    `--tab-bar-gap-bottom`, padding on the bar's sticky wrapper, and a margin here would *add* to
-    it rather than collapse into it — which would leave the teaser lower than the gallery's first
-    row, the one thing this gap exists to keep equal.
-  - **The frame's fill and hairline are `--background-muted` and `--border`** —
-    the unselected pill's and the thumbnails' own tokens, not literals — so the three surfaces
-    cannot drift and the dark theme needs no second rule.
-  - Tiles lock a 4:3 border box whatever the media's own shape is and fill it with
-    `object-fit: cover`, so the four read as a set; the Cloudflare request asks for the tile
-    *less its 1px border on each side*, the same arithmetic (and the same reason) as a
-    thumbnail's. The blur-up is the lightbox's, down to the checks-before-it-subscribes effect
-    and the `setTimeout` rather than `requestAnimationFrame` — see `LightboxImage`.
-  - **Its hairlines light under the cursor, and the mechanism is shared** — `.ring` plus
-    `.onBorder` from `EdgeGlow.module.css`, five rings here (the frame's and one per tile). See
-    **Lit edges** for how the light works and what it costs; two things are this block's own.
-    It is the hairline and nothing wider: a second, fainter ring was tried for bleed and drew a
-    soft band lying on the photographs rather than light coming off an edge, where the ramp
-    *along* the border is what reads as a glow. And `--hairline` is stated once here and read
-    four times — both borders, the picture's inner radius, and, through `--edge-glow-line`, the
-    ring's thickness and the distance it is pulled out to reach the border box. Four things that
-    must agree to the pixel, so they are one number.
-  - **A tile clips nothing, and its picture rounds itself**, which is what makes room for that
-    ring — `.image` and `.clip` carry `calc(var(--tile-radius) - var(--hairline))`, the border's
-    inner radius, measured at 7px against the tile's 8px and exactly the curve the tile's old
-    `overflow: hidden` was drawing. (`.clip` had `inherit` and so was a pixel too round;
-    invisible only because the tile was re-clipping it correctly.) The trap that sent it this
-    way is under **Lit edges**: a clip at the padding edge does not shift a ring lying on the
-    border, it deletes it, and `overflow-clip-margin` trades that for square-cornered
-    photographs inside rounded frames.
-  - **Dropping that clip broke the grid in WebKit, and the clip had been load-bearing for a
-    reason that has nothing to do with clipping.** A `1fr` track is `minmax(auto, 1fr)`, so a
-    tile cannot be narrower than its own *automatic minimum size* — and an item whose `overflow`
-    is not `visible` has an automatic minimum size of **zero**. The old `overflow: hidden` was
-    therefore holding the tiles to their 1fr share as a side effect. Without it WebKit sizes an
-    `aspect-ratio` box with an in-flow percentage-sized replaced child from the picture's height
-    through the ratio: measured 261.656x198.234 against Chromium's 259x194.25, so the 2x2 block
-    overran the frame's padding on the right and bottom while the left and top stayed put. That
-    reads as all four pictures shifted down and to the right, and only in Safari — desktop and
-    mobile alike, since it is a WebCore layout difference rather than a mobile one. Blink is
-    correct, so nothing in Chrome ever showed it.
-  - **The fix is `.image` being absolutely positioned, not a restored clip**, which would take
-    the ring with it again. Out of flow it contributes nothing to the tile's automatic minimum
-    size, so the track is its 1fr share; and percentages on an absolutely positioned box resolve
-    against the containing block's *padding* box, which is definite, rather than against a height
-    the aspect ratio produced — WebKit had the picture 2px tall over, which `min-width: 0` on the
-    tile fixes the track but not the picture. Verified in both engines at 259x194.25 tile,
-    257x192.25 picture, 9px margins on all four sides; and pixel-identical to the previous build
-    in Chromium across 24 viewport/DPR/theme/ring combinations.
-  - **`.clip` needs `z-index: 1` once the picture is positioned too.** The stand-in covers the
-    picture until it loads, and it used to get that for free — a positioned box paints above
-    in-flow content whatever the source order says. With both positioned they are one layer where
-    the later sibling wins, and the picture is second. Getting this wrong fails invisibly: on a
-    warm cache the picture is there immediately and nothing looks wrong.
-- **Above the bar, nothing carries a narrow-viewport indent.** About's body copy used to take
-  `margin-left: 16px` below 480px, inherited from the days when it was a CV section whose text
-  lined up past a section title. It sits under the tabs now, with a full-width surface directly
-  beneath it, so the indent read as a misalignment; About and the teaser both take the whole
-  column at every width, the same edges the avatar and the bar use.
-
-  **Below the bar the CV's rows still do, and it is `--content-indent` (20px under 480px, 0
-  above).** `.experiences` and `.contacts` declare `margin-left` once and unconditionally rather
-  than inside a media query, which is what the 0 at wide widths buys. The gallery's list takes
-  none — it is a column of full-width surfaces, like About.
-
-  **That token and `--page-gutter` live in globals.css because a third file is measured against
-  them.** `Attachments.module.css`'s mobile rule bleeds the thumbnail row out to the viewport's
-  edges, and its offsets *are* the two: the left bleed is gutter plus indent, the right bleed is
-  the gutter alone, and the first child's compensating margin puts it back on the column edge by
-  the same sum. They were hardcoded as `40px` and `24px`, correct only because the gutter was 24
-  and the indent 16. At 20 and 20 the left sum is still 40 while the right is not — so a literal
-  right offset would have pushed the row 4px past the viewport and had that much of its last
-  thumbnail clipped by `overflow-x: clip`, silently, in the one file nobody would think to check.
-  Measured at 375px: the row's content box spans exactly 0 to 375 on every row, with
-  `--hover-room`'s 10px of overpaint outside it.
-- `.profile` and `.gallery` were both centred (`margin: 0 auto`), which is what makes the
-  full-bleed `calc(50% - 50vw)` margins land symmetrically on either route; `ChatHeader`'s band
-  and the hero's carousel make the same bleed against the same centred column.
-- `globals.css` uses `overflow-x: clip` (not `hidden`) on `html, body`, and that is site-wide
-  rather than the tab bar's: `hidden` makes them scroll containers, which silently breaks
-  `position: sticky` — the header, the filter bar, a case study's titles and the chat input all
-  depend on it. `hidden` is still declared first as a fallback for browsers without `clip`
-  support.
+  These figures were measured with Inter's variable font standing in for Switzer, which Fontshare's
+  block kept out of that session.
+- **`--page-gutter` and `--content-indent` live in globals.css because `Attachments.module.css` is
+  measured against them.** Its mobile rule bleeds the thumbnail row out to the viewport's edges: the left
+  bleed is gutter plus indent, the right bleed is the gutter alone, and the first child's compensating
+  margin puts it back on the column edge by the same sum. As literals they would stop agreeing the
+  moment either number moved, and `overflow-x: clip` would hide it.
+- **The content column is centred** (`margin: 0 auto`), which is what makes the full-bleed
+  `calc(50% - 50vw)` margins land symmetrically: `ChatHeader`'s band, the fade and the hero's carousel.
+- `globals.css` uses `overflow-x: clip` (not `hidden`) on `html, body`: `hidden` makes them scroll
+  containers, which silently breaks `position: sticky` — the header, the filter bar, a case study's
+  titles and the chat input all depend on it. `hidden` is still declared first as a fallback for
+  browsers without `clip` support.
 
 ### The CV download and messages
 
 **The CV is a download in the header; a message is written in the chat input at the foot of the
-home page.** Both were round buttons at the right end of the old tab bar (`Tabs.tsx`, deleted). The
-Studio's canvas still draws that pair, inert, from `Tabs.module.css`, which is the only reason the
-bar's `.actions` rules, the shared `--tab-inner-gap` on `.bar` and the reflection's `--bar-span`
-sizing still exist. Five things carried over:
+home page.** Five things:
 
 - **The CV button exists only when it can work**, the `hasGalleryItems()` rule. It needs
   `public/cv.pdf` — chrome at the `public/` root, not the media pool, for the reason the favicons
@@ -1858,18 +1203,16 @@ sizing still exist. Five things carried over:
   process, so in `npm run dev` a newly added PDF only appears after restarting the dev server**; a
   build is always fresh. It sits in the capsule and again at the foot of the contact card; on a
   phone only in the card, since the capsule gives its room to the name.
-- **Its tooltip hangs below it** (`.tip` in `ChatHeader.module.css`, the old bar's `.actionTip`):
+- **Its tooltip hangs below it** (`.tip` in `ChatHeader.module.css`):
   above it is 10px of window once the header is pinned. The offset is a variable (`--tip-y`), so a
-  state never restates the whole transform — the trap `.contactTip` used to document — and it
+  state never restates the whole transform, and it
   anchors to the button's right edge, or "Download CV" would hang past the column.
 - **The mark is Phosphor's `ReadCvLogo`** (`CvIcon` in `ActionIcon.tsx`, on Phosphor's own 256
   grid — see **The drawn marks**); the logo nods to the platform the old layout was built after,
-  and the tooltip and accessible name say what it does. `MessageIcon` (`ChatCircleDots`) is drawn
-  only by the canvas now.
+  and the tooltip and accessible name say what it does.
 - **Control labels are `--weight-action` (450), not the prose's 350** — the segments, Send and
   Skip, the contact card's rows, Close, the colophon button, the gallery's Clear and a case study's
-  Back. `--tab-type-size` (14px) is read by the chat input's buttons, by `.tab` and its `.pillLabel`
-  twin on the canvas. The gallery's tag filters stay at the prose's
+  Back. `--tab-type-size` (14px) is read by the chat input's buttons and the footer's pills. The gallery's tag filters stay at the prose's
   weight, being values a reader reads rather than control labels.
 - **If the gallery empties, the Gallery segment goes** and Home stands alone, and `ChatHeader`
   re-adds it when the pathname is already `/gallery`, so a visitor arriving from a link still has a
@@ -1949,17 +1292,16 @@ up yet", which the conversation follows with the fallback address.
 
 ### The drawn marks
 
-**Every icon on this site is inline SVG, and `app/DuotoneMark.tsx` is the one renderer.** Four
+**Every icon on this site is inline SVG, and `app/DuotoneMark.tsx` is the one renderer.** Three
 families go through it — the gallery's tag marks and its date (`TagIcon.tsx`, a 14 grid), the
-contact row's platform glyphs and its envelope/copy/check trio (`ContactIcon.tsx`, 16), the
-mark beside a section title (`SectionIcon.tsx`, 16), and the header's CV button
+contact row's platform glyphs and its envelope/copy/check trio (`ContactIcon.tsx`, 16), and the header's CV button
 (`ActionIcon.tsx`, Phosphor's own 256, taken straight from `@phosphor-icons/core`'s duotone SVGs
 rather than exported from Figma at display size; Phosphor's 16-unit stroke on 256 is the same
 1px-on-16 the other sets measure). All of them are Phosphor-style duotone: a
 20%-opacity silhouette with a full-strength outline over it.
 
-It exists because those three files were three copies of the same eleven-line `<svg>` wrapper
-carrying three copies of the same rationale. That is the `handPaths.ts` move — the shape lives
+It exists because the files that draw them were copies of the same eleven-line `<svg>` wrapper
+carrying copies of the same rationale. That is the `handPaths.ts` move — the shape lives
 once, and what actually differs between callers (the grid, the CSS box, the colour) is a prop.
 The rationale, stated once there rather than three times:
 
@@ -1967,14 +1309,13 @@ The rationale, stated once there rather than three times:
   `Arrow12.tsx` rule. As an `<img>` every mark that follows the theme would have needed either a
   `-dark` sibling or a filter, plus a request apiece for one or two paths.
 - **They are chrome, so `public/media/` is the wrong home even for the orange ones**, which do not
-  follow the theme: that pool is reference-counted against `content/media.json`, and anything in
-  it with no content record reads as an orphan and can be swept.
+  follow the theme: that pool is content, and chrome has no record in `content/media.json`.
 
 Every record is keyed by name and is a **closed vocabulary with an honest empty case** — an
-unlisted tag, platform or section key draws no mark, which is what a newly authored one should
+unlisted tag or platform draws no mark, which is what a newly authored one should
 look like until a mark is drawn for it. (The contact row is the one place that cannot leave it at
 that: a compact pill *is* its mark, so an unmarked platform falls back to a wider pill spelling
-out its name. See the contact bullet under **CV interactions**.)
+out its name. That is `ChatHeader`'s contact card and the footer's pills.)
 
 Four things about the data are load-bearing, and three of them are traps the obvious
 representation walks into:
@@ -2045,13 +1386,8 @@ one.
 **What is lit, and what is not.** The `.ring` class goes on hosts whose `::after` is free. On the
 site today that is the theme switch and a case study's demo button, which pair it with
 `.onBorder` because their hairline is the element's own border, plus the thumbnails (`.ringUnder`,
-below). The gallery teaser's frame and tiles and the case study cards still carry it, on the
-Studio's canvas — the cards arrived on the case-studies branch without it and were the one bordered
-control on the CV that stayed dark; `.card` also gained `position: relative`, to be the ring's
-containing block, which is safe because nothing overlaps a card. The tab pills, the contact pills
-and the profile photo carried it too, and it went with the components that drew them: the
-header's print and capsule are unlit, so the always-local photo arrangement below now describes the
-mechanism rather than a host. The 59-ring measurement below was taken on the CV page.
+below). The header's print and capsule are unlit. The 59-ring measurement above was taken on the CV
+page, which had many more of them.
 `.ringUnder` is the second slot, for a host whose `::after` *is* its hairline: `Attachments`'
 thumbnails draw theirs as an inset pseudo-element, so the light takes `::before` and paints under
 it — which costs almost nothing, since `--border` is 6% of an ink and 94% of the light comes
@@ -2063,8 +1399,7 @@ Four deliberate exclusions:
 - **The gallery's items.** A light chasing the cursor down a column of large media reads as
   restless where the same light on a small control reads as attention. Excluded by not carrying
   the class; `/gallery` therefore lights only the chrome it shares with the CV — the avatar, the
-  tabs, the switch. A case study's prose images are left dark for the same reason: they are large
-  media in a column of reading, where the card that leads to them is a small control.
+  tabs, the switch. A case study's prose images are left dark for the same reason.
 - **The lightbox.** It was lit for one commit and came out: an opened image is a takeover, with
   nothing around it to relate the light to and the reader's whole attention already on the one
   object. A hairline stirring at the edge of it is interference rather than attention.
@@ -2161,9 +1496,8 @@ a `--edge-glow-strength` that is then never written.
 **The name is drawn, not set.** `app/Signature.tsx` renders an inline SVG whose outlines
 `scripts/gen-signature.mjs` traced once from The Prestige Signature (Sigit Dwipa / Nirmana
 Visual) and wrote into `app/lib/signature.ts`; `HeroSignature` in `Hero.tsx` lays it over the
-header's print on `/` and `/gallery`, from the layout, and the Studio's canvas over the photo as the
-old header did. Nothing
-at runtime — on the site or in the Studio — reads a font file, and none is committed.
+header's print on `/` and `/gallery`, from the layout. Nothing
+at runtime reads a font file, and none is committed.
 
 That is a licensing constraint answered by a technical one, and both point the same way. The face
 is commercial, and the copy here is subset to the nine glyphs of one name, so it can set exactly
@@ -2314,8 +1648,7 @@ avatar slot wears `.profilePhoto` at the same 52px while the page is at the top,
 block is pulled up by `--chat-header-height` (`.opening` in `Hero.module.css`, with 44px of padding)
 so `.name` lands against it as it did against the old header's well. The difference is that the
 print moves: `HeroMorph` turns it into the capsule's 36px round avatar as the page scrolls, and the
-signature fades over the first part of that (see **The home page**). The print carries no lit edge,
-so the `data-edge-glow-local="always"` bullet below no longer has a host.
+signature fades over the first part of that (see **The home page**). The print carries no lit edge.
 
 **`.name` carries `position: relative` to keep that overlap the right way up**, and it is a fix
 rather than tidiness. The well above became positioned the day it took a lit edge — a ring is an
@@ -2330,7 +1663,7 @@ signature is back on top and neither needs a `z-index`.
 light rim, the −1.2° tilt and the shadow are `.media:hover`'s, transcribed into
 `ProfileHeader.module.css` because a CSS module cannot export a rule; the rim's colour is the
 hovered thumbnail's too — the page's white in light, `--background-hover` in dark. The thumbnail's
-`translateY(-2px)` is left out, being a lift relative to a rest the photo no longer has. Four
+`translateY(-2px)` is left out, being a lift relative to a rest the photo no longer has. Two
 things follow:
 
 - **It takes no `z-index`.** A hovered thumbnail raises itself to keep its shadow whole; here the
@@ -2338,38 +1671,17 @@ things follow:
   so the signature stays on top. A `z-index: 1` would put the picture over the ascender.
 - **The rim is outside the picture**, so the box grew 48 → 52 and the picture kept its size, the
   `next/image` request included. The hairline moved off the border onto `::before`, drawn over
-  the picture's edge as the thumbnail's is — on `::before` rather than the thumbnail's `::after`
-  because `::after` is the lit edge on the site and the press ring on the Studio's canvas, which
-  shares the class.
-- **The lit edge is in local coordinates all the time.** A transform at rest re-anchors the ring's
-  fixed background to the 52px box permanently, so the photo is `data-edge-glow-local="always"`
-  and `EdgeGlow.tsx` writes its coordinates on every lit frame and on scroll — the thumbnails'
-  exception made permanent. Left on the shared light, the viewport's coordinates would be read
-  against the photo's own box, so its light would follow the cursor near the window's top-left
-  corner instead of near the photo.
-- **The Studio's `.photoButton` used to carry `border-radius: inherit`**, which takes the
-  *header's* 0 rather than the photo's radius whenever it wins on import order — and it did, so
-  the canvas drew the photo square. It declares no radius now, and its press ring is pulled out by
-  `--photo-rim` to lie on the white rather than inside it.
+  the picture's edge as the thumbnail's is, on `::before`.
 
-**The name is no longer edited on the Studio's canvas**, and that is the canvas/inspector split
-holding rather than an omission: what a visitor can read is edited where it sits, and a visitor
-does not read text here, they look at a drawing of one fixed string. `displayName` is therefore a
-fact about the document — the heading's accessible name, every page's `<title>`, the card's
-`og:siteName` — and it has moved to the inspector's Profile panel, the same move
-`platform`/`handle` made when a contact row became a pill. The canvas imports the real
-`Signature` rather than restating it, so it cannot show a mark the build does not.
+**`displayName` is a fact about the document rather than a string on the page**: the heading's
+accessible name, the header's text, every page's `<title>` and the card's `og:siteName`. Changing it does
+not change the drawing, which has to be traced again (`scripts/gen-signature.mjs`).
 
-### CV interactions
+### The thumbnail row
 
-**This is the CV page's behaviour, and the page is gone from the site.** `Profile.tsx` was deleted
-on 2026-12-13 (`git show 6217706:app/Profile.tsx`); the Studio's canvas (`CvCanvas.tsx`) restates
-its markup from the same `Profile.module.css`, so what follows about sections, sticky titles,
-details and contact pills now describes the canvas and that stylesheet. Everything about the
-thumbnail row is `Attachments.tsx`, which is still the site's: the conversation's rows and a case
-study's image groups are this component, with the props described in **The home page**.
-
-Three behaviours in `Profile.tsx` / `Attachments.tsx` that are easy to break by accident:
+**`Attachments.tsx`, drawn by the conversation's rows and a case study's image groups**, with the props
+described in **The home page**. It began as the CV page's row, which is where the measurements below that
+mention the CV were taken. What is easy to break by accident:
 
 - **A video thumbnail shows its poster, and fetches the video only on hover.** The row is 90px
   tall and used to render an `autoPlay` video per attachment, which downloads the whole file:
@@ -2412,313 +1724,9 @@ Three behaviours in `Profile.tsx` / `Attachments.tsx` that are easy to break by 
   of the source images it replaced, and it returns from cache as `immutable`. This reverses the
   earlier rationing, which was correct when these were full-size originals that genuinely
   competed; at 2-6 KB apiece `fetchPriority` is enough to order them.
-- **Priority is still rationed to one row, and the caller decides which** — `Profile.tsx` did, the
-  canvas does. A hint given to everything is a hint given to nothing. A row cannot tell from its
-  own index where it sits in the document, which is why `priority` is threaded from the page
-  (first item of the first section) rather than inferred in `Attachments`; the conversation passes
-  none, since no row there is above the fold: its leading `PRIORITY_THUMBNAILS` are
-  hinted `high`, and past `DEPRIORITISE_AFTER` in an off-screen row a thumbnail is hinted `low`,
-  so when a reader scrolls, the row's leading edge arrives first.
-- **Sticky section titles.** Each `.sectionHeader` pins at `--sticky-top` plus
-  `--section-number-headroom`, just below the tab bar. This is why section spacing in `Profile.module.css` is `padding-bottom`, not
-  `margin`: a sticky element is confined to its own section box, so margins would leave a
-  60px window between sections with no title pinned. With padding, consecutive section boxes
-  touch and each title is pushed out exactly where the next one arrives. The title carries
-  **no background** — the fade hanging off the tab bar already covers that band, so an opaque
-  strip did the work twice and cut the fade off flat where the two met. Content is therefore
-  faintly visible behind a pinned title; the fade's height in `Tabs.module.css` is the knob.
-- **A title sits `--section-content-gap` (12px) above its content, on every surface.** The CV's
-  rows and contact pills, the case study cards, a case study's section body and the gallery's list
-  under its filter bar all read the one token from `globals.css`. On top of it is the header's own
-  12px bottom padding, which is load-bearing for the 42px header, so the token is the knob.
-  It was 24px on the CV (35.2px in all, loose enough that a title read as a divider above its rows)
-  and already 12 on the gallery. Coming down to 12 made the routes agree, and four copies of 24 plus
-  one of 12 became one token.
-- **Details are hidden by default and open page-wide.** The Show/Hide Details control is repeated in
-  every section's sticky header, but there is one piece of state for the page (the canvas keeps it
-  the same way), so any one of them opens or collapses all of them. "Details" means
-  `item.description` and nothing else — media and subheadings are always visible, which is why
-  sections whose items carry no description get no control at all (they still follow the shared
-  state, they just have nothing to show). **Closed by default, reversed three times.** It began open
-  because the control is quiet and a reader who never noticed it should still get the CV's
-  substance; it went closed so the CV would read as its headings, 5,483px of document against
-  7,607px open; it came back open once the descriptions carried the outcomes, since closed, the
-  skimming reader the quiet control is least likely to reach never saw them. It is closed again, in
-  the same change that gave the control a +/− mark and a rolling label — the mark is what is meant
-  to answer that cost by making the control harder to miss. A reader with JavaScript off now gets
-  headings only, since the control is the only way in. The Studio's canvas still starts open, and
-  would regardless: a description is edited by clicking the words on the page, and behind a
-  collapsed row there are none to click.
-
-  **The control is `DetailsToggle.tsx`, shared by the site and the Studio's canvas**, which used to
-  restate its markup. Three things about it:
-  - **The verb rolls a letter at a time, and both words are always mounted.** "Show" and "Hide"
-    share one grid cell, each split into per-letter inline-blocks carrying `--i` for a 28ms
-    stagger; opening rolls both up a line and closing runs it back down, so it reads as one
-    odometer turning either way. The cell is as wide as "Show", so the button never changes width
-    — it is the right-hand item of a `space-between` header, and a width change would move its
-    left edge under the pointer that pressed it. `justify-items: end` puts "Hide" against
-    "Details", and **that is why the mark trails the label**: leading, the slack would open a gap
-    between the mark and the verb.
-  - **The clip is `clip-path: inset(0)`, not `overflow: hidden`**, because an `overflow` other than
-    `visible` changes how an inline-level box reports its baseline and the verb has to sit on
-    "Details"'. The line box at `line-height: 1` holds both words' ink; neither has a descender.
-  - **The mark's second bar turns 90° → 180° onto the first** rather than shrinking away, on the
-    row's own 360ms easeOutCubic so the label, the mark and the description land together. Under
-    reduced motion the swap stays and the travel goes.
-
-  The collapse animates
-  `grid-template-rows` from `0fr` to `1fr`, the only way to transition to a
-  content-determined height, and uses `inert` rather than `aria-hidden` so links inside a
-  closed description leave the tab order too. The button renames itself instead of carrying
-  `aria-pressed` — doing both makes a screen reader announce the state twice — and its
-  accessible name says "in every section" rather than naming one, which would promise a
-  scope it does not have.
-- **Section titles carry a mark, and it replaced the ordinal.** `SectionIcon.tsx` draws a
-  briefcase on Work Experience, a mortarboard on Education, a link on Contact & Socials — Phosphor
-  duotone at 16px, in the literal `#fb4107` the footer's cursor already wears (the
-  `FigmaCursor.tsx` reason: it is a reference to Figma, so it should not follow the page's theme,
-  and it carries on both grounds). The ordinal said where a section sat in the sequence; the mark
-  says what the section is about, which is the more useful thing for a reader landing halfway down
-  the page with the title pinned under the tab bar.
-
-  Six things about it:
-  - **The record is keyed on `section.key`, never `label`** — the same choice `isAddressContact`
-    makes over "the one called Email". `label` is free text an author is invited to rename, and a
-    mark that fell off when a title was reworded is a mark nobody could rely on. Contact is pinned
-    outside `sections[]` and so has no `key` in the file; the page passes the literal `'contact'`
-    (the canvas does now), where it used to pass `sections.length` for the ordinal that continued
-    the sequence past that array.
-  - **It re-introduces a coupling the content model otherwise avoids, and the empty case is what
-    makes that acceptable.** `section.key` replaced a hardcoded `SECTION_MAP` so that adding a
-    section needs no code change — that still holds for *rendering*, but a new section gets no
-    mark until one is drawn for it. `SECTION_MARKS[key]` misses, `SectionIcon` returns null, and
-    the header lays out exactly as it did before any of this existed. It is the bargain
-    `TAG_MARKS` already strikes with a newly authored tag. `caseStudies` is the pinned case studies
-    block's mark. Like contact, that block has no `key` in the file, so the Studio's canvas passes
-    the literal, as `Profile.tsx` did. The name was chosen before the block existed, to match what
-    the Studio would derive from a section labelled "Case Studies".
-  - **The mark and the heading are one flex item (`.sectionTitle`), not two.** `.sectionHeader` is
-    `justify-content: space-between`, so left flat the three children spread with the title
-    stranded mid-column — and the header's 16px `column-gap`, which exists to separate the title
-    from the Show/Hide control, would become the mark's gap as well. Grouped, the existing
-    two-item spacing is untouched and the mark takes a gap of its own: `--section-title-gap`,
-    8px, and 4px below 480px. The column is at its narrowest there and the mark is the one thing
-    in the header that cannot shrink, so that 4px is the cheapest on the row — and tighter, the
-    mark reads as belonging to the title rather than sitting beside it. The header's own 16px is
-    left alone at every width, because that gap separates two things which genuinely are
-    separate.
-  - **It adds nothing to the header's height, and that figure is still load-bearing**: 42px
-    is what the tab bar parks every pinned title against and what the Studio's canvas is measured
-    to match `/` on. The box is `6px + LH + LH/2` around its tallest child, so any child shorter
-    than the h2's 24px line box is free — a 16px mark is. Measured after the swap: 42px on
-    all nine headers on *both* surfaces, `.sectionTitle` measuring 22.3984px (the h2's own
-    height, so the wrapper contributes nothing), and the h2's top still exactly on the 6px padding
-    edge — so neither the box nor the title moved.
-  - **No `vertical-align`, and adding one does nothing.** This is the `.filterTag` trap from
-    `Gallery.module.css` all over again: the mark is a flex item under `align-items: center`, so
-    it is *placed* rather than baseline-aligned, and `.metaIcon`'s `-3px` sitting a few lines away
-    invites arithmetic that has no effect. Measured across all nine, the ink centre lands between
-    0.55px above and 0.46px below the title's cap-band centre — and the spread is the point: every
-    glyph has its own ink bounds inside the same 16 grid, so there is no single offset to apply.
-  - **The title carries a second fill in the mark's orange**, so its first letters read as tinted
-    by the thing beside them. `.sectionHeader:has(.sectionIcon) h2` lays a 24px horizontal ramp
-    of `#fb4107` over a solid layer of the heading's ink and clips both to the glyphs — the
-    `background-clip: text` trick `SectionNumber.module.css` already uses, with one more layer.
-    Five things:
-    - **The order of the two layers is the mechanism.** Ink underneath, orange on top, and
-      `color: transparent` to get the UA's own fill out of the way. `color` cannot simply stay
-      opaque: a background paints *behind* the text colour, so an opaque fill would hide the
-      orange entirely.
-    - **It is a fill on the text, not a glow behind it** — and that was the first attempt. A soft
-      ellipse on `.sectionTitle::before`, anchored on the mark, was the wrong *object*: a wash
-      behind the header lights the whole band, including the gap, the page around the words and
-      the row below, so at any strength that made it visible it read as a highlighted stripe
-      across the column. Clipping the paint to the glyphs leaves nothing but letters to light.
-    - **`background-image`, never the `background` shorthand**, which resets `background-clip` to
-      `border-box` and would paint two rectangles across the header. The same note the ordinal
-      carries.
-    - **The far stop is the same hue at zero alpha, never `transparent`** — `rgb(0 0 0 / 0)`
-      would drag the handover from tinted to plain ink through black. Again the ordinal's trap.
-    - **`:has(.sectionIcon)` scopes it to a section that actually has a mark**, since a title
-      tinted by nothing is just a title in the wrong colour. The gallery's filter bar restates
-      the header's box but not this class, so it takes none either.
-
-    One accepted limit: the gradient is positioned against the element's box, so a title long
-    enough to wrap would tint the first 24px of its second line too. No section label wraps at
-    any width the site supports (measured to 375px), and no background can follow text flow, so
-    there is nothing to fix.
-
-    **The strength is 45% in light and 30% in dark, and the asymmetry runs the opposite way to
-    `--overlay-strength`'s.** Worth knowing why, because neither obvious metric predicts it: at
-    an earlier 30/42 the light theme read too subtle and the dark too loud, while ΔE from the
-    untinted ink said light was already the stronger of the two (0.157 against 0.132). What
-    matches the eye is *added chroma*, because the two inks do not start level — `#111827`
-    carries a blue cast (OKLab chroma 0.032) that orange spends its first alpha cancelling before
-    it adds any warmth, where `#e9ebef` is near-neutral (0.006) and every bit lands as visible
-    colour on a bright glyph. Composited in sRGB as the browser paints it, the old pair added
-    0.046 of chroma in light against 0.091 in dark; 45/30 gives 0.084 against 0.061, leaving
-    light deliberately ahead because a hue shift on a bright glyph against a dark ground is the
-    more conspicuous of the two. **That is twice on this one treatment that the tidy metric was
-    the wrong instrument** — see also the glow it replaced, where ΔE from the *ground* argued for
-    an alpha at which the effect was not there at all. Composite in sRGB, compare added chroma,
-    then look at it.
-  - **`SectionNumber.tsx` is still in the tree, and nothing on the CV renders it.** A case study's
-    section titles still do (see **The case study page**), so its `--section-number-*` tokens and
-    the Bellina face are live there — see the note on that font under Styling. **`--section-number-headroom` is now among them**: `.sectionHeader` takes
-    the bare `--sticky-top`, exactly as the gallery's filter bar does. That offset began as a
-    rescue for a numeral overhanging the header's top edge into an opaque tab bar; once the
-    numeral was centred it had already decayed into 4px of daylight, and a 16px mark overhangs
-    nothing at all — so the only thing it was still doing was holding the CV's titles 4px lower
-    than the gallery's, which was never a design. The two routes now pin on the same pixel, and
-    that is one rule rather than two that can disagree.
-
-- **Contact is a wrapping row of pills, and it is the one section allowed a shape of its own.**
-  Every other section is a year gutter beside a heading, and `sections[]` is homogeneous *because*
-  that is what makes reordering it safe. Contact is pinned outside that array — so a treatment of
-  its own costs the reorderable set nothing. `ContactAddress` / `ContactProfile` in `Profile.tsx`
-  were where it lived; the canvas restates the pills, inert, and on the site the links moved into
-  the header's contact card. The copy-then-check behaviour below lives on in `useCopied.ts`, which
-  the contact card's address row and the chat's address tile share. The row wraps rather than
-  scrolling: it is not the attachment carousel, there is nothing to drag and nothing hidden past an
-  edge, so a second line needs no fades, no arrows and no measurement. Eight things:
-  - **It is `.tab`'s box, borrowed rather than approximated.** Same 999px radius, same
-    `--background-muted` fill, same `1px solid var(--border)`, same `--background-hover` on
-    hover — a tab pill and a contact pill are the same object, a raised control on the page's
-    ground, and taking the tokens is what stops the two drifting and what saves the dark theme a
-    rule of its own. It differs from the tab bar in height alone: 40px, so the row sits lighter
-    under a section title than the bar does under the name. `box-sizing: border-box`, so the
-    border eats into the 40 rather than adding to it and the round and wide pills stay exactly as
-    tall as each other.
-  - **The family and the weight are declared on `.contactPill`, not inherited.** One of these
-    pills is a `<button>`, and a button does not inherit the page font — the trap
-    `Tabs.module.css` already hit, where `.tab` set a size and a weight but no family and the
-    Studio's `<button>` twin fell back to Arial while the site's `<a>` stayed Switzer.
-  - **The wide pill is chosen by the link's *scheme*, not by position or label.** A `mailto:` is
-    an address, which is a thing to read and copy; everything else is a profile, which is a place
-    to go and needs only its mark. `isAddressContact` lives in `contentTypes.ts` beside the type
-    rather than in the component, because the Studio's canvas has to reach the same verdict for
-    the same row. Testing the scheme is the same choice `section.key` makes over `section.label` —
-    a rename or a reorder cannot invalidate it, where "the first row" and "the one called Email"
-    both can.
-  - **The address pill's padding is asymmetric: 14px before the envelope, 10px after the copy
-    mark.** The two ends are not a symmetric pair — the envelope opens the pill and is part of its
-    subject, where the copy mark is a trailing affordance, and a trailing action reads as
-    belonging to the edge rather than floating inside it. Measured at a symmetric 14px the optical
-    gaps were 16.13px left (14 plus the envelope's 1.13px ink inset) against 17px right, which is
-    what made the right side look loose: the mark had the same air as the glyph anchoring the
-    other end. At 10px the right measures 13px and the pill comes in from 196.7px to 192.7px.
-    Note the two `.srOnly` spans contribute nothing to either end — they are `position:
-    absolute`, so the 8px `gap` never applies around them, which a `clip`-only visually-hidden
-    helper would not have given for free.
-  - **The whole address pill copies; it is not a `mailto:` link.** A press on an address is
-    nearly always a press meaning *give me that address*, so the pill is one `<button>` rather
-    than a link with a copy button inset into it. That also retired the invalid nesting the split
-    had (a `<button>` inside an `<a>`) and settled the hover question below. The row still
-    *stores* a `mailto:` URL and that is still what picks the treatment — whether the browser is
-    asked to open it is a separate question, and the answer is no.
-  - **The hover fill is every pill's, because every pill is exactly one control.** It was briefly
-    scoped to the compact ones, and that was a workaround rather than a rule: while the address
-    pill carried a link *and* a copy button, filling it darkened whichever half the pointer was
-    not on, and worse, the copy button's own hover disc resolved to the same `--background-hover`
-    and so vanished against an already-filled pill — the collision the gallery's filter tags
-    avoid by keeping hover and pressed a step apart. Making the whole pill the copy target
-    dissolved both problems instead of tuning around them.
-  - **The marks stay monochrome, and a tooltip carries the platform's name instead.** Each mark
-    was briefly tinted to its brand colour on hover; the row read as five logos rather than as one
-    set of controls, and the fill and the ink coming forward already say which pill the pointer is
-    on — in the page's own voice. What the tint was actually answering is "what is this glyph",
-    which a label answers better. `PLATFORM_MARKS` therefore carries paths and nothing else, and
-    monochrome is what lets one `currentColor` carry the resting, hover and dark-theme states with
-    no rule apiece.
-
-    **The whole row is duotone, and the envelope, copy and check came with it.** Those three used
-    to be a stroked trio — `fill: none` over a 1.25px stroke, a width tuned by eye to sit at the
-    brand marks' optical weight at 16px. They are drawn now, from the same set as everything else,
-    so the row is one family and the weight is the export's rather than a number matched against
-    it. See **The drawn marks**.
-  - **The tooltip is an element, not a `::after`.** A pseudo-element would have to carry the
-    platform through `content: attr(…)`, and generated content is exposed as text by some screen
-    readers — the pill's accessible name already spells out the platform and the handle, so that
-    would double it; a real span can be `aria-hidden`. Three more things: it is absolutely
-    positioned and `pointer-events: none`, so the row at rest measures exactly as it does without
-    it and the label never eats the press of the pill beneath; `.contactCompact` is
-    `position: relative` purely to be its containing block, which is what lets one `left: 50%`
-    centre it on any pill with nothing measured; and because the centring lives in the same
-    `transform` as the rise, **every state has to restate the `translate(-50%, …)`** — including
-    the reduced-motion rule, or the label lands half its width to the right. It replaced the
-    native `title` rather than joining it (two tooltips over one pill), and it is deliberately not
-    drawn on an *unmarked* pill, whose whole visible content is already the platform's name.
-  - **Copy animates into a green check.** Both glyphs are mounted at all times, stacked in one
-    grid cell under `place-items: center`, and the press crossfades and scales between them — an
-    element that does not exist yet has nothing to animate from, the same reason the lightbox's
-    close cross is two real spans rather than two pseudo-elements. The easing overshoots slightly
-    (measured: the check passes 1.039 before settling), which is what gives the confirmation its
-    small snap. Under `prefers-reduced-motion` the transition is dropped and the swap is instant.
-    The mark is 16px against the envelope's 18 — it is the affordance, not the pill's subject.
-
-    Three things about the green. It was `#32bd64` and is `#10a530`, which trades contrast between
-    the themes rather than only improving it — measured against the pill's own
-    `--background-muted`, 2.22:1 → 2.96:1 in light and 5.57:1 → 4.18:1 in dark. Both ends stay
-    clear and the light half is the one that needed it: a mid green on a near-white wash was much
-    the weaker of the two. It is `--green`, which is why the palette table now lists that
-    token as shipping rather than as Studio-only: "it worked" is exactly what it means everywhere
-    else here, and a confirmation that only changes *shape* asks the reader to compare two glyphs
-    they see for half a second each. And **`.contactAddress:hover` needs `:not([data-copied])`,
-    without which the green never appeared at all.** That selector and
-    `.contactAddress[data-copied] .contactCopyMark` are both (0,3,0), so source order decides and
-    the hover rule is later — and a copy is always made with the pointer on the pill, so hover was
-    live for the whole confirmation and painted straight over it. Excluding the confirming state
-    is the fix rather than shuffling the two rules, because the ordering it would depend on is
-    invisible at the point that matters: the same trap `.dropzone::before` documents in the
-    Studio's `canvas.module.css`.
-  - **The address's `line-height` is restated on the text, and leaving it at the pill's `1`
-    clipped it.** `.contactAddressText` carries `overflow: hidden` for the ellipsis, and that
-    clips the *content box* — which at `line-height: 1` is exactly `font-size` tall, while the
-    glyphs need ascent plus descent. Measured at 14px: an 18px font box inside a 14px box, 2px
-    lost off the top and 2px off the bottom, every descender in `hello@haythem.cv` beheaded. The
-    pill's own `1` is right for it — it is `.tab`'s box, and nothing there clips — so the fix
-    belongs on the box that does the clipping, and it takes `--line-height` rather than a number
-    picked to fit, since the ratio the whole site sets its prose in is by construction tall enough
-    for the face's own metrics.
-  - **Copied is a live region, not a renamed button.** The button's name has to keep saying what
-    a press *does*; renaming it to "Copied" tells a reader arriving a second later about
-    something they never did. The swapped glyph is the sighted half. `navigator.clipboard` is
-    absent outside a secure context and rejects on refusal, and a failure needs no handling
-    beyond leaving the pill alone — the address is on screen either way.
-  - **The compact pills' names are real text, not `aria-label`.** A circle holds one glyph and
-    the fallback holds a platform with no owner in it, so `.srOnly` writes out
-    `Platform: handle` and the fallback's visible label is `aria-hidden` — which is what keeps
-    the two shapes announcing identically rather than one of them doubling its platform. On the
-    address pill the same `.srOnly` leads with "Copy email address", so the name reads as the
-    action and then the value.
-  - **An unmarked platform spells its name; it does not render unadorned.** `TAG_MARKS`'s closed
-    set has an honest empty case, because a tag's label sits right beside its mark. A compact
-    pill *is* its mark, so the same fallback would be an unlabelled dot — `PLATFORM_MARKS` in
-    `ContactIcon.tsx` is therefore still a closed vocabulary, but a miss falls back to a wider
-    pill carrying the platform's name. Adding a platform means adding a mark or accepting text.
-
-- **Where that row breaks is decided by `groupContactRows`, not by the flex algorithm.** Left
-  flat, a row too wide for the column fills the first line and strands one lone mark up beside
-  the address. `contentTypes.ts` splits the rows into the units that wrap together — each address
-  on its own, each stretch of consecutive profiles as one — and `.contacts` lays out one child per
-  unit, so the break lands between the address and the marks. Four things follow:
-  - **It groups consecutive rows rather than hoisting every address to the front**, which is what
-    keeps "array order is display order" true here. Reordering in the Studio still moves a pill to
-    exactly where the array says, and a document with an address in the middle renders it in the
-    middle — it simply gets a line of its own if the row has to break there.
-  - **`.contactProfiles` must not be `display: contents`.** That would make the marks flex items
-    of `.contacts` again, which is precisely the flat layout this exists to avoid; being one wrap
-    unit is the whole job.
-  - **Nothing stretches: every pill stays at its own width on both lines.** The two runs were
-    briefly made to share both edges — `width: fit-content` on `.contacts` plus `flex: 1 1 auto`
-    on both children, which grew them to the column only in the wrapped case and left the one-line
-    case untouched because `fit-content` leaves no free space there. It is a neat mechanism and
-    the wrong look: at 40px the five marks are 232px against the address's 195.4px, so matching
-    could only widen the address, and it dragged the marks' gaps out with it — 27.8px at a 311px
-    column, 54px at 416px, where they read as scattered rather than as a set. Both are back to
-    minimum width, packed left, ragged by 36.6px on two lines.
-
+- **Order is rationed with `fetchPriority`.** No row is on screen at load, so none is hinted `high`; past
+  `DEPRIORITISE_AFTER` in a row a thumbnail is hinted `low`, so when a reader scrolls, the row's leading
+  edge arrives first.
 - **`--hover-room` is padding on `.images`, never on `.scrollableArea`.** The hover state paints
   outside a thumbnail's own box (the tilt lifts two corners, the shadow falls further), and
   `.scrollableArea` is a scroll container that clips both axes — `overflow-y: scroll` forces the x
@@ -2797,9 +1805,9 @@ Three behaviours in `Profile.tsx` / `Attachments.tsx` that are easy to break by 
   `fit=cover` request already delivers a bitmap cropped to exactly that box. **Omitting the flag means matted** — that was
   every thumbnail's behaviour before it existed, so only an explicit `false` opts out and no
   existing asset changed. It lives on the asset, not the reference, because it follows from
-  what the file is: screenshots want the mat, photographs want to bleed. The Studio's asset
-  panel has the checkbox, and `updateAsset()` writes nothing at all for the default rather than
-  `true`, so the flag only appears in the file when it is turning the treatment off.
+  what the file is: screenshots want the mat, photographs want to bleed. Leave
+  it out for the default rather than writing `true`, so the flag only appears in the file when it is
+  turning the treatment off.
   `THUMBNAIL_BORDER` and `THUMBNAIL_PADDING` live in `Attachments.tsx` and reach the stylesheet
   as inline custom properties, because three things derive from them — the frame's width, the
   Cloudflare request, and the CSS — and a second copy of the numbers would drift. Three things
@@ -2874,141 +1882,30 @@ Three behaviours in `Profile.tsx` / `Attachments.tsx` that are easy to break by 
 
 ### Case studies
 
-The `/[slug]` route and `content/case-studies/<slug>.md` were dormant scaffolding for a long time.
-The first study lives there now. On the CV, what pointed at it was a **column of folder cards
-pinned above `sections[]`** — `caseStudies` in `cv.json`, a fourth top-level key beside `profile`,
-`sections` and `contact`. On the home page as it is now, the conversation links to it in prose
-(`[[deeppcb-logo.svg] DeepPCB](/deeppcb)`), and the folder cards are drawn only on the Studio's
-canvas; `caseStudies` still decides which studies exist, since the loader's two guards below
-apply to it.
+A study is two halves: `content/case-studies/<slug>.md`, the document, and an entry in `cv.json`'s
+`caseStudies`, the facts about it — its title, its colour, its mark, its demo. The conversation links to
+it in prose (`[[deeppcb-logo.svg] DeepPCB](/deeppcb)`) and from a message's thread button
+(`study="deeppcb"`), and `/llms.txt` lists it. The CV page drew each one as a folder card, which went with
+that page.
 
-**It is pinned rather than being a section, and that is the schema's own rule rather than a
-preference.** CONTENT-SCHEMA.md's "Fixed vs. orderable sections" records that `sections[]` holds
-only the homogeneous timeline-shaped sections — every entry renders identically, which is *what
-makes reordering it safe* — and that an earlier `kind: "timeline" | "contact"` discriminator was
-deleted precisely so no entry in the array could need different CSS. `contact` and
-`profile.galleryPreview` are the precedents for hoisting. A folder card renders nothing like a
-year gutter beside a heading, so it is hoisted too.
-
-**Its title carries the `caseStudies` mark.** This block used to shift the section ordinals (case
-studies `01`, the timeline sections from `02`), which took a derived offset in `Profile.tsx` and in
-`CvCanvas.tsx`, and a separate `ordinal` prop on `CanvasSection`. The CV's ordinals have since been
-replaced by `SectionIcon`, which needs a name rather than a position, so all of that went in the
-merge. The block has no `key` in the file, so the canvas passes the literal `'caseStudies'` (as
-`Profile.tsx` did), as it passes `'contact'` for the row at the bottom.
+`caseStudies` is its own key beside `profile`, `sections` and `contact` rather than a section, because
+`sections[]` holds only the homogeneous timeline-shaped entries (CONTENT-SCHEMA.md, "Fixed vs. orderable
+sections").
 
 Two guards live in the loader rather than in `resolveContent.ts`, because both need disk — which
 is exactly the seam that module exists to stay on the other side of:
 
-- **A study whose `content/case-studies/<slug>.md` is missing is dropped**, with a warning. A card
-  linking to a 404 is worse than no card. Same shape as the empty-section filter beside it, and as
+- **A study whose `content/case-studies/<slug>.md` is missing is dropped**, with a warning, since
+  anything listing it would link to a 404. Same shape as the empty-section filter beside it, and as
   `hasGalleryItems()` gating the Gallery tab.
 - **A slug that would shadow a real route throws.** `app/[slug]` is a catch-all at the *root*, so
-  `gallery`, `studio`, `robots.txt`, `sitemap.xml` and `__placeholder__` can never resolve to the
-  case study — the more specific route simply wins and the card goes somewhere else, with nothing
+  `gallery`, `robots.txt`, `sitemap.xml`, `llms.txt` and `__placeholder__` can never resolve to the
+  case study — the more specific route simply wins and the link goes somewhere else, with nothing
   erroring anywhere. `RESERVED_SLUGS` catches it at build time instead.
 
-`color` is validated as hex and falls back to the page's ink with a warning. It lands in an SVG
-`fill`, where a malformed value does not throw — it silently paints the folder black, which is the
-quiet failure worth guarding.
-
-#### The folder
-
-`CaseStudyFolder.tsx`. **Two layers, and the split is a consequence rather than a preference.**
-
-- **The folder and the sheet are one inline `<svg>`.** Every number is in viewBox units, so the
-  paper stays in the mouth at any `--folder-size`; two SVGs with an HTML sheet between them would
-  put that relationship in two coordinate systems. `FOLDER_SIZE` lives in TS because the sheet's
-  Cloudflare request derives from it as well as the CSS box — the `ICON_SIZE` / `THUMBNAIL_*`
-  pattern.
-- **The logo is an HTML `<span>` laid over it**, and both halves of its job force it out of the
-  SVG. It must be recoloured to white from a file the pool owns, which only a CSS mask can do — an
-  SVG `<image>` is an independent document and an SVG `<mask>` cannot reference an external one.
-  And it must carry a real perspective, which is a 3D transform: reliable on an HTML element,
-  historically unreliable on an SVG element in WebKit, the engine that already cost this repo the
-  matted thumbnail's shadow. Measured: the mark resolves to a real `matrix3d` and comes back
-  17.9 x 16.78px at `FOLDER_SIZE` 48 — 16.78/17.28 = 0.971, which is `cos(14°)` to three places, so
-  the foreshortening is doing what it says.
-
-**The sheet is a page standing straight inside the folder, showing only as a band between the
-flaps.** Its top is at y 9, below the back flap's own top edge (7.5), so the paper never rises out
-of the folder; the front flap covers everything from 11.87 down, which leaves a ~2.9-unit band,
-about 2.4px at 40px. It is 37.5 wide (x 5.25 → 42.75), about 2 units inside the back flap on each
-side. The numbers were measured off a reference render. Four things about it:
-
-- **It is deliberately a hint of a page, not a preview of one.** It began as a tilted sheet that
-  stood up out of the folder and lifted on hover, and it was made wider twice trying to make the
-  picture legible at 40px. At that size it never really was, and the tilt, an overhang past the
-  artwork's box (which needed `overflow: visible` on the `<svg>`), the hover lift and the clearance
-  arithmetic between them all existed to serve that legibility. They went together. The card's
-  hover is its fill again, as the contact pills' is.
-- **Nothing clips the sheet's left or right edge, and that is the point.** Those are the paper's
-  own edges; a sheet cut off by a straight vertical line reads as a slice of something rather than
-  as a page. The first attempt clipped it to a "slot" rect and the cut was the most visible thing
-  on the card. Only the bottom is hidden, and the **front flap does that by being painted after
-  it**.
-- **The sheet takes the cover's own proportions, so it has no fixed height.** The band then shows
-  the top of the picture in dev and production alike. A fixed box with `fit: cover` would not:
-  Cloudflare centres its crop while the SVG anchors to the top edge, so production would show the
-  middle of the picture where dev showed its top. The request is therefore width-only, which comes
-  back as the whole cover scaled to the sheet. `MIN_SHEET_HEIGHT` keeps the bottom behind the front
-  flap for a panorama wide enough to come out shorter.
-- **The one clip left rounds the picture to the paper's corners.** `slice` only matters for such a
-  panorama, where the box is taller than the picture and the clip also trims the sides it scales
-  past.
-
-**The colour and the shading are literals, not tokens.** The orange is a fact about DeepPCB the way
-`FigmaCursor.tsx`'s `#fb4107` is a fact about Figma, and the source artwork's black-10% pass and
-two gradients are shading on an object rather than page chrome — the same argument the media scrims
-make. The folder therefore needs no dark rule; measured in dark, the card's fill, hairline and both
-text colours all resolve through tokens and the folder and mark are unchanged.
-
-The gradients' ids are derived from the **slug**, not from `useId()`. Two cards on one page would
-otherwise share the first's ids and both folders would render flat. The slug is already unique by
-the loader's own check, so the uniqueness is enforced where it can be read, and a literal derived
-from content is identical on the server and the client — one less thing to survive hydration.
-
-#### The card
-
-`CaseStudies.tsx` + `CaseStudies.module.css`, drawn now only on the Studio's canvas. The
-`<section>` and its sticky `SectionHeader` stay with the caller, exactly as contact's do, so the
-header geometry every sticky title depends on lives in one file. Measured when the CV was the home
-page: all ten headers 42px, unchanged by the addition, on `/` and on the canvas alike.
-
-- **It borrows `.contactPill`'s token set outright** — the muted fill, the `--border` hairline, the
-  `--background-hover` step, the blue focus ring. A card, a contact pill and a tab are the same
-  object: a raised control on the page's ground. Taking the tokens is what stops the three drifting
-  and why the dark theme needs no rule here.
-- **67px, and the two text lines are what set it.** The arithmetic is `2 × 15 × 1.5` (the label
-  leading below) `+ 2 × 10` (padding) `+ 2` (hairlines), so every term is load-bearing and the
-  folder has to stay under the resulting 45px content box or it becomes the thing setting the
-  height instead — which is the ceiling `FOLDER_SIZE` documents. It is written as that sum on
-  `--type-size` rather than as a number: it was a literal 64, right at 14px, and would have sat
-  below the two lines it exists to hold once the type moved.
-- **`min-height`, never `height`.** The height is a floor, not a promise: below ~600px the subtitle
-  wraps and the card has to grow (measured 85px at 375px, nothing clipped), and a card with no
-  subtitle would otherwise come out shorter than the rest of the column.
-- **The two lines are set at 1.5 with no row gap, against the page's 1.6.** They are labels rather
-  than prose — the distinction that already keeps `text-wrap: pretty` off the titles and the byline
-  — and a two-line label is one block taken in at once, where 1.6 plus a gap drifted the lines far
-  enough apart to read as two separate things. A 21px line box around 14px type still leaves 3.5px
-  between one line's descender and the next line's cap, so the gap had nothing left to do.
-- **Full column width at every breakpoint**, deliberately not the `margin-left: 16px` that
-  `.experiences` and `.contacts` take below 480px. This is a wide surface sitting directly beneath
-  the gallery teaser, which takes the whole column at every width. Measured at 375px: the card, the
-  teaser and About all sit at x = 24 while the timeline rows sit at x = 40 — indenting one of two
-  adjacent surfaces reads as a misalignment rather than as rhythm.
-- **`:hover` is gated on `hover: hover`**, the split `.contactPill` documents: on touch it sticks
-  after a tap, and this card navigates.
-- **One optional prop, `as="static"`**, renders the card as a `<span>` instead of a `<Link>`. That
-  is the escape hatch `Attachments` gets from `onSelect`, and for the same reason — the Studio
-  needs these cards to look exactly like the site's, and a copy of the component would drift.
-
-**The Studio renders the block read-only**: it appears so the editor is not showing a page the site
-does not have, but it carries no ring, no toolbar and no `Editable`, and `cv.json` is edited by
-hand. The canvas cannot apply the missing-markdown filter — that needs disk — so it shows every
-authored study, including one the site drops. For a read-only view that is the better failure: a
-missing `.md` is an authoring error worth seeing.
+`color` is validated as hex and falls back to the page's ink with a warning. A malformed
+value does not throw where it lands, it silently paints the badge black, which is the quiet failure worth
+guarding.
 
 #### The case study page
 
@@ -3059,19 +1956,17 @@ makes it read as this site rather than as a detached page, at the cost of no req
     trip logs no hydration warning. The one "script tag while rendering" error seen in dev came from
     Fast Refresh re-rendering the layout on the client, and `ThemeScript` does the same thing.
 
-- **`--sticky-top` is `0px` here.** The section titles are the CV's, sticky at that offset, but
-  there is no tab bar above them to clear — so they park at the top. The root layout makes exactly
-  the same substitution when the gallery is empty and the bar is not rendered.
-- **The layout renders a `StickyFade`.** A section title carries no background on either route —
-  on the CV the tab bar's fade covers that band, and an opaque strip would do the work twice. With
-  no bar here there was nothing covering it, so the document scrolled visibly behind a pinned
-  title. The same component, in its self-observing mode; stack unchanged at fade (12) < header (15).
-- **The sections are the CV's own**, imported rather than restated: `Profile.module.css`'s
-  `.profileSection` and `.sectionHeader`, and `SectionNumber` itself. The header is 42px, as on the CV. **This is now the one route
-  that renders the ordinal**: the CV's section titles took `SectionIcon` marks, while a study
-  keeps numbers because its sections are an outline read in order. It pins at `--sticky-top: 0`
-  under the bare `.sectionHeader` rule, the headroom offset having been retired with the CV's
-  ordinals; the numeral is centred on the title's line box, so it stays inside the header.
+- **`--sticky-top` is `0px` here.** The section titles are sticky at that offset, and there is
+  nothing pinned above them to clear, so they park at the top.
+- **The layout renders a `StickyFade`.** A section title carries no background, so without it
+  the document scrolls visibly behind a pinned title. The same component as the header's, in its self-observing mode; stack unchanged at fade (12) < header (15).
+- **The section box is `Profile.module.css`'s** `.profileSection` and `.sectionHeader`, which is what is
+  left of the CV page's stylesheet. The spacing between sections is padding rather than margin: a sticky
+  title is confined to its own section box, so margins would leave a 60px window with no title pinned.
+  Each title is numbered by `SectionNumber`, because a study's sections are an outline read in order; the
+  numeral is centred on the title's line box, so it stays inside the 42px header.
+- **A title sits `--section-content-gap` (12px) above its content**, here and under the gallery's filter
+  bar, on top of the header's own 12px bottom padding.
 - **The numerals are drawn in the study's colour**, like the badge and the glow. `SectionNumber`
   takes an optional `color` and writes it inline as `--section-number-color`; every stop of its band
   is a `color-mix()` of that one value against `transparent`, with Figma's `#fb4107` as the
@@ -3086,17 +1981,15 @@ makes it read as this site rather than as a detached page, at the cost of no req
   `SectionNumber` already states. `---` rules between sections are dropped too — the section headers
   are the dividers now, and a rule left in place draws a line immediately under the title that
   already separates them.
-- **The title comes from `cv.json`, not from the markdown's `h1`.** The page has to agree with the
-  card the reader pressed. The `h1` is parsed out so it can be *removed* rather than rendered twice,
+- **The title comes from `cv.json`, not from the markdown's `h1`.** The page has to agree with
+  everything that lists it. The `h1` is parsed out so it can be *removed* rather than rendered twice,
   and is used only as the fallback for a markdown file with no entry pointing at it — which is
-  possible, since the route is derived from the directory and the cards from the document.
+  possible, since the route is derived from the directory and the facts from the document.
 - **DeepPCB is published as a short version while its write-up is drafted, and three pieces make
   that work.** All three are general rather than DeepPCB-specific:
   - **`<!-- draft -->` in the markdown ends what `parseCaseStudy` returns.** The full draft stays in
-    the same file below it, deliberately: `caseStudyImageFiles()` scans the raw file, so the
-    draft's pictures stay referenced and the Studio's sweep cannot offer to delete them while they
-    wait. Moving the draft to a file the counter does not read would have made every one of them an
-    orphan. What shows today is the opening of the Notion write-up ("DeepPCB Deep Dive"): a callout,
+    the same file below it, and the pictures it names stay in the pool while they wait: they are
+    referenced below the marker, so search the whole file before deleting one. What shows today is the opening of the Notion write-up ("DeepPCB Deep Dive"): a callout,
     the Intro — the Slack exchange that started it and the three inherited beta 0.8.0 screens
     (`deeppcb-legacy-*.webp`, cut from one 11840px strip into three 2560x1440 encodes) — and The
     Redesign's opening with the four board-viewer iterations. Those are the draft's own
@@ -3153,26 +2046,23 @@ makes it read as this site rather than as a detached page, at the cost of no req
   The same trade `.srOnly` and the gallery's Clear button make: if that one changes, this follows by
   hand.
 - **The subtitle sits under the title, beside the badge**, the two as one `.titleText` block
-  centred on it, which is how the CV's item icon row and the folder card both lay a mark beside two
-  lines. The block is 46.4px (the title's 24 and the subtitle's 22.4) against the 40px badge, the
-  same proportion as the CV's 40px icon beside 44.8px, so the badge anchors the pair without setting
+  centred on it, so the mark stands beside two
+  lines. The block is 46.4px (the title's 24 and the subtitle's 22.4) against the 40px badge, so the badge anchors the pair without setting
   its height. Measured: the badge's centre is 0.01px from the block's. There is no gap between the
-  two lines, because their half-leading already separates them, as the CV's heading and subheading
-  are separated.
+  two lines, because their half-leading already separates them.
 - **The mark is a white mask over the brand colour, and the tile and the mark have to be two
   boxes.** A `mask` clips the element's *own* background, so putting both on one element gives a
   mark cut out of the colour floating on the page — the inverse of what is wanted. The tile is
   `.badge` and the mark its `::before`. Painting it this way rather than showing the logo file as
-  drawn is what means it needs no `-dark` sibling, and it is how the folder's flap already paints
-  it, so the card and the page show the same object.
+  drawn is what means it needs no `-dark` sibling.
 - **`← Back` sits above the title**, which is where a way out belongs: first in the reading order
-  and the first thing Tab reaches, so it is answerable before the document starts. It wears the CV's
-  Show/Hide Details treatment — the site's established quiet text button — because a filled pill
-  above an `h1` would compete with it. Unlike `.contactPill` and the folder card its `:hover` is
+  and the first thing Tab reaches, so it is answerable before the document starts. It wears the site's
+  quiet text button, the gallery's Clear, because a filled pill
+  above an `h1` would compete with it. Its `:hover` is
   *not* gated on `hover: hover`: it is a text link with no fill for a tap to leave stuck.
 - **`ArrowRight12` moved to `app/ArrowRight12.tsx`.** The Back arrow is that same path mirrored with
   `scaleX(-1)`, not a second `d` string — the `handPaths.ts` rule, and the mirror trick
-  `Lightbox.module.css` already uses for its previous chevron. It was private to `GalleryPreview`.
+  `Lightbox.module.css` already uses for its previous chevron.
 
 #### Images in a case study
 
@@ -3195,9 +2085,8 @@ makes it read as this site rather than as a detached page, at the cost of no req
 **Every picture opens in the site's own lightbox**, and the pieces sit where the interactivity
 starts rather than where the markup does.
 
-- **`ProseImage` is its own `"use client"` module and `RichText` is not.** `RichText` renders from
-  both sides of the boundary — the hero's About and a case study's body are server components, the
-  Studio's canvas is client — so marking it `"use client"` to get an `onClick` would drag About
+- **`ProseImage` is its own `"use client"` module and `RichText` is not.** `RichText` is a
+  server component, rendering the hero's About and a case study's body, so marking it `"use client"` to get an `onClick` would drag About
   across for a feature it does not use. (The conversation renders its markdown with `react-markdown`
   directly and its own components, not through `RichText`.) A server component may render a client
   one, so the split is free.
@@ -3233,7 +2122,7 @@ them one paragraph, and `RichText`'s `p` override (`imageRun`, which replaced `i
 renders a paragraph of two or more images as `ProseImageGroup` in `ProseImage.tsx`. DeepPCB has
 two: the three beta 0.8.0 screens and the four board-viewer iterations. No new syntax was the
 point: in any other markdown viewer the run still shows as pictures, and `caseStudyImageFiles()`
-already counts every `![…]()` in the raw file, so the sweep needed no change. A group with an
+already finds every `![…]()` in the raw file. A group with an
 unresolved reference falls back to the pictures one by one, so the bad one still shows.
 
 A group is one main picture, its caption, and the whole run beneath as the CV's thumbnail row.
@@ -3242,8 +2131,8 @@ Six things:
 - **The main picture is the gallery's object**, media flush to an 8px frame with its two-layer
   shadow, whatever the asset's `framed` flag says. A lone prose picture follows the flag and takes
   a mat; in a group the row underneath already shows each one as a matted print.
-- **The row is `Attachments` itself**, driven through `onSelect` (the Studio's prop) plus two new
-  optional ones: `activeIndex`, which gives that thumbnail the *hovered* look for as long as it is
+- **The row is `Attachments` itself**, driven through three optional props: `onSelect`, which
+  makes a press select the main picture instead of opening the lightbox, `activeIndex`, which gives that thumbnail the *hovered* look for as long as it is
   active (state, so not hover-gated) with `aria-current`, and `advance`. `.strip` zeroes
   `--content-indent` for the row's phone bleed, since nothing in a case study is indented, and
   drops the row's 12px top margin, which is its spacing under a CV heading.
@@ -3296,19 +2185,6 @@ element whose `type` *is* that function — never the component it returns. The 
 this wrong and failed silently: the condition simply never matched and the nesting stayed broken
 through a full rebuild.
 
-**Reference counting is the part that had to change shape.** These filenames live in markdown on
-disk, and `collectReferences` is pure — so for the first time there is a kind of pool reference the
-document itself does not contain. `caseStudyImageFiles()` parses them, `readDoc` gathers them across
-every study onto `Doc.caseStudyImages`, and `collectReferences` and `planGarbage` both take them as
-an argument. `/tree` sends the same list to the browser because `cvUses` cannot derive it either.
-Four places, and missing any one of them means the sweep offers to delete a picture on a published
-page. Verified by removing one reference from the markdown and watching exactly that file appear in
-the orphan report — the mechanism, not just the absence of the symptom.
-
-`Doc.caseStudyImages` is deliberately **not** part of the write hash: that hash guards the three
-JSON files the Studio writes, and a case study is edited by hand in an editor. Including it would
-make an unrelated markdown save reject a pending Studio edit.
-
 #### Conversations in a case study
 
 **A ```` ```chat ```` fence is drawn as the conversation, not pasted as a screenshot.** DeepPCB's
@@ -3324,9 +2200,8 @@ Four things:
   whose element type is whichever override happens to be registered — the trap `isLoneImage`
   documents. Elsewhere `RichText` renders a `chat` fence as plain code, which is also what any other
   markdown viewer shows: a readable transcript.
-- **The avatars are pool references inside free text**, so `caseStudyImageFiles()` returns them too
-  (via `chatAvatarFiles()`), which is the one change that reaches all four counting sites above.
-  It also means the page's single `images` map already holds them; `ChatThread` needs no lookup of
+- **The avatars are pool files named inside free text**, so `caseStudyImageFiles()` returns them too
+  (via `chatAvatarFiles()`), and the page's single `images` map already holds them; `ChatThread` needs no lookup of
   its own. They go through `cloudflareImageUrl` at the 36px box.
 - **Every rule in `ChatThread.module.css` that touches a list is `.thread .x`.** The thread sits in
   a study's `.body`, whose `.body ol`/`ul`/`li` (0,1,1) give prose lists an indent, a flex column
@@ -3410,60 +2285,23 @@ an `fs` import would follow it into the browser bundle.
 - **Client components** (`"use client"`): `Conversation.tsx`, `NotFoundChat.tsx` (the 404's),
   `ChatHeader.tsx`, `ChatComposer.tsx`,
   `HeroParts.tsx`, `HeroMorph.tsx` (renders nothing), `smoothCorners.tsx`, `Attachments.tsx`, `Lightbox.tsx`, `Gallery.tsx`,
-  `GalleryPreview.tsx` (the canvas's), `ProseImage.tsx`, `StickyFade.tsx`, `ThemeSwitch.tsx`,
+  `ProseImage.tsx`, `StickyFade.tsx`, `ThemeSwitch.tsx`,
   `LastUpdated.tsx`, `LocalTime.tsx`, `Colophon.tsx`, `EdgeGlow.tsx` (renders nothing — see **Lit
   edges**), and the hooks `useCopied.ts`, `useAdvanceHold.ts` and `useFitWidth.ts`. `Hero.tsx`, `RichText.tsx` and
   `About.tsx` are server components.
 - **`SiteFooter.tsx` is in the root layout**, below the bar, so it closes both routes — the gallery
-  would otherwise just stop after its last item. It is a stack against a control: the place above
-  the published date at one end, and the colophon at the other. Eight things there:
-  - **It sits on the column's own edge at every width, and carried a narrow-viewport indent
-    until it did.** Below 480px `.experiences` and `.contacts` take `margin-left: 16px` to clear
-    the section title, and the footer used to follow them. That matched the wrong thing: the
-    footer is page chrome closing both routes, not a CV item, and the chrome around it — the
-    avatar, About, the tab bar, every section title, the gallery's list — is all on the column
-    edge. Measured at 375px: all of those at x = 24 and the footer alone at x = 40, so "Last
-    updated" lined up with the CV's item bodies and with nothing whatever on `/gallery`. Only its
-    left edge ever moved, since the row is `space-between` against the column's right edge.
-    One consequence worth knowing: the row got 16px wider, which used to mean the date and the
-    location collided — and therefore stacked — at a narrower viewport than before. **That no
-    longer applies**: the two are stacked unconditionally now (see the next bullet), so the row's
-    two children are a two-line block and a button, and measured at 375px they occupy about 200px
-    of a 335px column. It does not wrap at any width the site supports.
-
-  - **The place sits *above* the date, and that order is the cursor's constraint rather than a
-    preference.** The Figma cursor's sequence ends below the date and the hand hangs some 61px
-    past it — which is what `.footer`'s `padding-bottom: 60px` reserves — so whatever is under the
-    date is something the hand lands on top of. `.row` used to express this with
-    `flex-wrap: wrap-reverse`, which hoisted the location above the date *only* once the two
-    collided; `.stack` states it in the markup instead, so it holds at every width. **The
-    reversal had to go rather than merely become redundant**: left in place it would have put the
-    colophon button above the stack the moment the row wrapped, which is the same bug aimed at a
-    different pair.
-
-    **`.row` is `align-items: last baseline`, which sits the colophon button on the *date's* line
-    rather than the place's, and plain `baseline` is the trap worth naming.** A flex item's
-    baseline is its *first* line's, so against a column-flex `.stack` that resolves to the place —
-    the top line, the one thing this must not align to. `last baseline` asks for the stack's final
-    line, which is the date. `flex-end` is declared first as the fallback, the same shape as
-    `overflow-x: hidden` before `clip`; it is a near miss rather than a different design, because
-    the stack's bottom edge *is* the date's line box. Measured both: `last baseline` puts the two
-    baselines 0px apart, `flex-end` 1px. `.colophon` carries no `align-self` for this reason — it
-    had `flex-start` while the button sat on the place's line, and that would now silently win.
-
-    Measured at 375 / 480 / 843px: the colophon's baseline and the date's are identical at every one,
-    place and colophon flush to the column's own edges, 4px between the two stacked lines, footer
-    126.8px on both routes, no horizontal overflow, and 22.5–23.3px of clear space below the
-    cursor's lowest frame at the end of the document.
-
+  would otherwise just stop after its last item. The date is at one end, and the place over the colophon at
+  the other. Things worth knowing:
+  - **It sits on the column's own edge at every width.** It is page chrome closing both routes, and the
+    chrome around it is all on that edge.
   - **Hovering, focusing or pressing the place swaps `{(GMT+1)}` for the actual time there**
     (`LocalTime.tsx`). Five things:
     - **It is a `<button>` reset to inherit the line it used to be.** Hover alone would make this
       invisible on every phone and to every keyboard, which is the same argument that makes the
       contact row's address pill a button rather than a link. The element changed and the
       appearance deliberately did not — the only chrome it gains is a focus ring. `font: inherit`
-      is load-bearing: a `<button>` inherits neither the family nor the size, the trap `.tab`
-      already hit where the Studio's `<button>` twin fell back to Arial.
+      is load-bearing: a `<button>` inherits neither the family nor the size, so one
+      that states neither falls back to Arial.
     - **The resting render is the authored label, on the server and on the hydrating client's
       first render alike**, and the clock is only ever read inside an event handler. So there is no
       hydration mismatch and — the half that matters — no build-time `new Date()` leaking onto the
@@ -3522,7 +2360,7 @@ an `fs` import would follow it into the browser bundle.
       what it says is the information and the resolve is the ornament. Verified by forcing the
       branch: 86 frames, zero of them noise.
     - **The accessible name renames itself instead of carrying `aria-pressed`** — both would make
-      a screen reader announce the state twice, the argument the CV's Show/Hide Details control
+      a screen reader announce the state twice, the argument the CV's old details control
       already makes. An `.srOnly` span says what a press would do next ("Show local time" /
       "Show time zone") while the visible text says what is on screen now.
     - The press is filtered by `pointerType`. A mouse press would otherwise *cancel* the reveal
@@ -3540,14 +2378,13 @@ an `fs` import would follow it into the browser bundle.
     edge in one breath. The cost is a reader who has to open it to learn the word, which on a
     footer link is a small price and arguably the invitation.
     Four things:
-    - **A quiet text button, not a pill.** `.detailsToggle`'s treatment, borrowed for the third
-      time (the gallery's Clear was the second): resolving to nothing at rest and to
+    - **A quiet text button, not a pill.** The gallery's Clear, restated: resolving to nothing at rest and to
       `--foreground-primary` under the pointer. A filled `--background-muted` pill here would be
       the loudest thing in the footer for the whole length of the page's ending. It is set at
-      `--type-size` rather than `.detailsToggle`'s `--secondary-type-size`, because the register it
-      has to match is the footer's 14px text, not the CV header's 12px labels.
-    - **The list is code, not content.** `content/` is authored through the Studio and
-      reference-counted against `media.json`; credits are neither, so this is the `TAG_MARKS` /
+      `--type-size` rather than Clear's `--secondary-type-size`, because the register it
+      has to match is the footer's text, not a bar of 12px labels.
+    - **The list is code, not content.** `content/` is what the site says and
+      `media.json` describes; credits are neither, so this is the `TAG_MARKS` /
       `PLATFORM_MARKS` shape — a hand-authored closed vocabulary with an honest empty case, and a
       fourth content file avoided. **It carries no version numbers**, because nothing would keep
       them honest against `package.json`; that is the social card's hand-written dimensions and a
@@ -3570,16 +2407,13 @@ an `fs` import would follow it into the browser bundle.
       wraps mid-phrase like the prose it is — and gets baseline alignment for free, which the flex
       version needed `align-items: baseline` to buy back.
     - **The dialog is structurally the lightbox's**, which is the only shippable overlay this
-      codebase has (the Studio's `AskDialog` is not a precedent: no portal, no scroll lock, no Tab
-      trap, because the Studio already owns the screen). Reused: the `window`-level key handler
+      codebase has. Reused: the `window`-level key handler
       with its `!root.contains(active)` recovery branch, the focus round trip, the shared
       `useScrollLock`, the backdrop-as-sibling layering — which is what saves the content a
       `stopPropagation` — and the close button's two-span cross. It portals without a mount guard
       for the lightbox's reason: it is only reachable from state a press sets, so it is never part
       of a server render. `z-index: 990`, deliberately below the lightbox's 999.
-    - **The backdrop veils rather than replaces**, and it is `--backdrop`'s first shipping use —
-      the palette table above had listed that token as Studio-only, exactly as it had `--green`
-      before the contact row's check. The lightbox's opaque `--background-primary` is right for a
+    - **The backdrop veils rather than replaces**, through `--backdrop`. The lightbox's opaque `--background-primary` is right for a
       total takeover of the gallery and wrong for a panel over a page still being read. The sheet
       takes `max-height: calc(100dvh - 48px)`; `dvh` and not `vh`, or mobile Safari's toolbar
       covers the last group.
@@ -3645,12 +2479,9 @@ an `fs` import would follow it into the browser bundle.
     "Un…"; a phone's shares are 61px. The name stays as the accessible name. A longer platform name
     means raising the figure.
   - **Under the pills, the date at one end and the place at the other, with the colophon under the
-    place** (`.rowDateFirst`, `.stackEnd`). The date stands alone on its side because the cursor
+    place** (`.row`, `.stackEnd`). The date stands alone on its side because the cursor
     hangs below it; the colophon, being the control, goes to the far end from the hand. Plain
-    `baseline` puts the date on the place's line, and the modifier is written `.row.rowDateFirst`
-    because `.row`, later in the file at the same specificity, declares `last baseline` for the
-    Studio's canvas, which keeps the older arrangement (place over date, colophon on the date's
-    line) that the bullets below describe. The place is `profile.location`, "Tunisia {(GMT+1)}"
+    `baseline` puts the date on the place's line. The place is `profile.location`, "Tunisia {(GMT+1)}"
     since December 2026; it also opens `/llms.txt`.
   - **A dark "night" footer was built and taken out** (December 2026): a block on a deeper ground
     under a hard edge, the page's glow mirrored at its foot and breathing, stars, a dot grid, a
@@ -3744,7 +2575,7 @@ an `fs` import would follow it into the browser bundle.
   happened but the button never saw its own hover or focus. The halves are `aria-hidden` and out of
   the tab order — the visible pair carries the accessible names, or a screen reader announces
   "Previous media" twice.
-  **The steps take `--background-muted`** — the same token the tab bar's unselected pills wear, so
+  **The steps take `--background-muted`** — the same token the header's segments wear, so
   the two read as one family of raised controls against the `--background-primary` backdrop. They
   hover to `--background-hover` like everything else. `.close` takes the same pair, since it sits
   on the same backdrop, plus the same `--foreground-secondary` → `--foreground-primary` glyph
@@ -3905,9 +2736,7 @@ an `fs` import would follow it into the browser bundle.
   beside their callers, because `localFont()` does not dedupe: calling it twice emits a second
   `@font-face` and a second stylesheet `<link>` on every page.
 - Second face: **Bellina Slant Condensed**, `app/fonts/Bellina-Numbers.woff2`, which is the
-  section ordinal's, and **the ordinal now renders only on a case study.** The CV's were replaced
-  by `SectionIcon`; a case study's numbered sections kept them, so this face is live on that route
-  alone. Know what that costs, because it is not nothing: `lib/font.ts` still calls
+  section ordinal's, and **the ordinal renders only on a case study.** Know what that costs, because it is not nothing: `lib/font.ts` still calls
   `localFont()` for it at module scope and that module is imported by the layout for Switzer, so
   the build still emits the woff2 and still generates a `@font-face` and a variable class in the
   shared CSS chunk. Verified in the export (before case studies landed): `Bellina_Numbers.p.*.woff2` is
@@ -3931,22 +2760,14 @@ an `fs` import would follow it into the browser bundle.
   insertion — see **Insertion marks**.
 - **The type is 15px and the column 600px**, and they moved together from 14 and 540 so the
   measure grew with the type. `--column-width` is the one CSS home for the column (`.column` and
-  the 404 read it), and `COLUMN_WIDTH` in `lib/column.ts` restates it for the three components that
-  size a Cloudflare request from it — the gallery rows, a case study's prose images and the CV's
-  teaser — because a URL cannot read a custom property. Change both or neither. The tab pills went
-  32 → 36px in the same change; `--tab-bar-stuck-height` and therefore `--sticky-top` follow from
-  `--tab-bar-height`, so nothing else needed touching. Measured after: every section header 42px on
-  `/`, on a case study and on the Studio's canvas; no horizontal overflow at 375px on any route.
-  (On the site `--sticky-top` is `--chat-header-height` now; the tab bar's tokens are the canvas's.)
+  the 404 read it), and `COLUMN_WIDTH` in `lib/column.ts` restates it for the two components that
+  size a Cloudflare request from it — the gallery rows and a case study's prose images — because a URL
+  cannot read a custom property. Change both or neither.
 - No UI component library — all custom components
 - **Every paragraph of running prose is `text-wrap: pretty`**, declared once on `p` in
   `globals.css` rather than per surface — `RichText` emits classless `<p>`s, so the element is the
-  only handle that covers About, the CV's descriptions and a case study's whole body at once (the
-  Studio's canvas reuses `RichText` and so gets it too). Two prose blocks are paragraphs without
-  being `<p>` and carry it by hand: a gallery `.caption`, which is a `<div>` only because it
-  renders as plain text, and `.description ul li`, because a *tight* markdown list arrives as bare
-  `<li>` text where a loose one arrives wrapped in a `<p>` — and which one an author gets follows
-  from a blank line they cannot see in the rendered page. Titles, the byline and the gallery's
+  only handle that covers About and a case study's whole body at once. A gallery `.caption` carries it by
+  hand, being a `<div>` only because it renders as plain text. Titles, the byline and the gallery's
   metadata line are deliberately left out: they are labels, not paragraphs. Measured both ways:
   it does real work (4–5 CV paragraphs end on a longer last line at 917px/480px) and it costs no
   height — every paragraph, list item, section and header measures identically with the rule and
@@ -3968,9 +2789,8 @@ below), and added one ink for the lifted edge.
 | `--foreground-secondary` | `#4b5563` | `#b4bac4` | Most running text and iconography |
 | `--foreground-tertiary` | `#9499a3` | `#868d99` | Dates, quiet text, the scrollbar thumb |
 | `--blue` | `#0788f5` | — | Links and every focus ring |
-| `--green` | `#10a530` | — | The copied check (the contact card, the chat's address tile), the availability dot, and the Studio |
-| `--backdrop` | `rgb(0 0 0 / .3)` | `rgb(0 0 0 / .5)` | The veil behind the footer's colophon, and the Studio's dialogs |
-| `--red` | | | Studio only; this one ships nowhere |
+| `--green` | `#10a530` | — | The copied check (the contact card, the chat's address tile) and the availability dot |
+| `--backdrop` | `rgb(0 0 0 / .3)` | `rgb(0 0 0 / .5)` | The veil behind the footer's colophon |
 
 The conversation's orange is theme-independent, like the Figma cursor it came from, and each is
 declared as a hex first and an `oklch()` second, the hex being the same colour for an engine
@@ -3993,14 +2813,13 @@ colour so much as the direction "away from the ground":
 | Derived | Value | What it is |
 |---|---|---|
 | `--border` | the overlay ink at `--overlay-strength` | Every hairline |
-| `--background-hover` | `--background-muted` with the same overlay laid over it | Every hover: tab pills, the `.website` pill, the lightbox steppers and close, the dark theme's thumbnail rim |
+| `--background-hover` | `--background-muted` with the same overlay laid over it | Every hover: the header's and the footer's pills, the lightbox steppers and close, the dark theme's thumbnail rim |
 
 `--overlay-strength` is **6% in light and 8% in dark**, and the asymmetry is the point: black over a
 near-white surface bites harder than white over a near-black one, so matching the numbers makes
 light heavy-handed and dark absent. It is a number, which is the one thing `light-dark()` cannot
-carry, so it is one of the three values that still need the `[data-theme]` rules —
-`--tab-reflection-opacity` and `--section-title-tint-strength` are the others, both for the same
-reason and both asymmetric the same way. Resolved: `#f3f4f6 → #e4e5e7` in light,
+carry, so it is one of the two values that still need the `[data-theme]` rules;
+`--section-title-tint-strength`, the tint on a case study's demo button, is the other. Resolved: `#f3f4f6 → #e4e5e7` in light,
 `#2b2e34 → #3c3f44` in dark.
 
 **The thumbnail mat does not change on hover.** It holds `--background-muted` throughout: the mat
@@ -4027,8 +2846,7 @@ Five rules that keep it at seven:
   unselected pill, and the thumbnail's rim were all tokens with their own dark entries; each now
   resolves through `--background-primary` / `--foreground-primary` / `--background-muted` /
   `--background-hover`.
-- **Judge closeness perceptually, not by contrast ratio.** A ratio knows nothing about hue and
-  reports `--blue` against `--red` as 1.01:1. Rank candidates by OKLab ΔE and use contrast only
+- **Judge closeness perceptually, not by contrast ratio.** A ratio knows nothing about hue. Rank candidates by OKLab ΔE and use contrast only
   between two neutrals, where it is the better measure at the dark end.
 - **A rule drawn on text derives from the text.** Prose link underlines are
   `color-mix(in srgb, currentColor 22%, transparent)` rather than a grey. The fixed pair they
@@ -4078,10 +2896,8 @@ borrow the page's foreground and stay legible.
 - `framer-motion` — Lightbox and carousel animations
 - `react-markdown` — Renders markdown descriptions and case studies
 - `react-scrollbooster` — Horizontal gallery scrolling on desktop
-- `sharp` (dev only) — measures image uploads in the Studio. The build never runs it: dimensions
-  are always authored into `media.json`.
-- `opentype.js` (dev only) — read by `scripts/gen-signature.mjs` and by nothing else. Neither the
-  site nor the Studio imports it, and no lifecycle hook runs that script, so it never reaches a
+- `opentype.js` (dev only) — read by `scripts/gen-signature.mjs` and by nothing else. The site
+  does not import it, and no lifecycle hook runs that script, so it never reaches a
   bundle and a build with it uninstalled would still succeed.
 
 ### Readable without JavaScript
@@ -4242,8 +3058,7 @@ convention, which is why the fix was to copy that rather than to shorten the cac
 things about it:
 
 - **The hash is derived from the bytes, never authored.** A number written into `media.json` by hand
-  can disagree with the file it describes, which is the whole failure being fixed; deriving it also
-  means the Studio needs no part in this, since the version follows from whatever it wrote.
+  can disagree with the file it describes, which is the whole failure being fixed.
 - **Not the mtime.** Git does not preserve mtimes, so every fresh clone and every CI checkout would
   invent new URLs and discard a warm cache for bytes that never changed. A content hash is stable
   across checkouts by construction.
@@ -4341,7 +3156,7 @@ Two things there are easy to get wrong:
 - **The large surfaces ask for 85 and the small ones for sharpening, and the split is
   measured.** `DETAIL_QUALITY` (85) is passed by the gallery list, a case study's pictures and
   the lightbox — where a screenshot is shown big enough to be read. `THUMBNAIL_SHARPEN` (0.5) is
-  passed by the CV's thumbnails and the gallery teaser's tiles, which are heavy downscales. Both
+  passed by the thumbnail rows, which are heavy downscales. Both
   were measured against the live edge, scoring each output against Cloudflare's own q100 at the
   same box so the resizer is identical and only compression differs:
   - **80 -> 85 is the knee.** About +2.5 dB SSIM on UI screenshots for 25-30% more bytes, and the

@@ -62,15 +62,14 @@ export const metadata: Metadata = {
  * header and introduction above it would frame it as a subsection of the home page rather than as
  * the thing you navigated to.
  *
- * **`--sticky-top` is `0px` here, and that is not a detail.** A case study's section titles are
- * the CV's, sticky at that offset — but there is no tab bar above them to clear, so they park at
- * the top of the viewport. The root layout makes exactly the same substitution when the gallery is
- * empty and the bar is not rendered.
+ * **`--sticky-top` is `0px` here, and that is not a detail.** A case study's section titles
+ * are sticky at that offset, and there is nothing pinned above them to clear, so they park at the top
+ * of the viewport.
  *
  * One consequence worth knowing before adding navigation: **moving between root layouts is a full
  * page load**, not a client-side one. Next's own docs call this out. Here it costs nothing — every
- * route is a static file the CDN already has — but it does mean the `← Back` link and the folder
- * card that leads here are hard navigations whatever primitive they use.
+ * route is a static file the CDN already has — but it does mean the `← Back` link and the links
+ * that lead here are hard navigations whatever primitive they use.
  *
  * `suppressHydrationWarning` rides on the theme-script flag for the reason `(site)/layout.tsx`
  * gives: that script writes an attribute the server never sent, it is the only thing that touches
@@ -100,10 +99,8 @@ export default function CaseStudyLayout({
                 this column (which is what it measures itself against) and still at its own
                 `z-index: -1`, so it paints in the same place as on the CV whatever the DOM order. */}
             <div className={styles.dotTexture} aria-hidden="true" />
-            {/* The band a section title pins into. On the CV the tab bar carries this; here there
-                is no bar, so without it the document scrolls visibly behind a pinned title —
-                which is why the titles carry no background of their own on either route. It
-                observes its own sentinel, since nothing else on this route needs to know. */}
+            {/* The band a section title pins into. Without it the document scrolls visibly behind
+                a pinned title, since the titles carry no background of their own. It observes its own sentinel, since nothing else on this route needs to know. */}
             <StickyFade />
             {children}
           </div>

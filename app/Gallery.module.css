@@ -296,8 +296,7 @@
 
 /* The marks: a 14px box on a 12px line.
 
-   `inline-block` so it behaves like a word in the inline flow — the same treatment (and the same
-   reason) as `.titleIcon` in Profile.module.css. `vertical-align` is tuned to this pairing: half
+   `inline-block` so it behaves like a word in the inline flow. `vertical-align` is tuned to this pairing: half
    the box less half the cap height, which lands the glyph's optical centre on the text's. Change
    the size and this needs revisiting.
 
@@ -424,16 +423,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* `.detailsToggle` from DetailsToggle.module.css, declared again rather than shared — the same trade
-   `.srOnly` below makes, and for the same reason.
-
-   Matching the CV's Show/Hide Details control is not only for consistency: the note beside it
-   explains that it stays quiet *because* it sits in a sticky header, where a filled pill parked
-   under the tab bar for the length of a section competes with the label next to it. This bar is
-   sticky, parked in the same slot, and has a label next to it, so the reasoning carries over
-   whole. It was a `--background-muted` pill first, which is what that argument rules out.
-
-   Keep the two in step: if the CV's toggle changes, this should follow. */
+/* A quiet text button rather than a filled pill, because this bar is sticky: a pill parked under the
+   header for the length of the list would compete with the label beside it. The case study's Back
+   and the footer's colophon button restate it by hand, so if this changes, they should follow. */
 .clear {
   display: inline-flex;
   align-items: center;

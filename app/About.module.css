@@ -1,13 +1,4 @@
-/* No margins at all, and both absences are deliberate.
-
-   Above: `.header`'s `margin-bottom` is the step down from the signature, and two adjacent
-   margins collapse to the larger of the pair anyway, so one of them would simply be dead.
-
-   Below: the air above the tab bar is `--tab-bar-gap-top`, padding on the bar's own sticky
-   wrapper, and it is the whole of that gap rather than half of it. A margin here would look
-   identical at rest and wrong the moment the bar sticks — the margin scrolls away and the
-   padding does not, so the pill would sit closer to the top of the window than to the page
-   below it. The bar owns its own air on both sides; see `--tab-bar-gap-top` in globals.css. */
+/* No margins: the signature above and the companies below own the space on either side. */
 .about {
   margin-bottom: 0;
 }
@@ -26,8 +17,8 @@
    emits classless markdown; there is no other handle — which is safe here because the paragraph
    has exactly one bold phrase and it is this one.
 
-   This is how it rests. On the site it gets there from the sentence's own weight, a letter at a
-   time (`Embolden.tsx`); the Studio's canvas shows it at rest. */
+   This is how it rests. It gets there from the sentence's own weight, a letter at a time
+   (`Embolden.tsx`). */
 .description strong {
   color: var(--foreground-primary);
   font-weight: var(--weight-emphasis);

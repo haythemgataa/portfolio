@@ -129,10 +129,18 @@
 
      The ramp carries a slight blue bias rather than sitting on pure grey, which
      is what makes it read as chosen: the wash is `#f3f4f6`, and neutral text on
-     a cool surface goes subtly warm by comparison. Lightness is held where it
-     was — tertiary is 2.86:1 on white against the old `#999`'s 2.85:1, and the
-     dark ramp moves by OKLab ΔE 0.011–0.025 — so it is a tint, not a
-     re-levelling, and no contrast regressed.
+     a cool surface goes subtly warm by comparison. When the tint was added the
+     lightness was held where it was, and the dark ramp moved by OKLab ΔE
+     0.011–0.025, so it was a tint and not a re-levelling.
+
+     The light tertiary has been re-levelled since: `#9499a3` was 2.86:1 on the
+     page, and it sets 12px text (a gallery row's date and tags, a message's
+     time). `#70757f` is the same hue and chroma at OKLab L 0.562 rather than
+     0.682, the lightest step that clears 4.5:1 on white with room for
+     antialiasing: 4.63:1 on the page and 4.20:1 on `--background-muted`. It is
+     now about as far from secondary (ΔE 0.116) as the dark ramp's tertiary
+     already was from its secondary (0.146), so the three inks still read as
+     three. The dark value is unchanged: 5.16:1 on the page, 4.07:1 on muted.
 
      Note the split with the overlays above: *solid* colours are tinted, *alpha*
      overlays are pure black or white. A tinted alpha over arbitrary media casts
@@ -141,8 +149,8 @@
   --foreground-primary: light-dark(#111827, #e9ebef);
   --foreground-secondary: #4b5563;
   --foreground-secondary: light-dark(#4b5563, #b4bac4);
-  --foreground-tertiary: #9499a3;
-  --foreground-tertiary: light-dark(#9499a3, #868d99);
+  --foreground-tertiary: #70757f;
+  --foreground-tertiary: light-dark(#70757f, #868d99);
 
   /* Accent and semantics. The blue is links and every focus ring; green is the
      copied check and the availability dot. Both hold on both grounds, so neither needs a

@@ -8,6 +8,8 @@ import styles from "./ChatComposer.module.css";
 
 /** How long a send waits for Turnstile before giving up, in ms. */
 const TOKEN_TIMEOUT_MS = 30_000;
+/** How long the send itself may take before it is given up, in ms. See `deliver`. */
+const DELIVER_TIMEOUT_MS = 30_000;
 
 type DeliverBody = Details & { message: string; website: string };
 type DeliverResult = { ok: true } | { ok: false; error: string };
@@ -110,6 +112,12 @@ export function useMessageSender() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...body, token: value }),
+        // The Function gives the spam check and the email API ten seconds each, so an answer is
+        // due inside twenty; past `DELIVER_TIMEOUT_MS` the request is given up and the message goes
+        // back to a draft, rather than sitting under its clock for as long as the browser allows.
+        // Asked for only where it exists (Safari from 16): a missing timeout is not a reason to
+        // fail the send.
+        signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(DELIVER_TIMEOUT_MS) : undefined,
       });
       const json = (await response.json().catch(() => null)) as { ok?: boolean, error?: string } | null;
       result = response.ok && json?.ok === true

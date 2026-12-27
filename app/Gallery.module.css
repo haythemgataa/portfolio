@@ -181,8 +181,11 @@
   margin-top: 12px;
 }
 
+/* An `<h3>`, so the weight is stated: left to the browser a heading is bold, and this one is set
+   as the caption under it is, in the page's ink. */
 .title {
   font-size: var(--type-size);
+  font-weight: inherit;
   line-height: var(--line-height);
   color: var(--foreground-primary);
 }

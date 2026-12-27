@@ -143,11 +143,14 @@ const TIMES = schedule(SCRIPT);
 const POSITIONS = positions(SCRIPT);
 const RUNS = runs(SCRIPT);
 
-export default function NotFoundChat({ className }: { className?: string }) {
+export default function NotFoundChat({ className, name }: { className?: string; name: string }) {
   return (
     <section className={className ? `${chat.thread} ${className}` : chat.thread} aria-label="Conversation">
       {RUNS.map((run) => (
         <div key={run[0]} className={chat.group} data-from={SCRIPT[run[0]].from}>
+          {/* Who is speaking, once per run, for a reader who cannot see the side a bubble is on:
+              the home page's labels. */}
+          <span className={chat.srOnly}>{SCRIPT[run[0]].from === "visitor" ? "Visitor" : name}: </span>
           {run.map((index) => (
             <Message key={index} line={SCRIPT[index]} timing={TIMES[index]} position={POSITIONS[index]} />
           ))}

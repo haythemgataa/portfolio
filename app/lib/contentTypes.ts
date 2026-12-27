@@ -134,6 +134,13 @@ export type CvProfile = {
   displayName: string;
   byline?: string;
   /**
+   * A sentence or two for a search result and a link preview: the `<meta name="description">`,
+   * `og:description` and `twitter:description`. Plain text, with no `{...}` runs, and aim for
+   * under about 150 characters with the availability, which the layout adds after it. Optional:
+   * without it those three fall back to the byline, which is a job title rather than a description.
+   */
+  description?: string;
+  /**
    * Where you are, shown in the footer. Takes `{...}` muted runs like the byline does —
    * "Tunisia {(GMT+1)}" sets the offset back from the place. Content rather than markup
    * because it is a fact about the person.
@@ -182,6 +189,12 @@ export type CaseStudy = {
   slug: string;
   title: string;
   subtitle?: string;
+  /**
+   * A sentence for a search result and a link preview of the study's page, and for its Article
+   * block. Plain text. Optional: without it they fall back to the subtitle, which is a list of
+   * roles rather than a description of the page.
+   */
+  description?: string;
   /** The badge's fill and the page's accent — the product's own colour, so it is a hex literal, not a token. */
   color: string;
   /** Pool filename for the mark on the badge. Drawn as a white CSS mask. */
@@ -243,6 +256,14 @@ export type ResolvedMedia = {
   framed: boolean;
   /** Resolved from `MediaAsset.floating`, where omitted means false. */
   floating: boolean;
+  /**
+   * What the picture shows, in the words of whoever referenced it: a markdown `![alt](file)`'s
+   * alt, or a gallery entry's title. It belongs to the reference rather than to the file, so
+   * `resolveMedia` never sets it; the caller that knows the words adds it. A thumbnail's
+   * accessible name and the lightbox's `alt` read it, and without it both fall back to saying
+   * only that there is a picture.
+   */
+  alt?: string;
 };
 
 /**
@@ -470,9 +491,10 @@ export function splitMuted(text: string): MutedSegment[] {
 /**
  * An authored string with its braces removed — the plain text.
  *
- * This is the half that is easy to forget and expensive to get wrong: the byline is also the
- * site's `description`, its `og:description` and its `twitter:description` (see `layout.tsx`),
- * so without stripping, a literal `{` would ship into the search result and the social card.
+ * This is the half that is easy to forget and expensive to get wrong: the byline is also in the
+ * home page's `<title>`, its `og:title` and its `twitter:title`, and stands in for the description
+ * when `profile.description` is absent (see `layout.tsx`), so without stripping, a literal `{`
+ * would ship into the search result and the social card.
  */
 export function plainText(text?: string): string {
   if (!text) return '';

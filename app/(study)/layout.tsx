@@ -102,7 +102,9 @@ export default function CaseStudyLayout({
             {/* The band a section title pins into. Without it the document scrolls visibly behind
                 a pinned title, since the titles carry no background of their own. It observes its own sentinel, since nothing else on this route needs to know. */}
             <StickyFade />
-            {children}
+            {/* The page's main landmark. A plain block around the whole document, so the demo
+                button's sticky is bounded by the same box as when the column bounded it. */}
+            <main>{children}</main>
           </div>
         </div>
         {/* Outside `.page` because it is `fixed` and belongs to the session rather than the

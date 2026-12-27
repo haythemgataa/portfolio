@@ -214,7 +214,8 @@ the dev build is indistinguishable from production in the tab strip. Three thing
 - **Only the `<title>`, never `og:title` or `twitter:title`.** Those are what a link preview
   renders, and they describe the site rather than the build that served it; a card announcing
   itself as "… | Dev" would be wrong the moment a preview URL was shared or scraped. Verified in
-  the dev export: the tab reads `Haythem Gataa | Dev` while both card titles stay bare.
+  the dev export, when the title was the name alone: the tab read `Haythem Gataa | Dev` while both
+  card titles stayed bare.
 - **`IS_DEV_BRANCH` is shared with the `beta` badge** beside the name in `ChatHeader` (it was
   `ProfileHeader`'s, which once carried its own `=== "dev"` literal). They mark the same thing —
   *the* dev deploy — so one constant, or they drift.
@@ -516,8 +517,8 @@ The schema and its rationale are documented in **`CONTENT-SCHEMA.md`**; the type
   token it needs no reference counting. `profile.byline` and `profile.location` both take it —
   `splitMuted`/`plainText` are named for the treatment rather than for the byline they were
   written for, so a third field reuses them instead of growing another delimiter. The half worth
-  remembering is that the byline is *also* the site's `description`, `og:description` and
-  `twitter:description` — so the loader hands the metadata layer a brace-stripped string and the
+  remembering is that the byline is *also* in the home page's `<title>` and card titles, and is the
+  description's fallback — so the loader hands the metadata layer a brace-stripped string and the
   component renders `bylineSegments`. Writing the raw string into metadata would ship a literal `{` into the
   search result and the social card.
 - Optional fields are **omitted, not written as `""`**.
@@ -746,13 +747,57 @@ finished URLs — `RichText`'s split, for the same reason. Five things:
 - **A link card's screen follows the theme when the pool has its `-dark` sibling**: the loader
   hands those over as `darkMedia` and `LinkCard` swaps them in with `<picture>`, as a heading icon
   does, so it follows the OS rather than the dev deploy's theme switch. The DeepPCB demo card is the
-  one that has one (`deeppcb-demo.webp` / `deeppcb-demo-dark.webp`).
+  one that has one (`deeppcb-demo.webp` / `deeppcb-demo-dark.webp`). The screen is offered at four
+  widths with a `sizes` that restates the card's width (`CARD_COVER_WIDTHS`, `CARD_COVER_SIZES` in
+  `Conversation.tsx`). It was one request at 1040px whatever the screen, 82 KB at the edge; a 1x
+  desktop now takes the 520 (29 KB) and a 2x phone the 720 (47 KB).
 - **`![…]()` is parsed by `markdownImageFiles`** in `contentTypes.ts`, the one parser case studies use too.
 - **The three reads (markdown, `cv.json`, `media.json`) and the tile reads run in parallel**, and
   `<!-- thread -->` text is folded into `details` so the page is sent the thread once.
 
 `Conversation.tsx` draws it. The parts that are easy to break:
 
+- **A message's markdown is rendered on the server, in `ConversationText.tsx`, and the client is
+  handed the result** (December 2026). `(site)/page.tsx` passes the loader's messages through
+  `drawMessages`, which turns each one's words and thread into React nodes (`DrawnMessage`) and
+  leaves the markdown behind. Before, the markdown was sent and parsed in the browser with
+  react-markdown, to rebuild markup the server had already rendered. Six things:
+  - **`ConversationText.tsx` must stay a server component**: no `"use client"`, and nothing a client
+    component imports. That is the whole of what keeps the parser out of the page's script. The
+    check is that no chunk the home page's HTML names contains `micromark`.
+  - **The server decides the structure and the client draws what does something.** Which paragraph
+    is a link card, which token leads a link and which link is an address are read off the
+    elements react-markdown built, where a child's `type` is the override registered for its tag
+    (`RichText`'s `imageRun` rule). Whatever reads `ChatContext` or answers a press is a component
+    `Conversation.tsx` exports (`ChatLink`, `CopyPill`, `LogoTile`, `InlineThumb`, `LinkCard`,
+    `MessageFiles`), given plain props. They get the context because they are rendered inside
+    `Conversation`'s provider, wherever the nodes were made.
+  - **A forwarded message's words stay a string** (`quote`): they are read as a quote, not as
+    markdown. So do a `works` row's filenames.
+  - **The chat's own notes are plain text**, written at run time, so they have no markdown to
+    parse: the words, then the address as a `CopyPill` where the note offers one.
+  - **The markup is the same.** The conversation's HTML in the export is byte-identical to the
+    build before, apart from React's generated ids; hydrated, on a desktop and a phone, and after
+    a switch from the gallery, it is identical too, with every measured rect in place. Checked as
+    well with a temporary message holding what today's file does not use: inline thumbnails,
+    `` `labels` ``, a platform link, a card with no screen.
+  - **It saved bytes, not blocking time.** The scripts the home page names went from 271 to 238 KB
+    gzipped, and its HTML grew 1.4 KB gzipped for the rendered nodes in the payload. Blocking time
+    on an emulated phone at 4x CPU did not move: 570ms before and 573ms after, medians of seven.
+    A profile of that load puts about 1.4s in script and 2.1s in the browser's own style, layout
+    and paint, so the parser was never what held the page up.
+
+- **Each run starts with a hidden label saying who is speaking**: "Visitor", my first name, or
+  "You" for a message the reader wrote. On screen that is the side and the colour, and the markup
+  said neither. The words are `/llms.txt`'s. It is an absolutely positioned `.srOnly` span in the
+  group, so it takes no part in the flex column: every rect in the conversation is identical with
+  the labels hidden. The 404's conversation has the same labels.
+- **A picture's alt reaches the page, in `media`** (`ResolvedMedia.alt`): the loader reads every
+  `![alt](file)` in the file and gives each file the first alt that says something, about 1.4 KB
+  for 38 pictures. A row's thumbnail is named by it ("DeepPCB board viewer — view image 2 of 8",
+  where it was "InstaDeep — view image 2 of 8" eight times), and the lightbox's picture carries it
+  as `alt`, which was empty. A case study passes its alts to the lightbox the same way, but its
+  group's thumbnails keep the short name: they pick the picture above, which reads its own alt.
 - **Bubbles group in runs, Telegram's way**: only the last carries the tail, joints tighten on the
   sender's side, and a message about a new CV entry starts a new run after a longer pause unless
   its marker says `continues` (`startsEntry`). **There are two spacings and only two, on both
@@ -808,7 +853,14 @@ finished URLs — `RichText`'s split, for the same reason. Five things:
   whole, hanging past the edge. Only for the flight, since the open row's phone bleed and the
   resting fan reach past it. The pile is exactly as tall as the row it opens into
   (`THREAD_ROW_HEIGHT`, 110), so nothing under it moves; its numbers reach the stylesheet inline
-  (`--pile-height`, `--pile-card-height`, `--pile-card-rim`). **The prints are drawn from the row's
+  (`--pile-height`, `--pile-card-height`, `--pile-card-rim`). **Every pile but the opening's asks
+  for its prints at `fetchPriority="low"`** (`BELOW_THE_FOLD`), as do the recommendations' avatars
+  and an app's icon in a message. It is there to stop a preload, not to slow a request: React
+  preloads every `<img>` in the server's HTML that is neither lazy nor low, which was 27
+  `<link rel="preload">` for pictures screens down the page, and Cloudflare lifts those into the
+  response's `Link` header as Early Hints, ahead of the stylesheet and the font. They stay eager.
+  The home page's HTML went from 31 image preloads to 7: the photo, three slides and the opening's
+  pile, which sits at the foot of the first window. **The prints are drawn from the row's
   own thumbnail URLs** (`thumbnailSrc`, exported from `Attachments`), not from images cut to 88px, and
   the rest of the row is fetched on intent (`warmRow`: the pointer reaching the message, a press,
   focus). The row mounts only when the reply opens, so before this every thumbnail was a new request
@@ -817,12 +869,21 @@ finished URLs — `RichText`'s split, for the same reason. Five things:
   110 in a thread), `rim` (4px), `scrollbar={false}` and `smooth`. They are handed copies with
   `framed: false`, except floating artwork, which keeps its mat. The row's own 12px top offset is
   zeroed through `--row-offset` rather than cancelled with a negative margin.
-- **The opening plays once per page load, in CSS.** `schedule()` times the first four groups —
-  the reader's message, my dots, my reply — and hands them to the stylesheet as `--enter`,
-  `--seen-at` and `--stagger`; with `animation-fill-mode: both` a page with JavaScript off still
-  ends on every message showing. A later mount (back from `/gallery`) skips it (`introPlayed`), as
-  does reduced motion. Note it is choreographed by position: editing the first four groups of the
-  file changes it.
+- **The opening plays once per page load, in CSS.** `schedule()` times the first two groups
+  (`OPENING_GROUPS`) — the reader's message, my dots, my reply — and hands them to the stylesheet
+  as `--enter`, `--seen-at` and `--stagger`; with `animation-fill-mode: both` a page with
+  JavaScript off still ends on every message showing. A later mount (back from `/gallery`) skips it
+  (`introPlayed`), as does reduced motion. Note it is choreographed by position: editing the first
+  two groups of the file changes it.
+- **Only those two groups are ever hidden, and that is a fix.** A message waiting its turn is held
+  at `opacity: 0` by the fill. The schedule used to cover four groups and give every later one the
+  fourth's time, "below the fold" — so for the first 3.7 to 5 seconds of every load the rest of the
+  conversation was blank. Measured on the live site: scrolled to the middle within a second of
+  loading, all 5 messages in view were invisible until 3.7s, and a reload half-way down the page
+  did the same. The groups the opening times carry `data-opening` and the stylesheet's rules are
+  scoped to it, so a group without a timing cannot be hidden. Two groups rather than four because
+  the second question sits about 1,400px down a 900px window: the four dated from a file that
+  opened on a greeting. Check it by scrolling down right after the load, not from the top.
 - **`nothread` drops a message's thread** (the awards and the talks): the entry's dates stay, its
   bullets and the button go, and a press on its pile spreads the pile into the row (`onPress` on
   `WorksPile`), once, instead of opening the lightbox; the row's thumbnails open it from there.
@@ -842,14 +903,13 @@ finished URLs — `RichText`'s split, for the same reason. Five things:
   still filled in, so Send retries; a send cut off by leaving the page comes back as a draft too.
   None of this is a reply of mine, which would say I had read it, so the live half has no dots.
   A second message in the visit is not asked about again and goes straight to sending. The
-  reader's words are shown as typed, and escaped (`literal`) before going into a note rendered as
-  markdown. A receipt takes room on the last line as it changes, so `useFitWidth` takes a
+  reader's words are shown as typed, and a note is plain text too, with the fallback address as a
+  `CopyPill` after it, so nothing the reader wrote needs escaping. A receipt takes room on the last line as it changes, so `useFitWidth` takes a
   `revision` and fits the bubble again when it does. **The time is in that revision too**: the
   authored messages hydrate with the server's empty time and are fitted then, before the clock's
   value arrives, and with only the receipt in the revision a bubble narrowed to lines without its
   time took a third line once the time landed (four of the ten at 402px, measured on a production
-  export in WebKit; dev hid it, because the font arriving late refitted everything). `MessageText` is memoised, because
-  react-markdown parses on every render and a new message used to re-parse the whole page.
+  export in WebKit; dev hid it, because the font arriving late refitted everything).
 - **The input comes up only once the page has been scrolled** past the opening's drop
   (`usePastOpening` in `ChatComposer.tsx`, measured off `[data-hero-space]` like `HeroMorph`), rising
   from the window's bottom edge, and goes again back at the top. At the top the opening is the page,
@@ -1052,6 +1112,13 @@ input and the conversation's prints wear the same edge. Two things about it:
   nudging the text down when it in fact needs nudging up. That mistake shipped a padding that
   dropped the descender of a "p" through the pill's bottom edge. Measure a baseline with a
   zero-size `display: inline-block; vertical-align: baseline` probe, whose top *is* the baseline.
+- **A row's title is an `<h3>`, under a hidden `<h2>` "Gallery".** The `<h1>` is the signature,
+  which the layout draws once for both routes, so it cannot become "Gallery" here without
+  remounting the drawing on every tab switch. The outline is the name, the page, then one heading
+  a picture; before, the page had the one heading and thirty `<div>`s. `.title` states
+  `font-weight: inherit`, since a heading is bold by default.
+- **The lightbox is handed each item's title as `alt`** (the caption when there is no title), the
+  words the row's own picture already carries.
 - Each entry carries a **required, authored `id`**. It used to be derived from the array index
   (`${index}-${entry.file}`), which meant every id changed whenever the gallery was reordered.
 - `width`/`height` are **required**, not measured. This retires a live footgun: `sharp` cannot
@@ -1134,11 +1201,22 @@ What outlived the CV page's tab bar and header (`Tabs.tsx`, `ProfileHeader.tsx`,
   bar or section title (15) < header (20). Two callers: `ChatHeader` asks for `rise`, and the fade comes
   up with the scroll after the header docks (see **The header**); a case study leaves it out, and the
   component observes its own sentinel.
+- **Each layout wraps what the route renders in `<main>`**: in `(site)` the signature, `HeroMorph`
+  and the page, between the header and the footer; in `(study)` the whole document. A plain block
+  with no box of its own. Measured against the same pages with it set to `display: contents`, on
+  all three routes, phone and desktop: every rect and the document's height are identical, and the
+  sticky things inside (the chat input, the gallery's filter bar, a study's titles and demo button)
+  park where they did. Before it, axe reported no main landmark and content outside any landmark
+  on all three.
 - **`--sticky-top` is where every sticky thing below the header parks.** It is `0px` in `globals.css` and
   set by the layouts: `--chat-header-height` in `(site)`, `0px` in `(study)`, which has nothing pinned.
 - **The byline renders only without `profile.availability`**, in the header's status slot. The *field*
-  stays in `cv.json` either way: it is the site's `description`, `og:description` and
-  `twitter:description`.
+  stays in `cv.json` either way: it is the second half of the home page's title ("Haythem Gataa —
+  Product Designer & Engineer", in `<title>` and both card titles), the Person block's `jobTitle`,
+  and the description's fallback. **The description itself is `profile.description`**, with the
+  availability added after it as its own sentence by `(site)/layout.tsx`, so removing
+  `availability` from `cv.json` removes it from the search result too. Until December 2026 the
+  title was the name alone and the description the byline, 27 characters.
 - **`.description strong` is a real rule, not the browser's `bolder`.** The opening claim is
   `**Product Designer & Engineer**` in the markdown, and left to the UA a variable face
   resolves `bolder` to 700 — a step past `--weight-emphasis` and, beside 350 body copy, a
@@ -1277,6 +1355,11 @@ so Reply answers them.
   stacked phone layout included. At 34px it sat 8px from the top while typing.
 - **The input's text is `max(16px, var(--type-size))`**, a pixel over the 15px prose, because
   mobile Safari zooms into any focused field under 16px and leaves the page zoomed afterwards.
+- **Both outside calls in the Function have a 10s timeout**, the spam check and, since December
+  2026, the email send, which had none: a request that never answered held the visitor's message
+  under its clock, and a thrown fetch left the Function answering with an error page instead of
+  JSON. A timed-out send is reported as not sent, though the API may have accepted it, so the worst
+  case is a message arriving twice. The browser gives its own request 30s (`DELIVER_TIMEOUT_MS`).
 - **The Function's types are local shapes**, not `@cloudflare/workers-types`: `tsconfig.json`
   includes every `.ts`, so `next build` type-checks `functions/` too.
 
@@ -1903,6 +1986,11 @@ is exactly the seam that module exists to stay on the other side of:
   case study — the more specific route simply wins and the link goes somewhere else, with nothing
   erroring anywhere. `RESERVED_SLUGS` catches it at build time instead.
 
+`description` is the study page's sentence in a search result and a link preview, and in its
+Article block (`caseStudyDescription` in `lib/agentReadable.ts`, so the two cannot disagree). It
+falls back to the subtitle, which is what the page announced itself with until December 2026: a
+list of roles rather than a description.
+
 `color` is validated as hex and falls back to the page's ink with a warning. A malformed
 value does not throw where it lands, it silently paints the badge black, which is the quiet failure worth
 guarding.
@@ -2087,7 +2175,7 @@ starts rather than where the markup does.
 
 - **`ProseImage` is its own `"use client"` module and `RichText` is not.** `RichText` is a
   server component, rendering the hero's About and a case study's body, so marking it `"use client"` to get an `onClick` would drag About
-  across for a feature it does not use. (The conversation renders its markdown with `react-markdown`
+  across for a feature it does not use. (The conversation renders its markdown on the server too, with `react-markdown`
   directly and its own components, not through `RichText`.) A server component may render a client
   one, so the split is free.
 - **`ProseImageViewer` is a client provider wrapping server-rendered children**, which is the
@@ -2284,10 +2372,11 @@ an `fs` import would follow it into the browser bundle.
 - **Server components** (async): `layout.tsx`, `page.tsx`, `[slug]/page.tsx` — handle data loading
 - **Client components** (`"use client"`): `Conversation.tsx`, `NotFoundChat.tsx` (the 404's),
   `ChatHeader.tsx`, `ChatComposer.tsx`,
-  `HeroParts.tsx`, `HeroMorph.tsx` (renders nothing), `smoothCorners.tsx`, `Attachments.tsx`, `Lightbox.tsx`, `Gallery.tsx`,
+  `HeroParts.tsx`, `HeroMorph.tsx` (renders nothing), `smoothCorners.tsx`, `Attachments.tsx`, `Lightbox.tsx`
+  (behind `LazyLightbox.tsx` and `LightboxHost.tsx`), `ColophonDialog.tsx`, `Gallery.tsx`,
   `ProseImage.tsx`, `StickyFade.tsx`, `ThemeSwitch.tsx`,
   `LastUpdated.tsx`, `LocalTime.tsx`, `Colophon.tsx`, `EdgeGlow.tsx` (renders nothing — see **Lit
-  edges**), and the hooks `useCopied.ts`, `useAdvanceHold.ts` and `useFitWidth.ts`. `Hero.tsx`, `RichText.tsx` and
+  edges**), and the hooks `useCopied.ts`, `useAdvanceHold.ts` and `useFitWidth.ts`. `Hero.tsx`, `RichText.tsx`, `ConversationText.tsx` and
   `About.tsx` are server components.
 - **`SiteFooter.tsx` is in the root layout**, below the bar, so it closes both routes — the gallery
   would otherwise just stop after its last item. The date is at one end, and the place over the colophon at
@@ -2407,7 +2496,7 @@ an `fs` import would follow it into the browser bundle.
       wraps mid-phrase like the prose it is — and gets baseline alignment for free, which the flex
       version needed `align-items: baseline` to buy back.
     - **The dialog is structurally the lightbox's**, which is the only shippable overlay this
-      codebase has. Reused: the `window`-level key handler
+      codebase has. It is `ColophonDialog.tsx`, fetched on demand like the lightbox. Reused: the `window`-level key handler
       with its `!root.contains(active)` recovery branch, the focus round trip, the shared
       `useScrollLock`, the backdrop-as-sibling layering — which is what saves the content a
       `stopPropagation` — and the close button's two-span cross. It portals without a mount guard
@@ -2509,6 +2598,30 @@ an `fs` import would follow it into the browser bundle.
     Measured after the change: 23.1px clear at 873px wide, 13.1px at 375px (the footer stacks
     there, so the cursor starts lower), nothing clipped on either route.
 - Lightbox uses React Portal to render to `document.body`
+- **The lightbox and the colophon's dialog are fetched apart from the page** (`lazyOverlay.tsx`,
+  December 2026). Both are drawn with framer-motion, and imported the ordinary way they put it in
+  the script every page hydrates with, for two dialogs nobody has opened yet. Callers render
+  `<LazyLightbox open={…} />` where `<AnimatePresence>{open && <Lightbox … />}</AnimatePresence>`
+  was, and `LightboxHost.tsx` is that pair as one module, so nothing in front of the import names
+  framer-motion; `Colophon.tsx` is the trigger and `ColophonDialog.tsx` the dialog and its
+  `AnimatePresence`. Measured on the export: the scripts a page's HTML names went from 311 to 271 KB
+  gzipped on `/`, 266 to 227 on `/gallery` and 233 to 195 on a case study. Five things:
+  - **The lightbox's code follows the page in**: after `load`, at the first idle moment, and on the
+    reader's first press or key in case they are quicker. So the bytes are still fetched by nearly
+    everyone, just not before the page can be used. Blocking time on an emulated phone at 4x CPU
+    went 600 to 538ms on `/` and 185 to 156ms on a case study, medians of five; `/gallery` did not
+    move. A reader with `Save-Data` on gets it on their first press only. The colophon waits for a
+    pointer or focus on its button.
+  - **Not `React.lazy`.** That throws a failed fetch during render, and with no error boundary
+    above it React unmounts the page. Here a failed fetch calls the caller's `close`, nothing opens,
+    and the next press asks again. Tested by blocking the chunk: the page stays, and the same
+    picture opens once the block is lifted.
+  - **Once loaded, the overlay's module is rendered whether or not anything is open**, because it
+    owns the `AnimatePresence`, which has to outlive its child for the exit to play.
+  - **The stylesheet comes with the code and is waited for**: on a press that beat the fetch, with
+    every chunk held 700ms, the dialog's first frame was already `position: fixed` at full width.
+  - **A thumbnail row's lightbox is keyed by the index it opened at**, where it had no key, so a
+    press during another's exit mounts a new one.
 - **The lightbox requests a resized image, and used to request the original.** `LightboxImage`
   rendered `src={media.url}` and never imported `cloudflareImageUrl`, so opening one downloaded
   the source file — up to 394 KB of 2560x1440 webp — whatever box it landed in. It now offers a
@@ -2787,7 +2900,7 @@ below), and added one ink for the lifted edge.
 | `--background-muted` | `#f3f4f6` | `#2b2e34` | Every surface on it: pills at rest, the gallery frame, the thumbnail mat, the avatar well, the scrollbar and scrubber tracks, the lightbox controls |
 | `--foreground-primary` | `#111827` | `#e9ebef` | The name, section titles, a hovered icon — and the selected segment's thumb |
 | `--foreground-secondary` | `#4b5563` | `#b4bac4` | Most running text and iconography |
-| `--foreground-tertiary` | `#9499a3` | `#868d99` | Dates, quiet text, the scrollbar thumb |
+| `--foreground-tertiary` | `#70757f` | `#868d99` | Dates, quiet text, the scrollbar thumb |
 | `--blue` | `#0788f5` | — | Links and every focus ring |
 | `--green` | `#10a530` | — | The copied check (the contact card, the chat's address tile) and the availability dot |
 | `--backdrop` | `rgb(0 0 0 / .3)` | `rgb(0 0 0 / .5)` | The veil behind the footer's colophon |
@@ -2827,6 +2940,16 @@ sits *behind* the print, so darkening it moved a colour the pointer is not point
 a photo with any transparency it read as the image changing rather than the frame lifting. The lift
 and its shadow are the hover in light; the rim is, in dark.
 
+**The light tertiary was darkened in December 2026, from `#9499a3` to `#70757f`.** It sets 12px
+text (a gallery row's date and tags, a message's time, the footer's "Last updated") and was 2.86:1
+on the page. The new value is the same hue and chroma at a lower OKLab lightness (0.682 to 0.562),
+the lightest step that clears 4.5:1 on white with a margin: 4.63:1 on the page, 4.20:1 on
+`--background-muted`, so a time inside one of my bubbles is still under 4.5. It sits about as far
+from secondary (ΔE 0.116) as the dark ramp's tertiary already did from its own (0.146). Dark is
+unchanged at 5.16:1 on the page and 4.07:1 on muted. The fills that take the token moved with it:
+the typing dots, a case study group's advance bar and the scrollbar thumb. axe reports no contrast
+failure on any route in either theme, where the gallery alone had 83.
+
 Five rules that keep it at seven:
 
 - **Every themed value is one `light-dark()`, and there is no `prefers-color-scheme` block left
@@ -2838,8 +2961,7 @@ Five rules that keep it at seven:
   for any rule that sets `color-scheme`, which is why the switch drives it correctly. Verified in
   the built CSS rather than assumed.
 - **Solid colours are tinted, alpha overlays are neutral.** The ramp carries a slight blue bias so
-  it reads as chosen against the `#f3f4f6` wash — lightness is held where it was, tertiary at
-  2.86:1 on white against the old `#999`'s 2.85:1 — but `--border` and `--dot-color` are pure
+  it reads as chosen against the `#f3f4f6` wash, but `--border` and `--dot-color` are pure
   black or white. A tinted alpha over arbitrary media casts a colour on it; a neutral one only
   darkens or lightens.
 - **A colour that follows the ground is not a token.** The selected pill's fill and label, the
@@ -2893,8 +3015,11 @@ borrow the page's foreground and stay legible.
 
 ### Key Dependencies
 
-- `framer-motion` — Lightbox and carousel animations
-- `react-markdown` — Renders markdown descriptions and case studies
+- `framer-motion` — the lightbox's and the colophon's animations, and only theirs: it is in no
+  page's initial script (see `lazyOverlay.tsx`). Importing it from a component that renders with
+  the page puts it back
+- `react-markdown` — the About, case studies and the conversation's messages, on the server only:
+  it is in no page's script. A client component that imports it puts it back (33 KB gzipped)
 - `react-scrollbooster` — Horizontal gallery scrolling on desktop
 - `opentype.js` (dev only) — read by `scripts/gen-signature.mjs` and by nothing else. The site
   does not import it, and no lifecycle hook runs that script, so it never reaches a
@@ -2911,8 +3036,13 @@ the only new elements are a `<link>` in `<head>` and a `display: none` script.
 
 - **A schema.org Person block on `/`**, rendered by `(site)/page.tsx` — a server component, so it
   is in the HTML, and the page rather than the layout, so `/gallery` does not get it. `description`
-  is the About's first sentence and `sameAs` is the contact row's profiles; see
-  `lib/agentReadable.ts`, which also explains why everything there is derived from `cv.json`.
+  is the About's first sentence, `jobTitle` the byline, `image` the header's photo, `homeLocation`
+  the footer's place and `sameAs` the contact row's profiles; see `lib/agentReadable.ts`, which
+  also explains why everything there is derived from `cv.json`, and why `worksFor` and
+  `knowsAbout` are left out (the content has no current employer and no list of disciplines).
+- **A schema.org Article block on each case study**, rendered by `(study)/[slug]/page.tsx`: the
+  title, the description, the author and the social card. No dates, since the content records
+  none for a study.
 - **`/llms.txt`**, everything the site says, in its own words: the old CV page's whole record and
   the home page's conversation together. It is a route handler because neither alternative ships:
   a file in `public/` is a second copy of the CV, and anything `npm run build` writes afterwards
@@ -2924,8 +3054,8 @@ the only new elements are a `<link>` in `<head>` and a `display: none` script.
   which the CV page hid behind Details and the home page shows only for the entries it mentions.
   A message about a CV entry carries the entry's dates and leaves its bullets to that entry's
   section, so they are said once. The alt text is read from `conversation.md` again
-  (`readConversationFile`, `markdownImages`), because the page's payload does not carry it and
-  adding it there would ship it to every browser for this one file.
+  (`readConversationFile`, `markdownImages`), reference by reference: the page's payload carries
+  one alt per file, for the thumbnails and the lightbox.
 - **`<link rel="me">` to the portfolios.here entry**, in `(site)/layout.tsx`'s `<head>`, from
   `PORTFOLIOS_HERE_URL` in `lib/site.ts`.
 
@@ -2951,6 +3081,34 @@ Three things found while doing it:
 Static export (`out/`) deployed to Cloudflare Pages. Cache headers and baseline security headers are
 configured in `public/_headers`. Images are unoptimized by Next.js (Cloudflare handles optimization
 via CDN).
+
+**The `/*` block carries two headers added in December 2026, and one of them is not enforced yet.**
+
+- **`Strict-Transport-Security: max-age=15552000`**, six months, for the host that answered. No
+  `includeSubDomains`, which would bind every name under the domain to a line in this file, and no
+  `preload`, which is a registration with browser vendors that takes months to undo. The live site
+  sent no such header before, so there is no second one from the zone to collide with.
+- **`Content-Security-Policy-Report-Only`**, the policy the site would hold itself to. In this mode
+  it blocks nothing and names no reporting endpoint, so a violation is a "[Report Only]" line in
+  the browser's console. Enforcing it is renaming the header, after a pass over the live site shows
+  no such line: every page, a lightbox, the colophon, and the message form through to sent.
+  - **It allows inline scripts and styles, and has to.** Next writes the page's data as inline
+    scripts, and a static export has no per-request nonce; hashes would need a step after the
+    build, which a deploy does not run (see the build-command note above). So it does not stop an
+    injected inline script. What it does is limit where a script file, a frame, a font or a
+    connection may come from, and close `base-uri`, `form-action` and `object-src`.
+  - **Two outside hosts**: `stats.haythem.cv` (Umami's script and its `/api/send`) and
+    `challenges.cloudflare.com` (Turnstile's script and iframe). Cloudflare's email-decode script
+    and image resizing are under `/cdn-cgi/` on the site's own origin. A new third party needs a
+    source here, or it works today and breaks the day the policy is enforced.
+  - **Tested enforced, locally**: the same policy sent as a real `Content-Security-Policy` on the
+    export, through every route, the lightbox from each caller, the colophon, the contact card, a
+    client navigation and the chat input's focus, with no violation. That run could not reach
+    Turnstile or Umami, so what their scripts do once loaded is the part only the host can show.
+
+**`_headers` has no rule for HTML.** It had `/*.html` at an hour, which never matched a response:
+Pages serves every page at its clean URL and redirects the `.html` form to it. A page arrives with
+Pages' own `max-age=0, must-revalidate`, measured at the host.
 
 `_headers` matches the pool at `/media/*`. The rule it replaced matched `/content/*`, a path that
 stopped existing when `content/` moved out of `public/` to keep the JSON off the CDN — so the whole

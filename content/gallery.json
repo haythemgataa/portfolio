@@ -48,7 +48,7 @@
       "file": "design-ruler-icons.webp",
       "title": "App Icons for Design Ruler",
       "date": "2026",
-      "caption": "Three icons for Design Ruler, main, and one per tool: measuring and alignment guides. Each sits on the same blueprint grid so they read as one set.",
+      "caption": "Three icons for Design Ruler: the main one, and one for each of its two tools, measuring and alignment guides. Each sits on the same blueprint grid so they read as one set.",
       "tags": [
         "Personal",
         "Icon Design"
@@ -59,7 +59,7 @@
       "file": "pcb-cube.webp",
       "title": "PCB Cube",
       "date": "2024",
-      "caption": "A rubik cube design I made for DeepPCB to be given away in events. Turned out to be super hard to solve! I've only met two people who managed to solve it. ",
+      "caption": "A Rubik’s Cube design I made for DeepPCB, to be given away at events. Turned out to be super hard to solve! I’ve only met two people who managed to solve it.",
       "tags": [
         "DeepPCB",
         "Merch"
@@ -130,7 +130,7 @@
       "id": "pcb-layout-editing",
       "file": "pcb-layout-editing.webm",
       "title": "Cooper Intro",
-      "caption": "I created this playful video to introduce Cooper internally to the whole team. I couldn’t present it myself, as my baby boy was born the day before the presentation, so I missed their reaction, I was witnessing something far more magical.",
+      "caption": "I created this playful video to introduce Cooper internally to the whole team. I couldn’t present it myself, as my baby boy was born the day before the presentation, so I missed their reaction. I was witnessing something far more magical.",
       "date": "2026",
       "tags": [
         "DeepPCB",

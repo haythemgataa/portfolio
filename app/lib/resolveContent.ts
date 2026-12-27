@@ -158,6 +158,7 @@ export function resolveProfile(
     displayName: profile.displayName,
     byline: plainText(profile.byline),
     bylineSegments: splitMuted(profile.byline ?? ''),
+    ...(profile.description?.trim() ? { description: profile.description.trim() } : {}),
     location: plainText(profile.location),
     locationSegments: splitMuted(profile.location ?? ''),
     about: profile.about,

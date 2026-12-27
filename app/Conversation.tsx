@@ -1,11 +1,8 @@
 "use client"
 
 import {
-  Children,
   Fragment,
   createContext,
-  isValidElement,
-  memo,
   useCallback,
   useContext,
   useEffect,
@@ -17,19 +14,16 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { AnimatePresence } from "framer-motion";
-import Markdown from "react-markdown";
 import Scritto from "@scritto/react";
 import "@scritto/core/ssr.css";
 import Attachments, { PlayGlyph, imageBox, thumbnailSrc, thumbnailWidth } from "./Attachments";
 import ChatComposer, { useMessageSender } from "./ChatComposer";
-import Lightbox from "./Lightbox";
+import LazyLightbox from "./LazyLightbox";
 import { CheckIcon, EnvelopeIcon, PlatformIcon, hasPlatformIcon } from "./ContactIcon";
 import { DETAIL_QUALITY, THUMBNAIL_SHARPEN, cloudflareImageUrl } from "./lib/cloudflareImage";
 import { forwardedQuote, type ConversationMessage, type ConversationSender, type Forwarded } from "./lib/conversation";
 import type { ResolvedConversation, TileStyle } from "./lib/conversationLoader";
-import { markdownImageFiles, type ResolvedIcon, type ResolvedMedia } from "./lib/contentTypes";
-import remarkChatIcons from "./lib/remarkChatIcons";
+import type { ResolvedIcon, ResolvedMedia } from "./lib/contentTypes";
 import { track } from "./lib/analytics";
 import { MESSAGES_ENABLED } from "./turnstile";
 import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
@@ -87,6 +81,50 @@ const ChatContext = createContext<ChatContextValue>({
  */
 const MessageFilesContext = createContext<string[]>([]);
 
+/**
+ * That set, around one message's words. A component of its own because the words are rendered on
+ * the server (`ConversationText.tsx`), which cannot render a context's provider itself.
+ */
+export const MessageFiles: React.FC<{ files: string[]; children: React.ReactNode }> = ({ files, children }) => (
+  <MessageFilesContext.Provider value={files}>{children}</MessageFilesContext.Provider>
+);
+
+// ---------------------------------------------------------------------------
+// A message as this component is handed it
+// ---------------------------------------------------------------------------
+
+/**
+ * A message with its markdown already rendered, which is how the page hands the conversation over.
+ *
+ * The words of a message are parsed on the server, in `ConversationText.tsx`, and arrive here as
+ * finished React nodes: paragraphs and lists as plain elements, and the parts that do something
+ * (`ChatLink`, `CopyPill`, `LogoTile`, `InlineThumb`, `LinkCard`, all below) as these components
+ * with their props filled in. Until December 2026 the markdown itself was sent and parsed here with
+ * react-markdown, which put that parser (33 KB gzipped) in the home page's script and ran it over
+ * every message while the page was hydrating, to rebuild markup the server had already sent.
+ *
+ * What stays a string is what is not markdown: a forwarded message's words, which are someone
+ * else's and are read as a plain quote (`ForwardedCard`).
+ */
+export type DrawnMessage =
+  | (Omit<Extract<ConversationMessage, { kind: 'text' }>, 'text' | 'details' | 'detailParts' | 'threadText'> & {
+    /** The message's words, rendered. A forwarded message has `quote` instead. */
+    body?: React.ReactNode;
+    /** A forwarded message's words as written. */
+    quote?: string;
+    /** Whether there is text behind the thread button, and how many bullets it holds ("5 highlights"). */
+    hasDetails: boolean;
+    bullets: number;
+    /** The thread's text, rendered: in one piece, */
+    thread?: React.ReactNode;
+    /** or entry by entry, where pictures are placed under an entry (`threadWorksByEntry`). */
+    threadParts?: { cv: string; body: React.ReactNode }[];
+  })
+  | Extract<ConversationMessage, { kind: 'works' }>;
+
+/** The loader's conversation, with its messages rendered. */
+export type DrawnConversation = Omit<ResolvedConversation, 'messages'> & { messages: DrawnMessage[] };
+
 // ---------------------------------------------------------------------------
 // The live half: what the reader writes in the input, and the replies it gets
 // ---------------------------------------------------------------------------
@@ -107,7 +145,7 @@ type SendState = 'draft' | 'sending' | 'delivered';
  */
 type LiveMessage =
   | { id: number; kind: 'sent'; text: string; state: SendState; sentAt: string | null }
-  | { id: number; kind: 'note'; text: string };
+  | { id: number; kind: 'note'; text: string; address?: string };
 
 /** Where the input is in its two-step flow. */
 export type ComposerStep = 'compose' | 'details' | 'sending';
@@ -178,20 +216,15 @@ function useOpenedAt(): string {
   return useSyncExternalStore(noSubscription, openedAtSnapshot, () => '');
 }
 
-/** Escapes a visitor's own words before they go into a note that is rendered as markdown. */
-function literal(text: string): string {
-  return text.replace(/([\\`*_{}[\]()#+\-.!<>|~])/g, '\\$1');
-}
-
 /**
  * The note after a delivery: thanks, by first name if one was given, and what happens next — a reply
  * to the address, or, without one, that there is nowhere to send one.
  */
 function thanks({ name, email }: Details): string {
   const first = name.split(/\s+/)[0];
-  const opening = first ? `Thanks, ${literal(first)}!` : 'Thanks!';
+  const opening = first ? `Thanks, ${first}!` : 'Thanks!';
   return email
-    ? `${opening} Your message is with Haythem, who'll reply to ${literal(email)}.`
+    ? `${opening} Your message is with Haythem, who'll reply to ${email}.`
     : `${opening} Your message is with Haythem. Without an email there's no way to reply, but it will be read.`;
 }
 
@@ -206,14 +239,14 @@ function thanks({ name, email }: Details): string {
  */
 type Receipt = { time: string; status: 'sending' | 'delivered' | 'seen' };
 
-/** A message drawn as markdown: an authored one, or a live reply of mine, which is only its text. */
-type TextMessage = Extract<ConversationMessage, { kind: 'text' }>;
+/** An authored message of words, as opposed to a row of pictures. */
+type TextMessage = Extract<DrawnMessage, { kind: 'text' }>;
 
 type Bubble =
   | { key: string; kind: 'text'; message: TextMessage; meta?: Receipt }
   | { key: string; kind: 'plain'; text: string; meta?: Receipt; draft?: boolean }
   | { key: string; kind: 'works'; files: string[]; label?: string }
-  | { key: string; kind: 'note'; text: string };
+  | { key: string; kind: 'note'; text: string; address?: string };
 
 /** A run of bubbles from one side, or of the chat's own notes (`system`), which belong to neither. */
 type Group = { from: ConversationSender | 'system'; bubbles: Bubble[]; live: boolean };
@@ -252,25 +285,50 @@ function startsEntry(bubble: Bubble, index: number): boolean {
   return index > 0 && bubble.kind === 'text' && Boolean(bubble.message.cv) && !bubble.message.continues;
 }
 
+/**
+ * The fetch priority of a picture that is screens down the page when it loads: the piles after the
+ * opening's, the recommendations' avatars, an app's icon in a message.
+ *
+ * **It is there to stop a preload, not to slow a request.** React preloads every `<img>` in the
+ * server's HTML that is neither lazy nor low priority, on the reasoning that a picture in the
+ * markup is one the first paint is waiting for. Here that was 27 `<link rel="preload">` at the top
+ * of `<head>` for pictures nobody has scrolled to, which Cloudflare then lifts into the response's
+ * `Link` header and sends as Early Hints, so the browser was told to fetch them before it had the
+ * document, ahead of the stylesheet and the font. Marked low they are still eager — `loading` is
+ * untouched, for the reason `Attachments` gives against lazy thumbnails — and the browser finds
+ * them where they are in the markup.
+ */
+const BELOW_THE_FOLD = 'low' as const;
+
 /** The gap between one message and the next inside a group during the opening, in seconds. */
 const STAGGER = 0.28;
 
 type Timing = { enter: number; typingAt: number | null; seenAt: number | null };
 
 /**
- * When each group arrives, in seconds from mount: the reader's message, then my dots for a beat,
- * then my messages one after another — and the reader's "Seen" appearing as my dots start, since
- * that is the moment it was read. The first four groups are choreographed, which is the opening
- * exchange and the first answer; everything after lands with the fourth, below the fold.
+ * How many groups the opening plays: the reader's first message and my reply to it, which is what a
+ * reader at the top of the page can see arriving. Counted by position, so editing the first two
+ * groups of `conversation.md` changes the opening.
+ */
+const OPENING_GROUPS = 2;
+
+/**
+ * When each group of the opening arrives, in seconds from mount: the reader's message, then my dots
+ * for a beat, then my messages one after another — and the reader's "Seen" appearing as my dots
+ * start, since that is the moment it was read.
+ *
+ * **Only the opening has a timing, and everything after it is there from the first frame.** Every
+ * later group used to take the last choreographed group's time, on the reasoning that it was below
+ * the fold and would not be seen landing. But a message waiting its turn is held at `opacity: 0`
+ * by the animation's fill, so for the first four to five seconds of every page load the rest of the
+ * conversation was blank: a reader who scrolled straight down, or reloaded half-way through the
+ * page, was shown the header, the input and nothing between them. It was also four groups, from
+ * when the file opened on a greeting; on today's file that reached two answers down the page.
  */
 function schedule(groups: Group[], start: number): Timing[] {
   const times: Timing[] = [];
   let t = start;
-  groups.forEach((group, index) => {
-    if (index > 3) {
-      times.push({ enter: times[3]?.enter ?? t, typingAt: null, seenAt: null });
-      return;
-    }
+  groups.slice(0, OPENING_GROUPS).forEach((group) => {
     if (group.from === 'me') {
       const typingAt = t;
       const enter = typingAt + 0.8;
@@ -290,14 +348,16 @@ function schedule(groups: Group[], start: number): Timing[] {
 }
 
 type ConversationProps = {
-  conversation: ResolvedConversation;
+  conversation: DrawnConversation;
   /** The address offered when a message fails to send. */
   contactEmail?: string;
   /** The avatar on a thread button. */
   photoUrl: string;
+  /** My first name: who my side of the conversation is announced as. See the group's label. */
+  name: string;
 };
 
-const Conversation: React.FC<ConversationProps> = ({ conversation, contactEmail, photoUrl }) => {
+const Conversation: React.FC<ConversationProps> = ({ conversation, contactEmail, photoUrl, name }) => {
   const { messages, media, darkMedia, icons, tiles, platformTiles } = conversation;
   const reducedMotion = usePrefersReducedMotion();
   const [intro] = useState(() => !introPlayed);
@@ -351,9 +411,13 @@ const Conversation: React.FC<ConversationProps> = ({ conversation, contactEmail,
     setLive((current) => [...current, message]);
   }, []);
 
-  /** A note from the chat, a beat after what prompted it. */
-  const note = useCallback((text: string) => {
-    later(() => add({ id: nextId++, kind: 'note', text }), reducedMotion ? 0 : NOTE_MS);
+  /**
+   * A note from the chat, a beat after what prompted it: plain words, and after them, if the note
+   * offers it, the address to write to instead. Plain text rather than markdown, so the reader's
+   * own words (a name, an address, an error) need no escaping and nothing here needs a parser.
+   */
+  const note = useCallback((text: string, address?: string) => {
+    later(() => add({ id: nextId++, kind: 'note', text, address }), reducedMotion ? 0 : NOTE_MS);
   }, [add, later, reducedMotion]);
 
   const update = useCallback((id: number, change: Partial<Pick<Extract<LiveMessage, { kind: 'sent' }>, 'state' | 'sentAt'>>) => {
@@ -389,10 +453,8 @@ const Conversation: React.FC<ConversationProps> = ({ conversation, contactEmail,
       update(message.id, { state: 'draft' });
       setUnsent(message);
       setStep('details');
-      const fallback = contactEmail
-        ? ` You can try again, or email [${contactEmail}](mailto:${contactEmail}).`
-        : ' Try again in a moment.';
-      note(`Not sent. ${literal(result.error)}${fallback}`);
+      if (contactEmail) note(`Not sent. ${result.error} You can try again, or email`, contactEmail);
+      else note(`Not sent. ${result.error} Try again in a moment.`);
     }, Math.max(0, SENDING_MS - (Date.now() - started)));
   }, [contactEmail, later, note, sender, thanked, update]);
 
@@ -448,7 +510,7 @@ const Conversation: React.FC<ConversationProps> = ({ conversation, contactEmail,
     });
     live.forEach((message) => {
       if (message.kind === 'note') {
-        push('system', { key: `live${message.id}`, kind: 'note', text: message.text }, true);
+        push('system', { key: `live${message.id}`, kind: 'note', text: message.text, address: message.address }, true);
         return;
       }
       // The reader's own words are shown as typed, never as markdown.
@@ -493,14 +555,24 @@ const Conversation: React.FC<ConversationProps> = ({ conversation, contactEmail,
               <div key={group.bubbles[0].key} className={styles.group} data-from="system" data-live="" aria-live="polite">
                 {group.bubbles.map((bubble) => bubble.kind === 'note' && (
                   <div key={bubble.key} className={`${styles.message} ${styles.noteMessage}`}>
-                    <div className={styles.note}><MessageText text={bubble.text} /></div>
+                    <div className={styles.note}>
+                      <p>
+                        {bubble.text}
+                        {bubble.address && (
+                          // Kept on one line with its full stop, as `remarkChatIcons` keeps a
+                          // pill in a message with the punctuation after it.
+                          <> <span className={styles.nowrap}><CopyPill address={bubble.address} />.</span></>
+                        )}
+                      </p>
+                    </div>
                   </div>
                 ))}
               </div>
             );
           }
           const { from } = group;
-          const time = g < authoredCount ? times[g] : null;
+          // Only the opening's groups have one; see `schedule`.
+          const time = g < authoredCount ? times[g] : undefined;
           const positions = runPositions(group);
           return (
             <div
@@ -509,6 +581,8 @@ const Conversation: React.FC<ConversationProps> = ({ conversation, contactEmail,
               data-from={group.from}
               // A live reply animates in on arrival; the authored conversation runs on the schedule.
               data-live={group.live || undefined}
+              // What the stylesheet's opening is scoped to: a group without it is never hidden.
+              data-opening={time ? '' : undefined}
               style={time ? {
                 '--enter': `${time.enter}s`,
                 ...(time.seenAt != null ? { '--seen-at': `${time.seenAt}s` } : {}),
@@ -517,6 +591,13 @@ const Conversation: React.FC<ConversationProps> = ({ conversation, contactEmail,
               // just read.
               aria-live={group.live ? 'polite' : undefined}
             >
+              {/* Who is speaking. On screen that is the side a bubble sits on and its colour, and
+                  nothing in the markup said it: read aloud, the page was one voice asking itself
+                  questions. The words are the ones `/llms.txt`'s transcript uses, and a reader's
+                  own message is theirs. Once per run, as the tail is. */}
+              <span className={styles.srOnly}>
+                {from === 'me' ? name : group.live ? 'You' : 'Visitor'}:{' '}
+              </span>
               {time?.typingAt != null && (
                 <TypingDots
                   className={styles.introTyping}
@@ -535,6 +616,7 @@ const Conversation: React.FC<ConversationProps> = ({ conversation, contactEmail,
                   index={b}
                   position={positions[b]}
                   pause={startsEntry(bubble, b)}
+                  opening={Boolean(time)}
                   photoUrl={photoUrl}
                 />
               ))}
@@ -555,18 +637,16 @@ const Conversation: React.FC<ConversationProps> = ({ conversation, contactEmail,
           />
         )}
       </section>
-      <AnimatePresence>
-        {opened && (
-          <Lightbox
-            // Keyed on what was opened, because `startingIndex` is read only at mount — the reason
-            // `Gallery` keys its own.
-            key={opened.key}
-            attachments={opened.items}
-            startingIndex={opened.index}
-            close={() => setOpened(null)}
-          />
-        )}
-      </AnimatePresence>
+      <LazyLightbox
+        open={opened && {
+          // Keyed on what was opened, because `startingIndex` is read only at mount — the reason
+          // `Gallery` keys its own.
+          key: opened.key,
+          attachments: opened.items,
+          startingIndex: opened.index,
+          close: () => setOpened(null),
+        }}
+      />
     </ChatContext.Provider>
   );
 };
@@ -579,8 +659,10 @@ const BubbleView: React.FC<{
   position: RunPosition | null;
   /** Starts a new CV entry: a longer gap above it. */
   pause: boolean;
+  /** In one of the groups the opening plays, which is what sits at the first window's foot. */
+  opening: boolean;
   photoUrl: string;
-}> = ({ bubble, from, index, position, pause, photoUrl }) => {
+}> = ({ bubble, from, index, position, pause, opening, photoUrl }) => {
   const style = { '--i': index } as React.CSSProperties;
   const tail = position === 'last' || position === 'single';
 
@@ -605,6 +687,7 @@ const BubbleView: React.FC<{
       message={bubble.message}
       position={position ?? 'single'}
       pause={pause}
+      opening={opening}
       photoUrl={photoUrl}
       style={style}
     />
@@ -637,7 +720,7 @@ const SentMessage: React.FC<{
         <SmoothSkin className={styles.skin} edge tail={tail ? 'right' : undefined} />
         {/* A plain message's text in a span of its own, so it can keep its line height where the
             bubble's is the time's: see `.metaSpacer`. */}
-        {bubble.kind === 'plain' ? <span>{bubble.text}</span> : <MessageText text={bubble.message.text} />}
+        {bubble.kind === 'plain' ? <span>{bubble.text}</span> : bubble.message.body}
         {draft && <span className={styles.srOnly}>, not sent yet</span>}
         {bubble.meta && <InlineMeta text={bubble.meta.time} status={bubble.meta.status} />}
         {tail && <BubbleTail side="sent" />}
@@ -713,11 +796,12 @@ const ReceivedMessage: React.FC<{
   message: TextMessage;
   position: RunPosition;
   pause: boolean;
+  opening: boolean;
   photoUrl: string;
   style: React.CSSProperties;
-}> = ({ message, position, pause, photoUrl, style }) => {
+}> = ({ message, position, pause, opening, photoUrl, style }) => {
   const {
-    text, time, details, detailParts, stackLabel, threadLabel, forwarded,
+    body, quote, time, hasDetails, bullets, thread, threadParts, stackLabel, threadLabel, forwarded,
     stackWorks: stackFiles, threadWorks: threadFiles, threadWorksByEntry: threadFilesByEntry,
   } = message;
   // What the thread is reported as when it is opened — its CV entry or its row's label.
@@ -734,14 +818,13 @@ const ReceivedMessage: React.FC<{
   const pile = useRef<PileHandle>(null);
   const { media } = useContext(ChatContext);
 
-  const bullets = (details?.match(/^\s*[*-]\s+/gm) ?? []).length;
   const placed = Object.values(threadFilesByEntry ?? {}).flat();
-  const hasThread = !noThread && !study && Boolean(details || threadFiles?.length || stackFiles?.length || placed.length);
+  const hasThread = !noThread && !study && Boolean(hasDetails || threadFiles?.length || stackFiles?.length || placed.length);
   const photos = (threadFiles?.length ?? 0) + (stackFiles?.length ?? 0) + placed.length;
   // One phrase, verb first: "View 5 highlights", "Hide details".
   const noun = bullets > 1
     ? `${bullets} highlights`
-    : details ? 'details' : `${photos} ${photos === 1 ? 'photo' : 'photos'}`;
+    : hasDetails ? 'details' : `${photos} ${photos === 1 ? 'photo' : 'photos'}`;
   const label = open ? `Hide ${bullets > 1 ? 'highlights' : noun.replace(/^\d+ /, '')}` : `View ${noun}`;
   const tail = position === 'last' || position === 'single';
   // Only a bubble of text is narrowed to its lines: a thread's foot, a pile or a forwarded card each
@@ -788,13 +871,14 @@ const ReceivedMessage: React.FC<{
       <div className={styles.stack}>
         <div ref={bubbleRef} className={styles.received} data-pos={position}>
           <SmoothSkin className={styles.skin} edge tail={tail ? 'left' : undefined} />
-          {forwarded ? <ForwardedCard forwarded={forwarded} text={text} /> : <MessageText text={text} />}
+          {forwarded ? <ForwardedCard forwarded={forwarded} text={quote ?? ''} /> : body}
           {stackFiles?.length ? (
             <WorksPile
               ref={pile}
               files={stackFiles}
               label={stackLabel}
               open={open}
+              eager={opening}
               onPress={noThread ? spread : undefined}
             />
           ) : null}
@@ -839,11 +923,11 @@ const ReceivedMessage: React.FC<{
             <div id={id} className={styles.threadBody} inert={!open}>
               <div className={styles.threadClip}>
                 <div className={styles.threadContent}>
-                  {detailParts
+                  {threadParts
                     // Entry by entry, each followed by any images placed under it.
-                    ? detailParts.map((part) => (
+                    ? threadParts.map((part) => (
                       <Fragment key={part.cv || 'more'}>
-                        <MessageText text={part.text} />
+                        {part.body}
                         {rowsMounted && threadFilesByEntry?.[part.cv]?.length ? (
                           <div className={styles.threadRow}>
                             <WorksRow files={threadFilesByEntry[part.cv]} label={threadLabel} height={THREAD_ROW_HEIGHT} />
@@ -851,7 +935,7 @@ const ReceivedMessage: React.FC<{
                         ) : null}
                       </Fragment>
                     ))
-                    : details && <MessageText text={details} />}
+                    : thread}
                   {rowsMounted && threadFiles?.length ? (
                     <div className={styles.threadRow}>
                       <WorksRow files={threadFiles} label={threadLabel} height={THREAD_ROW_HEIGHT} />
@@ -1009,7 +1093,7 @@ const ForwardedCard: React.FC<{ forwarded: Forwarded; text: string }> = ({ forwa
           <span className={styles.forwardedAvatar} aria-hidden="true">
             {avatar
               // eslint-disable-next-line @next/next/no-img-element -- a 30px pool image, resized by Cloudflare
-              ? <img src={cloudflareImageUrl(avatar.url, { width: 30, height: 30, fit: 'cover' })} alt="" width={30} height={30} />
+              ? <img src={cloudflareImageUrl(avatar.url, { width: 30, height: 30, fit: 'cover' })} alt="" width={30} height={30} fetchPriority={BELOW_THE_FOLD} />
               : initials}
           </span>
           <span className={styles.forwardedWho}>
@@ -1161,9 +1245,11 @@ const WorksPile: React.FC<{
   files: string[];
   label?: string;
   open: boolean;
+  /** The opening's pile, at the foot of the first window: its prints keep the browser's own priority. */
+  eager?: boolean;
   /** What a press does instead of opening the lightbox: a reply with no thread spreads its pile. */
   onPress?: () => void;
-}> = ({ ref, files, label, open, onPress }) => {
+}> = ({ ref, files, label, open, eager = false, onPress }) => {
   const { media, open: openLightbox } = useContext(ChatContext);
   const reduceMotion = usePrefersReducedMotion();
   const slotRef = useRef<HTMLDivElement>(null);
@@ -1303,6 +1389,8 @@ const WorksPile: React.FC<{
                     // they land drawn rather than blank. See `warmRow`.
                     src={thumbnailSrc(still, { ...item, framed: matted }, THREAD_ROW_HEIGHT, ROW_RIM)}
                     alt=""
+                    // See `BELOW_THE_FOLD`: every pile but the opening's is screens down the page.
+                    fetchPriority={eager ? undefined : BELOW_THE_FOLD}
                     width={face.width}
                     height={face.height}
                     draggable={false}
@@ -1327,42 +1415,12 @@ const WorksPile: React.FC<{
 };
 
 // ---------------------------------------------------------------------------
-// Rich text inside a message
+// The parts of a message that do something
+//
+// A message's words are rendered on the server (`ConversationText.tsx`). What it cannot render there
+// is anything that reads this component's context or answers a press, so those are the components
+// below, exported for it and handed plain props: a filename, an address, a link's target.
 // ---------------------------------------------------------------------------
-
-/**
- * Memoised on its text, because react-markdown parses on every render: without it, any change of
- * state above — a reply arriving, the dots, the lightbox — re-parsed every message on the page.
- */
-const MessageText = memo(function MessageText({ text }: { text: string }) {
-  const files = useMemo(() => markdownImageFiles(text), [text]);
-  return (
-    <MessageFilesContext.Provider value={files}>
-      <Markdown components={components as never} remarkPlugins={plugins}>
-        {text}
-      </Markdown>
-    </MessageFilesContext.Provider>
-  );
-});
-
-const plugins = [remarkChatIcons];
-
-/**
- * A paragraph that is nothing but one web link becomes a link card, the way a chat app unfurls a
- * URL. Read off the rendered children: the link's element type *is* the `a` override below, the
- * trap `RichText.tsx`'s `imageRun` documents.
- */
-const Paragraph: React.FC<React.JSX.IntrinsicElements['p']> = ({ children }) => {
-  const real = Children.toArray(children).filter((child) => typeof child !== 'string' || child.trim() !== '');
-  const only = real.length === 1 ? real[0] : null;
-  if (isValidElement(only) && only.type === PillLink) {
-    const props = only.props as React.JSX.IntrinsicElements['a'];
-    if (typeof props.href === 'string' && /^https?:/i.test(props.href)) {
-      return <p className={styles.cardParagraph}><LinkCard {...props} /></p>;
-    }
-  }
-  return <p>{children}</p>;
-};
 
 /**
  * A link card, unfurled the way a chat app previews a URL: the product's screen across the top,
@@ -1374,14 +1432,44 @@ const Paragraph: React.FC<React.JSX.IntrinsicElements['p']> = ({ children }) => 
  * fetched and it is there on the first frame. That follows the OS setting, not the theme switch on
  * a preview deploy, which a media query cannot see.
  */
-const LinkCard: React.FC<React.JSX.IntrinsicElements['a']> = ({ href = '', title, children }) => {
+/**
+ * The widths a link card's screen is offered at, in device pixels, and how wide the card draws it.
+ *
+ * It was one request at twice the card's widest, whatever the window: 82 KB for the DeepPCB demo's
+ * screen, measured at the edge, where a 1x desktop needs the 520 (29 KB) and a 2x phone the 720
+ * (47 KB). `sizes` restates the card's width as measured: 490px from a 600px window up, where the
+ * bubble's cap takes over, and the window less about 90px below that (296px at 390, 233px at 320).
+ * It errs a few pixels wide on a phone, which is the safe side — the lightbox's rule.
+ */
+const CARD_COVER_WIDTHS = [360, 520, 720, 1040];
+const CARD_COVER_SIZES = '(max-width: 600px) calc(100vw - 88px), 490px';
+
+/** A `srcset` of a card's screen, never wider than the file itself. */
+function cardCoverSet(url: string, intrinsicWidth: number): string {
+  const widest = Math.min(intrinsicWidth, CARD_COVER_WIDTHS[CARD_COVER_WIDTHS.length - 1]);
+  const widths = Array.from(new Set([...CARD_COVER_WIDTHS.filter((width) => width < widest), widest]));
+  return widths
+    .map((width) => `${cloudflareImageUrl(url, { width, quality: DETAIL_QUALITY, dpr: 1 })} ${width}w`)
+    .join(', ');
+}
+
+export const LinkCard: React.FC<{
+  href: string;
+  /** The link's words. */
+  label: string;
+  /** The link's markdown title, shown under the words. */
+  title?: string;
+  /** The `[file]` token that led the link's text, for the tile. */
+  icon?: string;
+  /** The picture written inside the link's text, for the screen. */
+  cover?: string;
+}> = ({ href, label, title, icon, cover: coverFile }) => {
   const { media, darkMedia } = useContext(ChatContext);
-  const { icon, rest } = splitLeadingIcon(children);
-  const label = rest.map((part) => (typeof part === 'string' ? part : '')).join('').trim();
-  const coverPart = rest.find((part) => isValidElement(part) && part.type === InlineThumb);
-  const coverFile = isValidElement(coverPart) ? String((coverPart.props as { src?: unknown }).src ?? '') : '';
   const cover = coverFile ? media[coverFile] : undefined;
   const coverDark = coverFile ? darkMedia[coverFile] : undefined;
+  // A video's screen is its poster: Cloudflare resizes pictures only.
+  const coverStill = cover ? (cover.type === 'video' ? cover.posterUrl ?? cover.url : cover.url) : '';
+  // The fallback for a browser without `srcset`: the card's widest, at 2x, as it always was.
   const coverOptions = { width: 520, quality: DETAIL_QUALITY };
   let host = href;
   try {
@@ -1404,13 +1492,19 @@ const LinkCard: React.FC<React.JSX.IntrinsicElements['a']> = ({ href = '', title
       {cover && (
         <picture className={styles.cardScreen}>
           {coverDark && (
-            <source media="(prefers-color-scheme: dark)" srcSet={cloudflareImageUrl(coverDark, coverOptions)} />
+            <source
+              media="(prefers-color-scheme: dark)"
+              srcSet={cardCoverSet(coverDark, cover.width)}
+              sizes={CARD_COVER_SIZES}
+            />
           )}
           {/* A resized URL from Cloudflare rather than next/image's pipeline; inside a `<picture>`,
               which next/image cannot emit, `no-img-element` lets a plain `<img>` through. */}
           <img
             className={styles.cardCover}
-            src={cloudflareImageUrl(cover.type === 'video' ? cover.posterUrl ?? cover.url : cover.url, coverOptions)}
+            src={cloudflareImageUrl(coverStill, coverOptions)}
+            srcSet={cardCoverSet(coverStill, cover.width)}
+            sizes={CARD_COVER_SIZES}
             alt=""
           />
         </picture>
@@ -1429,44 +1523,6 @@ const LinkCard: React.FC<React.JSX.IntrinsicElements['a']> = ({ href = '', title
   );
 };
 
-type SpanProps = React.JSX.IntrinsicElements['span'] & {
-  'data-chat-icon'?: string,
-  'data-chat-nowrap'?: string,
-  /** Leads its paragraph: a tile inside it takes no room before it. See `remarkChatIcons`. */
-  'data-lead'?: string,
-};
-
-/** Whether a markdown element leads its paragraph (`remarkChatIcons` marks it). */
-function leads(props: object): boolean {
-  return (props as Record<string, unknown>)['data-lead'] !== undefined;
-}
-
-function iconFileOf(props: SpanProps): string | undefined {
-  return props['data-chat-icon'];
-}
-
-/** A link's children, split into the `[file]` token that leads it, if one does, and the rest. */
-function splitLeadingIcon(children: React.ReactNode) {
-  const parts = Children.toArray(children);
-  const first = parts[0];
-  const icon = isValidElement(first) && first.type === Span ? iconFileOf(first.props as SpanProps) : undefined;
-  return { icon, rest: icon ? parts.slice(1) : parts };
-}
-
-/**
- * `[file.svg]`, and a link held together with the punctuation after it — both from
- * `remarkChatIcons`. Anything else that reaches a `<span>` passes through.
- */
-const Span: React.FC<SpanProps> = (props) => {
-  const file = iconFileOf(props);
-  if (props['data-chat-nowrap'] !== undefined) {
-    return <span className={styles.nowrap} data-lead={leads(props) ? '' : undefined}>{props.children}</span>;
-  }
-  if (!file) return <span>{props.children}</span>;
-  // Loose in a sentence, the authored space after the token is already the gap.
-  return <LogoTile file={file} loose lead={leads(props)} />;
-};
-
 /**
  * A logo as a tile: a small app-icon-like square, styled the way a thumbnail is — the white rim, the
  * translucent outline, the shadow — sitting in the line of text before the name it stands for.
@@ -1477,7 +1533,7 @@ const Span: React.FC<SpanProps> = (props) => {
  * descent, it moves no line apart. A token that does not resolve stays visible as its own literal
  * text — the call `plainHeading` makes, so a typo fails where the author can see it.
  */
-const LogoTile: React.FC<{ file: string; loose?: boolean; lead?: boolean }> = ({
+export const LogoTile: React.FC<{ file: string; loose?: boolean; lead?: boolean }> = ({
   file,
   loose = false,
   lead = false,
@@ -1499,6 +1555,7 @@ const LogoTile: React.FC<{ file: string; loose?: boolean; lead?: boolean }> = ({
         alt=""
         width={24}
         height={24}
+        fetchPriority={BELOW_THE_FOLD}
       />
     );
   }
@@ -1579,32 +1636,29 @@ function platformOf(href: string | undefined): string | null {
 }
 
 /**
- * A link in a message: its tile, then its name. A leading `[file]` token becomes the tile, a profile
- * URL with none gets its platform's, and a `mailto:` copies the address instead of opening a mail
- * client — the contact row's reasoning: a press on an address almost always means *give me that
- * address*. A link with neither is plain underlined text.
+ * A link in a message: its tile, then its name. A leading `[file]` token is the tile (`icon`, split
+ * off the link's text on the server), and a profile URL with none gets its platform's. A link with
+ * neither is plain underlined text. A `mailto:` never reaches here: the server draws it as a
+ * `CopyPill`.
  *
  * Nothing trails the name: no external-link arrow, no copy mark. In a sentence they broke the words
  * up, and the tile already says the name is something to press. (The contact card in the header
  * keeps its arrows; it is a list of links, not a sentence.)
  */
-const PillLink: React.FC<React.JSX.IntrinsicElements['a']> = (props) => {
-  const { href, children } = props;
-  const { icon, rest: label } = splitLeadingIcon(children);
-  // The authored space between the token and the name is the tile's gap, which CSS already draws.
-  if (icon && typeof label[0] === 'string') label[0] = label[0].replace(/^\s+/, '');
-
-  if (href?.startsWith('mailto:')) {
-    return <CopyPill address={decodeURIComponent(href.slice('mailto:'.length))} />;
-  }
-
+export const ChatLink: React.FC<{
+  href?: string;
+  icon?: string;
+  /** Leads its paragraph: see `remarkChatIcons`. */
+  lead?: boolean;
+  children?: React.ReactNode;
+}> = ({ href, icon, lead = false, children }) => {
   const platform = icon ? null : platformOf(href);
   const external = typeof href === 'string' && /^https?:/i.test(href);
 
   return (
     <a
       className={icon || platform ? styles.entity : styles.plainLink}
-      data-lead={leads(props) ? '' : undefined}
+      data-lead={lead ? '' : undefined}
       href={href}
       target={external ? '_blank' : undefined}
       rel={external ? 'noreferrer' : undefined}
@@ -1613,7 +1667,7 @@ const PillLink: React.FC<React.JSX.IntrinsicElements['a']> = (props) => {
     >
       {icon && <LogoTile file={icon} />}
       {platform && <PlatformTile platform={platform} />}
-      <span className={styles.entityLabel}>{label}</span>
+      <span className={styles.entityLabel}>{children}</span>
     </a>
   );
 };
@@ -1623,7 +1677,7 @@ const PillLink: React.FC<React.JSX.IntrinsicElements['a']> = (props) => {
  * the tile: it turns into a green check for a moment, in its own box, so nothing in the sentence
  * moves.
  */
-const CopyPill: React.FC<{ address: string }> = ({ address }) => {
+export const CopyPill: React.FC<{ address: string }> = ({ address }) => {
   const emailTile = useContext(ChatContext).platformTiles.Email;
   const [copied, copy] = useCopied(address);
 
@@ -1659,11 +1713,6 @@ const CopyPill: React.FC<{ address: string }> = ({ address }) => {
   );
 };
 
-/** `` `label` `` — a pill that is not a link, for a stack or a tag named in passing. */
-const Code: React.FC<React.JSX.IntrinsicElements['code']> = ({ children }) => (
-  <span className={`${styles.tag} ${styles.label}`}>{children}</span>
-);
-
 /**
  * `![alt](file)` inside a sentence: a small print stuck into the line, tilted a degree or two, that
  * grows under the pointer and opens the lightbox on a press.
@@ -1671,10 +1720,9 @@ const Code: React.FC<React.JSX.IntrinsicElements['code']> = ({ children }) => (
  * Sized to fit inside the line box, so a paragraph with thumbnails is exactly as tall as the same
  * paragraph without them; the hover growth is a transform, which moves nothing around it.
  */
-const InlineThumb: React.FC<React.JSX.IntrinsicElements['img']> = ({ src, alt }) => {
+export const InlineThumb: React.FC<{ file: string; alt?: string }> = ({ file, alt }) => {
   const { media, open } = useContext(ChatContext);
   const files = useContext(MessageFilesContext);
-  const file = typeof src === 'string' ? src : '';
   const resolved = media[file];
   if (!resolved) {
     // The author's own reference, left visible so a bad one fails where it can be seen.
@@ -1721,13 +1769,5 @@ function tiltOf(file: string): number {
   for (let i = 0; i < file.length; i++) hash = (hash * 31 + file.charCodeAt(i)) | 0;
   return ((Math.abs(hash) % 11) - 5) / 2;
 }
-
-const components = {
-  a: PillLink,
-  code: Code,
-  img: InlineThumb,
-  p: Paragraph,
-  span: Span,
-};
 
 export default Conversation;

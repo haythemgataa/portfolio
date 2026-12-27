@@ -1,5 +1,5 @@
 import { isAddressContact } from './contentTypes';
-import type { ContactItem, ResolvedCv, ResolvedMedia } from './contentTypes';
+import type { ContactItem, ResolvedCaseStudy, ResolvedCv, ResolvedMedia } from './contentTypes';
 import { forwardedQuote, iconTokenPattern, type ConversationMessage } from './conversation';
 import { SITE_URL } from './site';
 
@@ -30,7 +30,8 @@ import { SITE_URL } from './site';
  * That sentence is the site's one line about the person, and it is what both the JSON-LD's
  * `description` and the llms.txt summary carry. It is preferred to `profile.byline` because the
  * byline is a title ("Product Designer & Engineer") where this is a line about someone — and
- * because this is on the page, where the byline now survives only as the meta description.
+ * because this is on the page, where the byline is only in the page's title. The Person block
+ * carries the byline too, as what it is: the `jobTitle`.
  *
  * A sentence ends at `.`, `!` or `?` followed by whitespace and then a capital, a digit or an
  * opening quote, so "6+ years," and a mid-sentence "e.g. the" do not end one. Without such a
@@ -84,21 +85,68 @@ function profileUrls(items: ContactItem[]): string[] {
  * `sameAs` is the contact row's profiles, which is that property's whole meaning: other pages
  * that identify the same person. The email is not one, and the page already carries it.
  *
+ * `jobTitle` is the byline, `image` the header's photo and `homeLocation` the footer's place
+ * without its muted time zone: each a fact the page shows and nothing here restates. Two
+ * properties a Person usually carries are left out because the content has no source for them.
+ * `worksFor` would name an employer, and the CV's latest role has an end date. `knowsAbout` would
+ * need a list of disciplines, and the CV has a list of tools.
+ *
  * `<` is escaped the way Next's JSON-LD guide recommends. Every string here is authored content
  * on its way into a `<script>`, where a literal `</script>` would close the element early.
  */
 export function personJsonLd(cv: ResolvedCv): string {
   const sameAs = profileUrls(cv.contact.items);
+  const place = cv.profile.locationSegments
+    .filter((segment) => segment.kind === 'text')
+    .map((segment) => segment.text)
+    .join('')
+    .trim();
   const person = {
     '@context': 'https://schema.org',
     '@type': 'Person',
     name: cv.profile.displayName,
     url: SITE_URL,
-    description: introduction(cv.profile.about).line || cv.profile.byline || undefined,
     // `JSON.stringify` drops a key whose value is `undefined`, which is how an empty one goes.
+    jobTitle: cv.profile.byline || undefined,
+    description: introduction(cv.profile.about).line || cv.profile.byline || undefined,
+    // Absolute, since a reader of this block has no base URL to resolve a path against.
+    image: cv.profile.profilePhoto ? new URL(cv.profile.profilePhoto, SITE_URL).href : undefined,
+    homeLocation: place ? { '@type': 'Place', name: place } : undefined,
     sameAs: sameAs.length ? sameAs : undefined,
   };
   return JSON.stringify(person).replace(/</g, '\\u003c');
+}
+
+/**
+ * What a case study's page says about itself in a search result and a link preview:
+ * `description` from `cv.json`, else the subtitle it stood in for, else a line naming the author.
+ * One function because the page's metadata and its Article block both say it, and two copies of a
+ * fallback chain are two answers.
+ */
+export function caseStudyDescription(study: ResolvedCaseStudy | null, displayName: string): string {
+  return study?.description?.trim() || study?.subtitle || `A case study by ${displayName}.`;
+}
+
+/**
+ * The schema.org Article for a case study's page, serialised like the Person above.
+ *
+ * It says what the page is and who wrote it, from the study's record in `cv.json`. No dates: the
+ * content records none for a study, and the build's clock would call every study modified on
+ * every deploy. `image` is the social card, the one picture every study is known to have.
+ */
+export function caseStudyJsonLd(study: ResolvedCaseStudy, displayName: string, imageUrls: string[]): string {
+  const url = `${SITE_URL}/${study.slug}`;
+  const article = {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: study.title,
+    description: caseStudyDescription(study, displayName),
+    url,
+    mainEntityOfPage: url,
+    image: imageUrls.length ? imageUrls.map((image) => new URL(image, SITE_URL).href) : undefined,
+    author: { '@type': 'Person', name: displayName, url: SITE_URL },
+  };
+  return JSON.stringify(article).replace(/</g, '\\u003c');
 }
 
 /** What `/llms.txt` is built from besides the CV. */

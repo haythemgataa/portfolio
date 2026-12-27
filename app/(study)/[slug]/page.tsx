@@ -3,13 +3,14 @@ import { join } from 'path';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import CaseStudy from './CaseStudy';
+import { caseStudyDescription, caseStudyJsonLd } from '../../lib/agentReadable';
 import { caseStudyImageFiles, parseCaseStudy } from '../../lib/caseStudyDoc';
 import { FALLBACK_STUDY_COLOR } from '../../lib/resolveContent';
 import { loadProfileData } from '../../lib/contentLoader';
 import { assetUrl, loadMediaRegistry } from '../../lib/mediaRegistry';
 import { ogImages } from '../../lib/ogImage';
 import { resolveMedia } from '../../lib/resolveContent';
-import type { ResolvedMedia } from '../../lib/contentTypes';
+import type { ResolvedCaseStudy, ResolvedMedia } from '../../lib/contentTypes';
 import { pageTitle } from '../../lib/site';
 
 export async function generateStaticParams() {
@@ -72,7 +73,8 @@ export async function generateMetadata({
   const images = await ogImages();
 
   const title = study?.title ?? slug;
-  const description = study?.subtitle ?? `A case study by ${cv.profile.displayName}.`;
+  // `description` in `cv.json`, falling back to the subtitle: see `caseStudyDescription`.
+  const description = caseStudyDescription(study, cv.profile.displayName);
   const heading = `${title} — ${cv.profile.displayName}`;
 
   return {
@@ -140,16 +142,26 @@ export default async function CaseStudyPage({
     if (media) images[file] = media;
   }
 
+  const shown: ResolvedCaseStudy = study ?? {
+    slug,
+    title: doc.heading ?? slug,
+    color: FALLBACK_STUDY_COLOR,
+    logoUrl: null,
+  };
+  const [cv, cards] = await Promise.all([loadProfileData(), ogImages()]);
+
   return (
-    <CaseStudy
-      study={study ?? {
-        slug,
-        title: doc.heading ?? slug,
-        color: FALLBACK_STUDY_COLOR,
-        logoUrl: null,
-      }}
-      doc={doc}
-      images={images}
-    />
+    <>
+      {/* What this page is and who wrote it, for software that reads the HTML: the Article beside
+          the home page's Person. A data block, so it draws nothing and is never run. See
+          `caseStudyJsonLd`. */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: caseStudyJsonLd(shown, cv.profile.displayName, cards.map((card) => card.url)),
+        }}
+      />
+      <CaseStudy study={shown} doc={doc} images={images} />
+    </>
   );
 }

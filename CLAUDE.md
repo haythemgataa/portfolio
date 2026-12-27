@@ -2338,7 +2338,8 @@ an `fs` import would follow it into the browser bundle.
 - **Server components** (async): `layout.tsx`, `page.tsx`, `[slug]/page.tsx` — handle data loading
 - **Client components** (`"use client"`): `Conversation.tsx`, `NotFoundChat.tsx` (the 404's),
   `ChatHeader.tsx`, `ChatComposer.tsx`,
-  `HeroParts.tsx`, `HeroMorph.tsx` (renders nothing), `smoothCorners.tsx`, `Attachments.tsx`, `Lightbox.tsx`, `Gallery.tsx`,
+  `HeroParts.tsx`, `HeroMorph.tsx` (renders nothing), `smoothCorners.tsx`, `Attachments.tsx`, `Lightbox.tsx`
+  (behind `LazyLightbox.tsx` and `LightboxHost.tsx`), `ColophonDialog.tsx`, `Gallery.tsx`,
   `ProseImage.tsx`, `StickyFade.tsx`, `ThemeSwitch.tsx`,
   `LastUpdated.tsx`, `LocalTime.tsx`, `Colophon.tsx`, `EdgeGlow.tsx` (renders nothing — see **Lit
   edges**), and the hooks `useCopied.ts`, `useAdvanceHold.ts` and `useFitWidth.ts`. `Hero.tsx`, `RichText.tsx` and
@@ -2461,7 +2462,7 @@ an `fs` import would follow it into the browser bundle.
       wraps mid-phrase like the prose it is — and gets baseline alignment for free, which the flex
       version needed `align-items: baseline` to buy back.
     - **The dialog is structurally the lightbox's**, which is the only shippable overlay this
-      codebase has. Reused: the `window`-level key handler
+      codebase has. It is `ColophonDialog.tsx`, fetched on demand like the lightbox. Reused: the `window`-level key handler
       with its `!root.contains(active)` recovery branch, the focus round trip, the shared
       `useScrollLock`, the backdrop-as-sibling layering — which is what saves the content a
       `stopPropagation` — and the close button's two-span cross. It portals without a mount guard
@@ -2563,6 +2564,30 @@ an `fs` import would follow it into the browser bundle.
     Measured after the change: 23.1px clear at 873px wide, 13.1px at 375px (the footer stacks
     there, so the cursor starts lower), nothing clipped on either route.
 - Lightbox uses React Portal to render to `document.body`
+- **The lightbox and the colophon's dialog are fetched apart from the page** (`lazyOverlay.tsx`,
+  December 2026). Both are drawn with framer-motion, and imported the ordinary way they put it in
+  the script every page hydrates with, for two dialogs nobody has opened yet. Callers render
+  `<LazyLightbox open={…} />` where `<AnimatePresence>{open && <Lightbox … />}</AnimatePresence>`
+  was, and `LightboxHost.tsx` is that pair as one module, so nothing in front of the import names
+  framer-motion; `Colophon.tsx` is the trigger and `ColophonDialog.tsx` the dialog and its
+  `AnimatePresence`. Measured on the export: the scripts a page's HTML names went from 311 to 271 KB
+  gzipped on `/`, 266 to 227 on `/gallery` and 233 to 195 on a case study. Five things:
+  - **The lightbox's code follows the page in**: after `load`, at the first idle moment, and on the
+    reader's first press or key in case they are quicker. So the bytes are still fetched by nearly
+    everyone, just not before the page can be used. Blocking time on an emulated phone at 4x CPU
+    went 600 to 538ms on `/` and 185 to 156ms on a case study, medians of five; `/gallery` did not
+    move. A reader with `Save-Data` on gets it on their first press only. The colophon waits for a
+    pointer or focus on its button.
+  - **Not `React.lazy`.** That throws a failed fetch during render, and with no error boundary
+    above it React unmounts the page. Here a failed fetch calls the caller's `close`, nothing opens,
+    and the next press asks again. Tested by blocking the chunk: the page stays, and the same
+    picture opens once the block is lifted.
+  - **Once loaded, the overlay's module is rendered whether or not anything is open**, because it
+    owns the `AnimatePresence`, which has to outlive its child for the exit to play.
+  - **The stylesheet comes with the code and is waited for**: on a press that beat the fetch, with
+    every chunk held 700ms, the dialog's first frame was already `position: fixed` at full width.
+  - **A thumbnail row's lightbox is keyed by the index it opened at**, where it had no key, so a
+    press during another's exit mounts a new one.
 - **The lightbox requests a resized image, and used to request the original.** `LightboxImage`
   rendered `src={media.url}` and never imported `cloudflareImageUrl`, so opening one downloaded
   the source file — up to 394 KB of 2560x1440 webp — whatever box it landed in. It now offers a
@@ -2956,7 +2981,9 @@ borrow the page's foreground and stay legible.
 
 ### Key Dependencies
 
-- `framer-motion` — Lightbox and carousel animations
+- `framer-motion` — the lightbox's and the colophon's animations, and only theirs: it is in no
+  page's initial script (see `lazyOverlay.tsx`). Importing it from a component that renders with
+  the page puts it back
 - `react-markdown` — Renders markdown descriptions and case studies
 - `react-scrollbooster` — Horizontal gallery scrolling on desktop
 - `opentype.js` (dev only) — read by `scripts/gen-signature.mjs` and by nothing else. The site

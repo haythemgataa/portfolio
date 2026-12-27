@@ -1,8 +1,7 @@
 "use client";
 
 import { createContext, useContext, useMemo, useState } from "react";
-import { AnimatePresence } from "framer-motion";
-import Lightbox from "./Lightbox";
+import LazyLightbox from "./LazyLightbox";
 import Attachments from "./Attachments";
 import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 import { useAdvanceHold } from "./useAdvanceHold";
@@ -70,18 +69,16 @@ export const ProseImageViewer: React.FC<{
   return (
     <ViewerContext.Provider value={api}>
       {children}
-      <AnimatePresence>
-        {opened && (
+      <LazyLightbox
+        open={opened && {
           // Keyed on the opened item for the same reason `Gallery` keys it: `startingIndex` is
           // seeded into state and read only at mount, so remounting is what re-seeds it.
-          <Lightbox
-            key={opened.items[opened.index].url}
-            attachments={opened.items}
-            startingIndex={opened.index}
-            close={() => setOpened(null)}
-          />
-        )}
-      </AnimatePresence>
+          key: opened.items[opened.index].url,
+          attachments: opened.items,
+          startingIndex: opened.index,
+          close: () => setOpened(null),
+        }}
+      />
     </ViewerContext.Provider>
   );
 };

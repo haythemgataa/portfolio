@@ -17,13 +17,12 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { AnimatePresence } from "framer-motion";
 import Markdown from "react-markdown";
 import Scritto from "@scritto/react";
 import "@scritto/core/ssr.css";
 import Attachments, { PlayGlyph, imageBox, thumbnailSrc, thumbnailWidth } from "./Attachments";
 import ChatComposer, { useMessageSender } from "./ChatComposer";
-import Lightbox from "./Lightbox";
+import LazyLightbox from "./LazyLightbox";
 import { CheckIcon, EnvelopeIcon, PlatformIcon, hasPlatformIcon } from "./ContactIcon";
 import { DETAIL_QUALITY, THUMBNAIL_SHARPEN, cloudflareImageUrl } from "./lib/cloudflareImage";
 import { forwardedQuote, type ConversationMessage, type ConversationSender, type Forwarded } from "./lib/conversation";
@@ -593,18 +592,16 @@ const Conversation: React.FC<ConversationProps> = ({ conversation, contactEmail,
           />
         )}
       </section>
-      <AnimatePresence>
-        {opened && (
-          <Lightbox
-            // Keyed on what was opened, because `startingIndex` is read only at mount — the reason
-            // `Gallery` keys its own.
-            key={opened.key}
-            attachments={opened.items}
-            startingIndex={opened.index}
-            close={() => setOpened(null)}
-          />
-        )}
-      </AnimatePresence>
+      <LazyLightbox
+        open={opened && {
+          // Keyed on what was opened, because `startingIndex` is read only at mount — the reason
+          // `Gallery` keys its own.
+          key: opened.key,
+          attachments: opened.items,
+          startingIndex: opened.index,
+          close: () => setOpened(null),
+        }}
+      />
     </ChatContext.Provider>
   );
 };

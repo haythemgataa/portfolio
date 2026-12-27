@@ -1,12 +1,11 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence } from "framer-motion";
 import type { GalleryItem } from "./lib/galleryTypes";
 import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 import { cloudflareImageUrl, DETAIL_QUALITY } from "./lib/cloudflareImage";
 import { DateIcon, TagIcon } from "./TagIcon";
-import Lightbox from "./Lightbox";
+import LazyLightbox from "./LazyLightbox";
 import styles from "./Gallery.module.css";
 import { COLUMN_WIDTH } from "./lib/column";
 
@@ -230,22 +229,20 @@ const Gallery: React.FC<GalleryProps> = ({ items }) => {
           the media, and the text that introduced it stays on the page behind it. It renders
           none of its own either, so there is nothing to suppress here — only the media array
           is handed over. */}
-      <AnimatePresence>
-        {openIndex >= 0 && (
-          <Lightbox
-            // Keyed on the opened item, because `startingIndex` is seeded into state and read
-            // only at mount while `openable` can change shape underneath it: toggling Reduce
-            // Motion with a lightbox open drops every video from the array, and an index that
-            // was valid against the full list then points at a different picture — or past the
-            // end of the shorter one, where nothing renders and no dot is active. Remounting on
-            // the id re-seeds the index against the array as it now stands.
-            key={openId}
-            attachments={openable}
-            startingIndex={openIndex}
-            close={() => setOpenId(null)}
-          />
-        )}
-      </AnimatePresence>
+      <LazyLightbox
+        open={openId !== null && openIndex >= 0 ? {
+          // Keyed on the opened item, because `startingIndex` is seeded into state and read
+          // only at mount while `openable` can change shape underneath it: toggling Reduce
+          // Motion with a lightbox open drops every video from the array, and an index that
+          // was valid against the full list then points at a different picture — or past the
+          // end of the shorter one, where nothing renders and no dot is active. Remounting on
+          // the id re-seeds the index against the array as it now stands.
+          key: openId,
+          attachments: openable,
+          startingIndex: openIndex,
+          close: () => setOpenId(null),
+        } : null}
+      />
     </>
   );
 };

@@ -3,8 +3,7 @@
 import { useRef, useState, useCallback, useEffect } from "react";
 import Image from "next/image";
 import Scrollbar from "./Scrollbar";
-import Lightbox from "./Lightbox";
-import { AnimatePresence } from "framer-motion";
+import LazyLightbox from "./LazyLightbox";
 import { useScrollBoost } from 'react-scrollbooster';
 import useResizeObserver from "use-resize-observer";
 import { useHasHover } from "./useHasHover";
@@ -404,19 +403,16 @@ const Attachments: React.FC<AttachmentsProps> = ({
   useResizeObserver({ ref: containerRef as React.RefObject<HTMLDivElement>, onResize });
   useResizeObserver({ ref: innerRef as React.RefObject<HTMLDivElement>, onResize });
 
-  let lightbox;
-  // Never mounted while `onSelect` is driving the presses — nothing can open it, so the state
-  // it reads can only be the stale `false` it started at.
-  if (lightboxState.open === true) {
-    lightbox = <Lightbox
-        attachments={attachments}
-        startingIndex={lightboxState.startingIndex}        
-        close={() => setLightboxState({
-          open: false,
-          startingIndex: 0,
-        })}
-      />
-  }
+  // Never open while `onSelect` is driving the presses — nothing can open it, so the state it
+  // reads can only be the stale `false` it started at.
+  const lightbox = lightboxState.open ? {
+    // The index, so that a press on another thumbnail while this one is still closing mounts a
+    // lightbox of its own rather than reviving the one on its way out at its old picture.
+    key: String(lightboxState.startingIndex),
+    attachments,
+    startingIndex: lightboxState.startingIndex,
+    close: () => setLightboxState({ open: false, startingIndex: 0 }),
+  } : null;
 
   return (
     <>
@@ -490,9 +486,7 @@ const Attachments: React.FC<AttachmentsProps> = ({
           innerChild={scrollRef}
           inlineStyle={{ marginTop: advance ? SCROLLBAR_GAP_UNDER_ADVANCE : SCROLLBAR_GAP }}/>
       )}
-      <AnimatePresence>
-        {lightbox}
-      </AnimatePresence>
+      <LazyLightbox open={lightbox} />
     </>
   )
 }

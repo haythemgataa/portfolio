@@ -1326,6 +1326,11 @@ so Reply answers them.
   stacked phone layout included. At 34px it sat 8px from the top while typing.
 - **The input's text is `max(16px, var(--type-size))`**, a pixel over the 15px prose, because
   mobile Safari zooms into any focused field under 16px and leaves the page zoomed afterwards.
+- **Both outside calls in the Function have a 10s timeout**, the spam check and, since December
+  2026, the email send, which had none: a request that never answered held the visitor's message
+  under its clock, and a thrown fetch left the Function answering with an error page instead of
+  JSON. A timed-out send is reported as not sent, though the API may have accepted it, so the worst
+  case is a message arriving twice. The browser gives its own request 30s (`DELIVER_TIMEOUT_MS`).
 - **The Function's types are local shapes**, not `@cloudflare/workers-types`: `tsconfig.json`
   includes every `.ts`, so `next build` type-checks `functions/` too.
 
@@ -3046,6 +3051,30 @@ Three things found while doing it:
 Static export (`out/`) deployed to Cloudflare Pages. Cache headers and baseline security headers are
 configured in `public/_headers`. Images are unoptimized by Next.js (Cloudflare handles optimization
 via CDN).
+
+**The `/*` block carries two headers added in December 2026, and one of them is not enforced yet.**
+
+- **`Strict-Transport-Security: max-age=15552000`**, six months, for the host that answered. No
+  `includeSubDomains`, which would bind every name under the domain to a line in this file, and no
+  `preload`, which is a registration with browser vendors that takes months to undo. The live site
+  sent no such header before, so there is no second one from the zone to collide with.
+- **`Content-Security-Policy-Report-Only`**, the policy the site would hold itself to. In this mode
+  it blocks nothing and names no reporting endpoint, so a violation is a "[Report Only]" line in
+  the browser's console. Enforcing it is renaming the header, after a pass over the live site shows
+  no such line: every page, a lightbox, the colophon, and the message form through to sent.
+  - **It allows inline scripts and styles, and has to.** Next writes the page's data as inline
+    scripts, and a static export has no per-request nonce; hashes would need a step after the
+    build, which a deploy does not run (see the build-command note above). So it does not stop an
+    injected inline script. What it does is limit where a script file, a frame, a font or a
+    connection may come from, and close `base-uri`, `form-action` and `object-src`.
+  - **Two outside hosts**: `stats.haythem.cv` (Umami's script and its `/api/send`) and
+    `challenges.cloudflare.com` (Turnstile's script and iframe). Cloudflare's email-decode script
+    and image resizing are under `/cdn-cgi/` on the site's own origin. A new third party needs a
+    source here, or it works today and breaks the day the policy is enforced.
+  - **Tested enforced, locally**: the same policy sent as a real `Content-Security-Policy` on the
+    export, through every route, the lightbox from each caller, the colophon, the contact card, a
+    client navigation and the chat input's focus, with no violation. That run could not reach
+    Turnstile or Umami, so what their scripts do once loaded is the part only the host can show.
 
 **`_headers` has no rule for HTML.** It had `/*.html` at an hour, which never matched a response:
 Pages serves every page at its clean URL and redirects the `.html` form to it. A page arrives with

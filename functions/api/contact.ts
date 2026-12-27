@@ -132,6 +132,17 @@ function escapeHtml(value: string): string {
     .replace(/"/g, '&quot;');
 }
 
+/**
+ * How long the email API gets to answer, in ms. Without one, a request that never answers holds
+ * the visitor's message under its clock until the platform gives up on the Function, and an
+ * exception here would leave the Function to answer with an error page rather than JSON.
+ *
+ * A timeout does not prove the message was not sent: the API may have accepted it and been slow to
+ * say so. The visitor is told it could not be sent and may send it again, so the worst case is the
+ * same message arriving twice, which is the better of the two ways to be wrong.
+ */
+const SEND_TIMEOUT_MS = 10_000;
+
 async function send(message: Message, env: Required<Env>, host: string): Promise<boolean> {
   // Name and email are optional (the chat asks for them as a skippable step), so the signature
   // line, the sender's display name and the subject each fall back, and `reply_to` is only set
@@ -147,28 +158,36 @@ async function send(message: Message, env: Required<Env>, host: string): Promise
     `<p style="color:#6b7280">— ${escapeHtml(signature)}<br>` +
     `Sent from the form on ${escapeHtml(host)}</p>`;
 
-  const response = await fetch(
-    `https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/email/sending/send`,
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${env.EMAIL_API_TOKEN}`,
-        'Content-Type': 'application/json',
+  let response: Response;
+  try {
+    response = await fetch(
+      `https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/email/sending/send`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${env.EMAIL_API_TOKEN}`,
+          'Content-Type': 'application/json',
+        },
+        // The REST API's own spelling: `address` inside `from`, and snake_case `reply_to` — both
+        // differ from the Workers binding's `email` and `replyTo`.
+        body: JSON.stringify({
+          to: env.CONTACT_TO,
+          from: { address: env.CONTACT_FROM, name: `${who} via ${host}` },
+          ...(message.email
+            ? { reply_to: message.name ? { address: message.email, name: message.name } : { address: message.email } }
+            : {}),
+          subject: `Message from ${who}`,
+          text,
+          html,
+        }),
+        signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
       },
-      // The REST API's own spelling: `address` inside `from`, and snake_case `reply_to` — both
-      // differ from the Workers binding's `email` and `replyTo`.
-      body: JSON.stringify({
-        to: env.CONTACT_TO,
-        from: { address: env.CONTACT_FROM, name: `${who} via ${host}` },
-        ...(message.email
-          ? { reply_to: message.name ? { address: message.email, name: message.name } : { address: message.email } }
-          : {}),
-        subject: `Message from ${who}`,
-        text,
-        html,
-      }),
-    },
-  );
+    );
+  } catch (error) {
+    // A network failure or the timeout. The error's own words, never the request's.
+    console.error('[contact] send unreachable', String(error));
+    return false;
+  }
 
   if (response.ok) return true;
   // The error codes, never the body of the request — that is a stranger's message.

@@ -58,9 +58,41 @@ https://:version.:project.pages.dev/*
   X-Robots-Tag: noindex, nofollow
 
 # Baseline security headers
+#
+# Strict-Transport-Security: six months, for the host that answered and no other. No
+# `includeSubDomains`, which would bind every name under haythem.cv, mail and anything not yet
+# made included, to a decision taken in this file; and no `preload`, which is a registration with
+# browser vendors that takes months to undo. Every host this project is served on is HTTPS-only
+# already, so the header changes nothing for a visitor except closing the first plain-HTTP request.
+#
+# Content-Security-Policy-Report-Only: the policy this site would hold itself to, reported and not
+# yet enforced. In this mode it blocks nothing; a violation is a "[Report Only]" line in the
+# browser's console. It names no reporting endpoint, so the console is where to look. To enforce
+# it, rename the header to Content-Security-Policy, after a pass over the live site (every page,
+# a lightbox, the message form through to sent) shows no such line. That pass has to be on the
+# host: Cloudflare adds things at the edge that no local build contains.
+#
+# Why each source is there:
+#   script-src 'unsafe-inline'       Next writes the page's data as inline scripts, and so do the
+#                                    theme, hover and glow scripts. A static export has no
+#                                    per-request nonce, and hashes would need a step after the
+#                                    build, which a deploy does not run. So this policy does not
+#                                    stop an injected inline script; it limits where a script file
+#                                    may come from, and the directives below it do the rest.
+#   script-src stats / challenges    Umami's tracker, and Turnstile's widget for the message form.
+#   style-src 'unsafe-inline'        Hundreds of `style` attributes carry measured sizes.
+#   img-src data:                    None today; a library or a browser extension's placeholder.
+#   connect-src stats / challenges   Umami's /api/send, and Turnstile.
+#   frame-src challenges             Turnstile's widget is an iframe.
+#   frame-ancestors 'self'           What X-Frame-Options says, in the header that supersedes it.
+#   base-uri, form-action, object-src  Nothing on the site needs them looser.
+# Cloudflare's email obfuscation script and image resizing are both under /cdn-cgi/ on this
+# origin, so 'self' covers them.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: SAMEORIGIN
   Permissions-Policy: geolocation=(), camera=(), microphone=()
+  Strict-Transport-Security: max-age=15552000
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' https://stats.haythem.cv https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self' https://stats.haythem.cv https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'
 

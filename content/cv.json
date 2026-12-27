@@ -3,6 +3,7 @@
   "profile": {
     "displayName": "Haythem Gataa",
     "byline": "Product Designer {& Engineer}",
+    "description": "Product Designer & Engineer with 6+ years of experience, most recently owning design end to end for DeepPCB.",
     "location": "Tunisia {(GMT+1)}",
     "availability": "Open to remote opportunities",
     "about": "I’m a **Product Designer & Engineer**, 6+ years in, most recently owning design end to end for DeepPCB. My engineering background lets me speak dev and prototype in code.",
@@ -29,6 +30,7 @@
         "slug": "deeppcb",
         "title": "DeepPCB (AI EDA Tool for PCB layout)",
         "subtitle": "Full Product Ownership / UI / Motion / AI-assisted Dev",
+        "description": "How I redesigned DeepPCB, an AI that routes circuit boards in minutes instead of days: the beta I inherited, four board viewer iterations and a live demo.",
         "color": "#F4741B",
         "logo": "deeppcb-logo.svg",
         "cover": "board-viewer-evolution-2023-2026-poster.webp",

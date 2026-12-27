@@ -42,6 +42,7 @@ Two things that follow from that, worth stating because they are easy to assume:
   "profile": {
     "displayName": "Haythem Gataa",
     "byline": "Software Designer {& Engineer}",
+    "description": "Software Designer & Engineer with 6+ years of experience…",
     "location": "Tunisia {(GMT+1)}",
     "availability": "Open to remote opportunities",
     "about": "I'm a detail-oriented Software Designer…",
@@ -56,6 +57,7 @@ Two things that follow from that, worth stating because they are easy to assume:
         "slug": "deeppcb",
         "title": "DeepPCB (AI EDA Tool for PCB layout)",
         "subtitle": "Full Product Ownership / UI / Motion / AI-assisted Dev",
+        "description": "How I redesigned DeepPCB, an AI that routes circuit boards…",
         "color": "#F4741B",
         "logo": "deeppcb-logo.svg",
         "cover": "board-viewer-evolution-2023-2026-poster.webp"
@@ -96,6 +98,12 @@ Two things that follow from that, worth stating because they are easy to assume:
 
 `profile.availability` is optional: a short status the home page's header draws under the name
 with a green dot. Omit it when it is not true, and the header shows the byline there instead.
+
+`profile.description` is optional: a sentence or two of plain text for a search result and a link
+preview (`<meta name="description">`, `og:description`, `twitter:description`). The layout adds
+the availability after it as a sentence of its own, so do not write it in: the two together should
+stay under about 150 characters. Without the field those three fall back to the byline. The home
+page's title is the name and the byline, "Haythem Gataa — Product Designer & Engineer".
 
 Rules:
 
@@ -164,9 +172,10 @@ Four things to know:
 - **The helpers are named for the treatment, not the field.** `splitMuted` and `plainText`
   in `app/lib/contentTypes.ts` — a third field that wants this should reuse them rather than
   introduce another delimiter.
-- **The braces are stripped from the plain string.** `byline` is also the site's
-  `description`, `og:description` and `twitter:description`, so the loader hands the metadata
-  layer a brace-free string and the component renders `bylineSegments` instead.
+- **The braces are stripped from the plain string.** `byline` is also the second half of the
+  home page's `<title>` and card titles, the Person block's `jobTitle`, and the description's
+  fallback when `profile.description` is absent, so the loader hands the metadata layer a
+  brace-free string and the component renders `bylineSegments` instead.
 - **Empty braces render nothing** rather than an empty span, and an unclosed `{` is left as
   the literal character — the pattern only matches a closed pair on one line.
 
@@ -235,6 +244,7 @@ timeline row.
 | `slug` | yes | Names `content/case-studies/<slug>.md` and the route `/<slug>` |
 | `title` | yes | The page's title |
 | `subtitle` | no | The line under it |
+| `description` | no | A sentence for the page's search result, link preview and Article block. Plain text, about 150 characters. Falls back to the subtitle |
 | `color` | yes | The study's colour, as a hex literal: the badge, the glow, the numerals |
 | `logo` | no | Pool filename for the mark on the badge |
 | `cover` | no | Pool filename. Recorded rather than drawn: the old CV page's folder card showed it |

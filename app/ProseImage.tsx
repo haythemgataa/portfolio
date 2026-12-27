@@ -1,8 +1,7 @@
 "use client";
 
 import { createContext, useContext, useMemo, useState } from "react";
-import { AnimatePresence } from "framer-motion";
-import Lightbox from "./Lightbox";
+import LazyLightbox from "./LazyLightbox";
 import Attachments from "./Attachments";
 import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 import { useAdvanceHold } from "./useAdvanceHold";
@@ -70,18 +69,16 @@ export const ProseImageViewer: React.FC<{
   return (
     <ViewerContext.Provider value={api}>
       {children}
-      <AnimatePresence>
-        {opened && (
+      <LazyLightbox
+        open={opened && {
           // Keyed on the opened item for the same reason `Gallery` keys it: `startingIndex` is
           // seeded into state and read only at mount, so remounting is what re-seeds it.
-          <Lightbox
-            key={opened.items[opened.index].url}
-            attachments={opened.items}
-            startingIndex={opened.index}
-            close={() => setOpened(null)}
-          />
-        )}
-      </AnimatePresence>
+          key: opened.items[opened.index].url,
+          attachments: opened.items,
+          startingIndex: opened.index,
+          close: () => setOpened(null),
+        }}
+      />
     </ViewerContext.Provider>
   );
 };
@@ -159,7 +156,7 @@ const ProseImage: React.FC<ProseImageProps> = ({ media, alt, title }) => {
           // No `aria-label`: the button's accessible name falls through to the picture's `alt`,
           // which in a case study is the description of what changed and is worth keeping. A short
           // label like the gallery's "View image" would replace it rather than add to it.
-          <button type="button" className={styles.trigger} onClick={() => open([media], 0)}>
+          <button type="button" className={styles.trigger} onClick={() => open([{ ...media, alt }], 0)}>
             {picture}
           </button>
         ) : (
@@ -209,6 +206,10 @@ export const ProseImageGroup: React.FC<{ items: GroupItem[] }> = ({ items }) => 
   const { ref: figureRef, running: unheld, handlers: holdHandlers } = useAdvanceHold<HTMLElement>(0.5);
   const running = unheld && !isOpen;
   const media = items.map((item) => item.media);
+  // With each picture's alt, for the lightbox. The row keeps the plain ones: it is a picker for the
+  // picture above it, which already reads its alt, and a study's alts are whole descriptions, so a
+  // thumbnail named by one read out a paragraph before "image 2 of 4".
+  const described = items.map((item) => (item.alt ? { ...item.media, alt: item.alt } : item.media));
 
   // The tallest proportions in the group, so the frame holds one height for all of them.
   const ratio = items.reduce(
@@ -247,7 +248,7 @@ export const ProseImageGroup: React.FC<{ items: GroupItem[] }> = ({ items }) => 
       <div className={styles.frame} data-matted={false}>
         {openable ? (
           // The name falls through to the visible picture's `alt`; the others are hidden.
-          <button type="button" className={styles.trigger} onClick={() => open(media, active)}>
+          <button type="button" className={styles.trigger} onClick={() => open(described, active)}>
             {stack}
           </button>
         ) : (

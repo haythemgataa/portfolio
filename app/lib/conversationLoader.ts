@@ -1,6 +1,6 @@
 import { promises as fs } from 'fs';
 import { join } from 'path';
-import { darkVariant, markdownImageFiles, type CvItem, type ResolvedIcon, type ResolvedMedia } from './contentTypes';
+import { darkVariant, markdownImageFiles, markdownImages, type CvItem, type ResolvedIcon, type ResolvedMedia } from './contentTypes';
 import { readCvFile } from './contentLoader';
 import {
   PLATFORM_TILES,
@@ -18,8 +18,8 @@ const CASE_STUDIES_DIR = join(process.cwd(), 'content', 'case-studies');
 
 /**
  * `content/conversation.md` as written, or null when there is none. `loadConversation` is what
- * reads it for the page; `/llms.txt` reads it again for the pictures' alt text, which the page's
- * payload does not carry (see `markdownImages`).
+ * reads it for the page; `/llms.txt` reads it again for the pictures' alt text reference by
+ * reference, where the page's payload carries one alt per file (see `markdownImages`).
  */
 export function readConversationFile(): Promise<string | null> {
   return fs.readFile(CONVERSATION_PATH, 'utf8').catch(() => null);
@@ -85,7 +85,12 @@ export type TileStyle =
 
 export type ResolvedConversation = {
   messages: ConversationMessage[];
-  /** Every image and work the messages name, keyed by the filename they name it by. */
+  /**
+   * Every image and work the messages name, keyed by the filename they name it by, each with the
+   * alt text it was written with. That is a few KB in the page's payload, for the thumbnails'
+   * accessible names and the lightbox's `alt`: until December 2026 the page was sent no alt at
+   * all, and a row read as "InstaDeep, view image 3 of 8" eight times.
+   */
   media: Record<string, ResolvedMedia>;
   /**
    * The `-dark` sibling of an image the messages name, when the pool has one, keyed by the light
@@ -209,6 +214,14 @@ export async function loadConversation(): Promise<ResolvedConversation> {
   const darkMedia: Record<string, string> = {};
   const icons: Record<string, ResolvedIcon> = {};
 
+  // The alt each picture was written with, read from the whole file rather than message by
+  // message: a `works` block is parsed down to filenames, and a file named twice keeps the first
+  // alt that says something.
+  const alts: Record<string, string> = {};
+  for (const { file, alt } of markdownImages(markdown)) {
+    if (alt && !alts[file]) alts[file] = alt;
+  }
+
   for (const message of messages) {
     const prose = message.kind === 'text' ? `${message.text}\n\n${message.details ?? ''}` : '';
     const files = message.kind === 'works'
@@ -223,7 +236,7 @@ export async function loadConversation(): Promise<ResolvedConversation> {
       if (media[file]) continue;
       const resolved = resolveAsset(file, assets, 'conversation.md');
       if (!resolved) continue;
-      media[file] = resolved;
+      media[file] = alts[file] ? { ...resolved, alt: alts[file] } : resolved;
       // Found by convention, like an icon's: nothing names it, so a missing one is not a warning.
       const dark = resolved.type === 'image' ? darkVariant(file) : null;
       if (dark && assets[dark]) darkMedia[file] = assetUrl(dark);

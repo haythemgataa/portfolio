@@ -21,7 +21,7 @@ oui
 + 🙌 1
 ```
 
-This is how the project looked like when it was given to me:
+This is what the project looked like when it was given to me:
 
 ![My Boards in beta 0.8.0: a marketing navigation bar across the top with About DeepPCB, How it Works, FAQ, Legal and Contact; a dark sidebar over a circuit-board texture; three dark grey stat cards; and a table of boards with coloured status dots and star ratings.](deeppcb-legacy-boards.webp "My Boards")
 ![The board viewer in beta 0.8.0: the same marketing bar and sidebar, a routed board in orange and blue taking up the middle of the frame, a Result panel of connected pairs, vias and circuit length, and layer chips along the bottom.](deeppcb-legacy-board-viewer.webp "The board viewer")

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Conversation from "../Conversation";
+import { drawMessages } from "../ConversationText";
 import Hero from "../Hero";
 import { personJsonLd } from "../lib/agentReadable";
 import { loadProfileData } from "../lib/contentLoader";
@@ -7,7 +8,7 @@ import { loadConversation } from "../lib/conversationLoader";
 import { loadGalleryItems } from "../lib/galleryLoader";
 import { isAddressContact } from "../lib/contentTypes";
 
-// Title and description are inherited from the root layout, which already names the CV. The
+// Title and description are inherited from the root layout, which names the person and the role. The
 // canonical has to be declared per route rather than there — see the note in `layout.tsx`.
 export const metadata: Metadata = {
   alternates: { canonical: '/' },
@@ -40,9 +41,11 @@ export default async function Home() {
       />
       <Hero profile={cv.profile} slides={slides} />
       <Conversation
-        conversation={conversation}
+        // Each message's markdown is rendered here, on the server: see `ConversationText.tsx`.
+        conversation={{ ...conversation, messages: drawMessages(conversation.messages) }}
         contactEmail={cv.contact.items.find(isAddressContact)?.handle}
         photoUrl={cv.profile.profilePhoto}
+        name={cv.profile.displayName.split(/\s+/)[0] || cv.profile.displayName}
       />
     </>
   );

@@ -13,8 +13,9 @@
    grey on the dark theme, where it sat at 8.7:1 against a `#2c2c2c` track and read as a bright bar
    on a dark page.
    `--foreground-tertiary` rather than the muted surface, and the choice is not free: no token lands on `#ccc`'s original
-   1.43:1, so this is ~2.5:1 in light and ~3.9:1 in dark, where the muted surface would be 1.13:1 and
-   effectively invisible. A slightly firmer indicator beats one that cannot be seen. */
+   1.43:1, so this is ~4.2:1 in light and ~4.1:1 in dark, where the muted surface would be 1.13:1 and
+   effectively invisible. A slightly firmer indicator beats one that cannot be seen. (It was ~2.5:1
+   in light until the tertiary ink was darkened for the text it sets; the thumb followed.) */
 .bar {
   min-width: 50px;
   height: 100%;

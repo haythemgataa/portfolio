@@ -1430,7 +1430,12 @@
    `animation-fill-mode: both`, so a page with JavaScript off still plays it and still ends on every
    message showing. Only on the first mount of a page load (`data-intro`, see `introPlayed`), and
    not at all for a reader who asked for less motion. The intro's dots sit over where the reply will
-   be, so nothing below moves when they go. */
+   be, so nothing below moves when they go.
+
+   Scoped to the groups the opening times (`data-opening`, see `schedule`), and that scope is the
+   fix for a bug: the fill holds a message at `opacity: 0` until its turn, and the rule used to
+   match every authored group, so the whole conversation below the opening was invisible for the
+   first seconds of each load. */
 .introTyping {
   position: absolute;
   top: 0;
@@ -1439,13 +1444,13 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .thread[data-intro] .group:not([data-live]) > .message {
+  .thread[data-intro] .group[data-opening] > .message {
     animation: messageIn 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
     animation-delay: calc(var(--enter) + var(--i, 0) * var(--stagger, 90ms));
   }
 
   /* The reader's "Seen" lands when my dots start, which is when I read it. */
-  .thread[data-intro] .group:not([data-live])[data-from="visitor"] .metaCorner {
+  .thread[data-intro] .group[data-opening][data-from="visitor"] .metaCorner {
     animation: metaIn 300ms ease both;
     animation-delay: var(--seen-at, var(--enter));
   }

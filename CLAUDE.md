@@ -757,6 +757,36 @@ finished URLs — `RichText`'s split, for the same reason. Five things:
 
 `Conversation.tsx` draws it. The parts that are easy to break:
 
+- **A message's markdown is rendered on the server, in `ConversationText.tsx`, and the client is
+  handed the result** (December 2026). `(site)/page.tsx` passes the loader's messages through
+  `drawMessages`, which turns each one's words and thread into React nodes (`DrawnMessage`) and
+  leaves the markdown behind. Before, the markdown was sent and parsed in the browser with
+  react-markdown, to rebuild markup the server had already rendered. Six things:
+  - **`ConversationText.tsx` must stay a server component**: no `"use client"`, and nothing a client
+    component imports. That is the whole of what keeps the parser out of the page's script. The
+    check is that no chunk the home page's HTML names contains `micromark`.
+  - **The server decides the structure and the client draws what does something.** Which paragraph
+    is a link card, which token leads a link and which link is an address are read off the
+    elements react-markdown built, where a child's `type` is the override registered for its tag
+    (`RichText`'s `imageRun` rule). Whatever reads `ChatContext` or answers a press is a component
+    `Conversation.tsx` exports (`ChatLink`, `CopyPill`, `LogoTile`, `InlineThumb`, `LinkCard`,
+    `MessageFiles`), given plain props. They get the context because they are rendered inside
+    `Conversation`'s provider, wherever the nodes were made.
+  - **A forwarded message's words stay a string** (`quote`): they are read as a quote, not as
+    markdown. So do a `works` row's filenames.
+  - **The chat's own notes are plain text**, written at run time, so they have no markdown to
+    parse: the words, then the address as a `CopyPill` where the note offers one.
+  - **The markup is the same.** The conversation's HTML in the export is byte-identical to the
+    build before, apart from React's generated ids; hydrated, on a desktop and a phone, and after
+    a switch from the gallery, it is identical too, with every measured rect in place. Checked as
+    well with a temporary message holding what today's file does not use: inline thumbnails,
+    `` `labels` ``, a platform link, a card with no screen.
+  - **It saved bytes, not blocking time.** The scripts the home page names went from 271 to 238 KB
+    gzipped, and its HTML grew 1.4 KB gzipped for the rendered nodes in the payload. Blocking time
+    on an emulated phone at 4x CPU did not move: 570ms before and 573ms after, medians of seven.
+    A profile of that load puts about 1.4s in script and 2.1s in the browser's own style, layout
+    and paint, so the parser was never what held the page up.
+
 - **Each run starts with a hidden label saying who is speaking**: "Visitor", my first name, or
   "You" for a message the reader wrote. On screen that is the side and the colour, and the markup
   said neither. The words are `/llms.txt`'s. It is an absolutely positioned `.srOnly` span in the
@@ -873,14 +903,13 @@ finished URLs — `RichText`'s split, for the same reason. Five things:
   still filled in, so Send retries; a send cut off by leaving the page comes back as a draft too.
   None of this is a reply of mine, which would say I had read it, so the live half has no dots.
   A second message in the visit is not asked about again and goes straight to sending. The
-  reader's words are shown as typed, and escaped (`literal`) before going into a note rendered as
-  markdown. A receipt takes room on the last line as it changes, so `useFitWidth` takes a
+  reader's words are shown as typed, and a note is plain text too, with the fallback address as a
+  `CopyPill` after it, so nothing the reader wrote needs escaping. A receipt takes room on the last line as it changes, so `useFitWidth` takes a
   `revision` and fits the bubble again when it does. **The time is in that revision too**: the
   authored messages hydrate with the server's empty time and are fitted then, before the clock's
   value arrives, and with only the receipt in the revision a bubble narrowed to lines without its
   time took a third line once the time landed (four of the ten at 402px, measured on a production
-  export in WebKit; dev hid it, because the font arriving late refitted everything). `MessageText` is memoised, because
-  react-markdown parses on every render and a new message used to re-parse the whole page.
+  export in WebKit; dev hid it, because the font arriving late refitted everything).
 - **The input comes up only once the page has been scrolled** past the opening's drop
   (`usePastOpening` in `ChatComposer.tsx`, measured off `[data-hero-space]` like `HeroMorph`), rising
   from the window's bottom edge, and goes again back at the top. At the top the opening is the page,
@@ -2146,7 +2175,7 @@ starts rather than where the markup does.
 
 - **`ProseImage` is its own `"use client"` module and `RichText` is not.** `RichText` is a
   server component, rendering the hero's About and a case study's body, so marking it `"use client"` to get an `onClick` would drag About
-  across for a feature it does not use. (The conversation renders its markdown with `react-markdown`
+  across for a feature it does not use. (The conversation renders its markdown on the server too, with `react-markdown`
   directly and its own components, not through `RichText`.) A server component may render a client
   one, so the split is free.
 - **`ProseImageViewer` is a client provider wrapping server-rendered children**, which is the
@@ -2347,7 +2376,7 @@ an `fs` import would follow it into the browser bundle.
   (behind `LazyLightbox.tsx` and `LightboxHost.tsx`), `ColophonDialog.tsx`, `Gallery.tsx`,
   `ProseImage.tsx`, `StickyFade.tsx`, `ThemeSwitch.tsx`,
   `LastUpdated.tsx`, `LocalTime.tsx`, `Colophon.tsx`, `EdgeGlow.tsx` (renders nothing — see **Lit
-  edges**), and the hooks `useCopied.ts`, `useAdvanceHold.ts` and `useFitWidth.ts`. `Hero.tsx`, `RichText.tsx` and
+  edges**), and the hooks `useCopied.ts`, `useAdvanceHold.ts` and `useFitWidth.ts`. `Hero.tsx`, `RichText.tsx`, `ConversationText.tsx` and
   `About.tsx` are server components.
 - **`SiteFooter.tsx` is in the root layout**, below the bar, so it closes both routes — the gallery
   would otherwise just stop after its last item. The date is at one end, and the place over the colophon at
@@ -2989,7 +3018,8 @@ borrow the page's foreground and stay legible.
 - `framer-motion` — the lightbox's and the colophon's animations, and only theirs: it is in no
   page's initial script (see `lazyOverlay.tsx`). Importing it from a component that renders with
   the page puts it back
-- `react-markdown` — Renders markdown descriptions and case studies
+- `react-markdown` — the About, case studies and the conversation's messages, on the server only:
+  it is in no page's script. A client component that imports it puts it back (33 KB gzipped)
 - `react-scrollbooster` — Horizontal gallery scrolling on desktop
 - `opentype.js` (dev only) — read by `scripts/gen-signature.mjs` and by nothing else. The site
   does not import it, and no lifecycle hook runs that script, so it never reaches a

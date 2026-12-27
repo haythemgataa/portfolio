@@ -757,6 +757,17 @@ finished URLs — `RichText`'s split, for the same reason. Five things:
 
 `Conversation.tsx` draws it. The parts that are easy to break:
 
+- **Each run starts with a hidden label saying who is speaking**: "Visitor", my first name, or
+  "You" for a message the reader wrote. On screen that is the side and the colour, and the markup
+  said neither. The words are `/llms.txt`'s. It is an absolutely positioned `.srOnly` span in the
+  group, so it takes no part in the flex column: every rect in the conversation is identical with
+  the labels hidden. The 404's conversation has the same labels.
+- **A picture's alt reaches the page, in `media`** (`ResolvedMedia.alt`): the loader reads every
+  `![alt](file)` in the file and gives each file the first alt that says something, about 1.4 KB
+  for 38 pictures. A row's thumbnail is named by it ("DeepPCB board viewer — view image 2 of 8",
+  where it was "InstaDeep — view image 2 of 8" eight times), and the lightbox's picture carries it
+  as `alt`, which was empty. A case study passes its alts to the lightbox the same way, but its
+  group's thumbnails keep the short name: they pick the picture above, which reads its own alt.
 - **Bubbles group in runs, Telegram's way**: only the last carries the tail, joints tighten on the
   sender's side, and a message about a new CV entry starts a new run after a longer pause unless
   its marker says `continues` (`startsEntry`). **There are two spacings and only two, on both
@@ -1072,6 +1083,13 @@ input and the conversation's prints wear the same edge. Two things about it:
   nudging the text down when it in fact needs nudging up. That mistake shipped a padding that
   dropped the descender of a "p" through the pill's bottom edge. Measure a baseline with a
   zero-size `display: inline-block; vertical-align: baseline` probe, whose top *is* the baseline.
+- **A row's title is an `<h3>`, under a hidden `<h2>` "Gallery".** The `<h1>` is the signature,
+  which the layout draws once for both routes, so it cannot become "Gallery" here without
+  remounting the drawing on every tab switch. The outline is the name, the page, then one heading
+  a picture; before, the page had the one heading and thirty `<div>`s. `.title` states
+  `font-weight: inherit`, since a heading is bold by default.
+- **The lightbox is handed each item's title as `alt`** (the caption when there is no title), the
+  words the row's own picture already carries.
 - Each entry carries a **required, authored `id`**. It used to be derived from the array index
   (`${index}-${entry.file}`), which meant every id changed whenever the gallery was reordered.
 - `width`/`height` are **required**, not measured. This retires a live footgun: `sharp` cannot
@@ -2823,7 +2841,7 @@ below), and added one ink for the lifted edge.
 | `--background-muted` | `#f3f4f6` | `#2b2e34` | Every surface on it: pills at rest, the gallery frame, the thumbnail mat, the avatar well, the scrollbar and scrubber tracks, the lightbox controls |
 | `--foreground-primary` | `#111827` | `#e9ebef` | The name, section titles, a hovered icon — and the selected segment's thumb |
 | `--foreground-secondary` | `#4b5563` | `#b4bac4` | Most running text and iconography |
-| `--foreground-tertiary` | `#9499a3` | `#868d99` | Dates, quiet text, the scrollbar thumb |
+| `--foreground-tertiary` | `#70757f` | `#868d99` | Dates, quiet text, the scrollbar thumb |
 | `--blue` | `#0788f5` | — | Links and every focus ring |
 | `--green` | `#10a530` | — | The copied check (the contact card, the chat's address tile) and the availability dot |
 | `--backdrop` | `rgb(0 0 0 / .3)` | `rgb(0 0 0 / .5)` | The veil behind the footer's colophon |
@@ -2863,6 +2881,16 @@ sits *behind* the print, so darkening it moved a colour the pointer is not point
 a photo with any transparency it read as the image changing rather than the frame lifting. The lift
 and its shadow are the hover in light; the rim is, in dark.
 
+**The light tertiary was darkened in December 2026, from `#9499a3` to `#70757f`.** It sets 12px
+text (a gallery row's date and tags, a message's time, the footer's "Last updated") and was 2.86:1
+on the page. The new value is the same hue and chroma at a lower OKLab lightness (0.682 to 0.562),
+the lightest step that clears 4.5:1 on white with a margin: 4.63:1 on the page, 4.20:1 on
+`--background-muted`, so a time inside one of my bubbles is still under 4.5. It sits about as far
+from secondary (ΔE 0.116) as the dark ramp's tertiary already did from its own (0.146). Dark is
+unchanged at 5.16:1 on the page and 4.07:1 on muted. The fills that take the token moved with it:
+the typing dots, a case study group's advance bar and the scrollbar thumb. axe reports no contrast
+failure on any route in either theme, where the gallery alone had 83.
+
 Five rules that keep it at seven:
 
 - **Every themed value is one `light-dark()`, and there is no `prefers-color-scheme` block left
@@ -2874,8 +2902,7 @@ Five rules that keep it at seven:
   for any rule that sets `color-scheme`, which is why the switch drives it correctly. Verified in
   the built CSS rather than assumed.
 - **Solid colours are tinted, alpha overlays are neutral.** The ramp carries a slight blue bias so
-  it reads as chosen against the `#f3f4f6` wash — lightness is held where it was, tertiary at
-  2.86:1 on white against the old `#999`'s 2.85:1 — but `--border` and `--dot-color` are pure
+  it reads as chosen against the `#f3f4f6` wash, but `--border` and `--dot-color` are pure
   black or white. A tinted alpha over arbitrary media casts a colour on it; a neutral one only
   darkens or lightens.
 - **A colour that follows the ground is not a token.** The selected pill's fill and label, the
@@ -2965,8 +2992,8 @@ the only new elements are a `<link>` in `<head>` and a `display: none` script.
   which the CV page hid behind Details and the home page shows only for the entries it mentions.
   A message about a CV entry carries the entry's dates and leaves its bullets to that entry's
   section, so they are said once. The alt text is read from `conversation.md` again
-  (`readConversationFile`, `markdownImages`), because the page's payload does not carry it and
-  adding it there would ship it to every browser for this one file.
+  (`readConversationFile`, `markdownImages`), reference by reference: the page's payload carries
+  one alt per file, for the thumbnails and the lightbox.
 - **`<link rel="me">` to the portfolios.here entry**, in `(site)/layout.tsx`'s `<head>`, from
   `PORTFOLIOS_HERE_URL` in `lib/site.ts`.
 

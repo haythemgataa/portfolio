@@ -772,7 +772,9 @@ const LightboxImage: React.FC<LightboxImageProps> = ({
       sizes="calc(100vw - 48px)"
       loading={active ? "eager" : "lazy"}
       decoding="async"
-      alt=""
+      // What the caller said the picture shows (`ResolvedMedia.alt`). The slides beside the one
+      // on screen are `aria-hidden`, so only the open picture is ever read.
+      alt={media.alt ?? ""}
       width={media.width}
       height={media.height}
       draggable={false}
@@ -780,6 +782,7 @@ const LightboxImage: React.FC<LightboxImageProps> = ({
     <video
       ref={videoRef}
       src={media.url}
+      aria-label={media.alt || undefined}
       autoPlay={active}
       muted
       playsInline

@@ -108,8 +108,12 @@ const Gallery: React.FC<GalleryProps> = ({ items }) => {
   // Built from `visible` rather than `items` for the same reason: while a filter is on, an
   // arrow key that stepped into a filtered-out row would be moving to something the reader
   // cannot see on the page behind the backdrop.
+  //
+  // Each carries its title as `alt`, the words the row's own picture is described with, so the
+  // opened picture is not announced as an unnamed image.
   const openable = useMemo(
-    () => (reduceMotion ? visible.filter(item => item.type === "image") : visible),
+    () => (reduceMotion ? visible.filter(item => item.type === "image") : visible)
+      .map(item => ({ ...item, alt: item.title ?? item.caption ?? undefined })),
     [visible, reduceMotion]
   );
 
@@ -123,6 +127,12 @@ const Gallery: React.FC<GalleryProps> = ({ items }) => {
 
   return (
     <>
+      {/* The page's own heading, for a reader moving by headings: the `<h1>` is the signature,
+          which the layout draws once for both routes and which says who rather than where. With
+          this and the titles below as `<h3>`, the outline is the name, "Gallery", then one entry
+          per picture. Hidden because the header's segment already says it to a sighted reader. */}
+      <h2 className={styles.srOnly}>Gallery</h2>
+
       {/* Always rendered, never conditional, because a live region has to be in the document
           *before* the text it announces changes — mounting one along with the filter bar
           announces nothing the first time. It carries the whole sentence rather than just the
@@ -166,7 +176,7 @@ const Gallery: React.FC<GalleryProps> = ({ items }) => {
             />
             {(item.title || item.caption || item.date || item.tags.length > 0) && (
               <div className={styles.meta}>
-                {item.title && <div className={styles.title}>{item.title}</div>}
+                {item.title && <h3 className={styles.title}>{item.title}</h3>}
                 {item.caption && <div className={styles.caption}>{item.caption}</div>}
                 {(item.date || item.tags.length > 0) && (
                   <div className={styles.byline}>

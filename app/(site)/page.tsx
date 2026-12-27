@@ -43,6 +43,7 @@ export default async function Home() {
         conversation={conversation}
         contactEmail={cv.contact.items.find(isAddressContact)?.handle}
         photoUrl={cv.profile.profilePhoto}
+        name={cv.profile.displayName.split(/\s+/)[0] || cv.profile.displayName}
       />
     </>
   );

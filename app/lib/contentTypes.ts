@@ -256,6 +256,14 @@ export type ResolvedMedia = {
   framed: boolean;
   /** Resolved from `MediaAsset.floating`, where omitted means false. */
   floating: boolean;
+  /**
+   * What the picture shows, in the words of whoever referenced it: a markdown `![alt](file)`'s
+   * alt, or a gallery entry's title. It belongs to the reference rather than to the file, so
+   * `resolveMedia` never sets it; the caller that knows the words adds it. A thumbnail's
+   * accessible name and the lightbox's `alt` read it, and without it both fall back to saying
+   * only that there is a picture.
+   */
+  alt?: string;
 };
 
 /**

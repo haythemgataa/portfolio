@@ -627,8 +627,11 @@ const Attachment: React.FC<AttachmentProps> = ({
   }
 
   const mediaNoun = media.type === "video" ? "video" : "image";
-  const accessibleName = label
-    ? `${label} — view ${mediaNoun} ${index + 1} of ${total}`
+  // What the picture shows, when whoever referenced it said so; the row's label otherwise, which
+  // only says whose pictures these are.
+  const subject = media.alt || label;
+  const accessibleName = subject
+    ? `${subject} — view ${mediaNoun} ${index + 1} of ${total}`
     : `View ${mediaNoun} ${index + 1} of ${total}`;
 
   return (

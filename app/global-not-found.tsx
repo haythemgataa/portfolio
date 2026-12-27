@@ -95,6 +95,9 @@ export async function generateMetadata(): Promise<Metadata> {
  * real case study that calls `notFound()` would need `app/not-found.tsx` adding alongside this.
  */
 export default async function GlobalNotFound() {
+  const cv = await loadProfileData();
+  // Who my side of the conversation is announced as: the first name, as on the home page.
+  const name = cv.profile.displayName.split(/\s+/)[0] || cv.profile.displayName;
   return (
     <html
       lang="en"
@@ -127,7 +130,7 @@ export default async function GlobalNotFound() {
                 conversation says what happened, but a heading is how a screen reader learns where
                 it has landed. Hidden because on screen the chat says it better. */}
             <h1 className={styles.srOnly}>Page not found</h1>
-            <NotFoundChat />
+            <NotFoundChat name={name} />
           </div>
         </main>
         {/* Outside `.page` because it is `fixed` and belongs to the session rather than the

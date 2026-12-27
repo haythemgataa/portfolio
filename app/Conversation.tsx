@@ -320,9 +320,11 @@ type ConversationProps = {
   contactEmail?: string;
   /** The avatar on a thread button. */
   photoUrl: string;
+  /** My first name: who my side of the conversation is announced as. See the group's label. */
+  name: string;
 };
 
-const Conversation: React.FC<ConversationProps> = ({ conversation, contactEmail, photoUrl }) => {
+const Conversation: React.FC<ConversationProps> = ({ conversation, contactEmail, photoUrl, name }) => {
   const { messages, media, darkMedia, icons, tiles, platformTiles } = conversation;
   const reducedMotion = usePrefersReducedMotion();
   const [intro] = useState(() => !introPlayed);
@@ -545,6 +547,13 @@ const Conversation: React.FC<ConversationProps> = ({ conversation, contactEmail,
               // just read.
               aria-live={group.live ? 'polite' : undefined}
             >
+              {/* Who is speaking. On screen that is the side a bubble sits on and its colour, and
+                  nothing in the markup said it: read aloud, the page was one voice asking itself
+                  questions. The words are the ones `/llms.txt`'s transcript uses, and a reader's
+                  own message is theirs. Once per run, as the tail is. */}
+              <span className={styles.srOnly}>
+                {from === 'me' ? name : group.live ? 'You' : 'Visitor'}:{' '}
+              </span>
               {time?.typingAt != null && (
                 <TypingDots
                   className={styles.introTyping}

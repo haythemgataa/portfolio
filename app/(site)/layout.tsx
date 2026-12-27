@@ -22,6 +22,19 @@ import { THEME_SWITCH_ENABLED } from "../lib/theme";
 export async function generateMetadata(): Promise<Metadata> {
   const cv = await loadProfileData();
   const images = await ogImages();
+  const { displayName, byline, availability } = cv.profile;
+  // The name and what the person does. The name alone was the whole title, which told a search
+  // result and a link preview who, and nothing about what for.
+  const heading = byline ? `${displayName} — ${byline}` : displayName;
+  // `profile.description`, with the availability after it as a sentence of its own. Appended here
+  // rather than written into the description, so taking `availability` out of `cv.json` when it
+  // stops being true takes it out of the search result too. The byline is the fallback: it was the
+  // whole description before the field existed.
+  const about = cv.profile.description || byline || '';
+  const description = [about, availability]
+    .filter((part): part is string => Boolean(part))
+    .map((part) => (/[.!?]$/.test(part) ? part : `${part}.`))
+    .join(' ');
   return {
     // The site had no idea what its own origin was. `metadataBase` is what resolves every
     // relative URL the metadata layer emits — canonicals here, and whatever a social card
@@ -33,8 +46,8 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(SITE_URL),
     // Suffixed on the dev deploy — see `pageTitle`, which is also why the two `title` fields in
     // the card blocks below are left bare.
-    title: pageTitle(cv.profile.displayName),
-    description: cv.profile.byline || '',
+    title: pageTitle(heading),
+    description,
     // One favicon per theme, picked by a `media` query on the link rather than swapped by
     // script — the same reason a heading's `-dark` icon goes through `<picture>`. See
     // `faviconIcons`, which both this and the 404 read so the pair cannot drift.
@@ -63,15 +76,15 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: {
       type: 'website',
       url: '/',
-      siteName: cv.profile.displayName,
-      title: cv.profile.displayName,
-      description: cv.profile.byline || '',
+      siteName: displayName,
+      title: heading,
+      description,
       images,
     },
     twitter: {
       card: 'summary_large_image',
-      title: cv.profile.displayName,
-      description: cv.profile.byline || '',
+      title: heading,
+      description,
       images,
     },
   };
@@ -191,14 +204,21 @@ export default async function RootLayout({
               cv={cvUrl ? { url: cvUrl, filename: `${cv.profile.displayName} CV.pdf` } : null}
               showGallery={showGallery}
             />
-            {/* The name, written across the header's print: the opening's other half, and the
-                page's heading. Here rather than in each page because both pages open with it, and
-                in the layout a switch leaves it drawn where it is instead of drawing it again. */}
-            <HeroSignature displayName={cv.profile.displayName} />
-            {/* Renders nothing: it turns the scroll into the header's morph and the signature's
-                fade. Here for the same reason as the two it drives, so a switch leaves it running. */}
-            <HeroMorph />
-            {children}
+            {/* The page's main landmark: its heading and whatever the route renders, between the
+                header and the footer, which are landmarks of their own. A plain block with no
+                box of its own, so margins collapse through it and every sticky thing inside is
+                bounded as it was: the header stays outside, a child of the column, and the chat
+                input and the gallery's filter bar are bounded by their own parents. */}
+            <main>
+              {/* The name, written across the header's print: the opening's other half, and the
+                  page's heading. Here rather than in each page because both pages open with it, and
+                  in the layout a switch leaves it drawn where it is instead of drawing it again. */}
+              <HeroSignature displayName={cv.profile.displayName} />
+              {/* Renders nothing: it turns the scroll into the header's morph and the signature's
+                  fade. Here for the same reason as the two it drives, so a switch leaves it running. */}
+              <HeroMorph />
+              {children}
+            </main>
             {/* Below the bar, so unlike the header it does not have to be identical per route —
                 it is here rather than in the home page because it closes *every* page, and the
                 gallery would otherwise just stop after its last item. */}

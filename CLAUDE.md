@@ -214,7 +214,8 @@ the dev build is indistinguishable from production in the tab strip. Three thing
 - **Only the `<title>`, never `og:title` or `twitter:title`.** Those are what a link preview
   renders, and they describe the site rather than the build that served it; a card announcing
   itself as "… | Dev" would be wrong the moment a preview URL was shared or scraped. Verified in
-  the dev export: the tab reads `Haythem Gataa | Dev` while both card titles stay bare.
+  the dev export, when the title was the name alone: the tab read `Haythem Gataa | Dev` while both
+  card titles stayed bare.
 - **`IS_DEV_BRANCH` is shared with the `beta` badge** beside the name in `ChatHeader` (it was
   `ProfileHeader`'s, which once carried its own `=== "dev"` literal). They mark the same thing —
   *the* dev deploy — so one constant, or they drift.
@@ -516,8 +517,8 @@ The schema and its rationale are documented in **`CONTENT-SCHEMA.md`**; the type
   token it needs no reference counting. `profile.byline` and `profile.location` both take it —
   `splitMuted`/`plainText` are named for the treatment rather than for the byline they were
   written for, so a third field reuses them instead of growing another delimiter. The half worth
-  remembering is that the byline is *also* the site's `description`, `og:description` and
-  `twitter:description` — so the loader hands the metadata layer a brace-stripped string and the
+  remembering is that the byline is *also* in the home page's `<title>` and card titles, and is the
+  description's fallback — so the loader hands the metadata layer a brace-stripped string and the
   component renders `bylineSegments`. Writing the raw string into metadata would ship a literal `{` into the
   search result and the social card.
 - Optional fields are **omitted, not written as `""`**.
@@ -746,7 +747,10 @@ finished URLs — `RichText`'s split, for the same reason. Five things:
 - **A link card's screen follows the theme when the pool has its `-dark` sibling**: the loader
   hands those over as `darkMedia` and `LinkCard` swaps them in with `<picture>`, as a heading icon
   does, so it follows the OS rather than the dev deploy's theme switch. The DeepPCB demo card is the
-  one that has one (`deeppcb-demo.webp` / `deeppcb-demo-dark.webp`).
+  one that has one (`deeppcb-demo.webp` / `deeppcb-demo-dark.webp`). The screen is offered at four
+  widths with a `sizes` that restates the card's width (`CARD_COVER_WIDTHS`, `CARD_COVER_SIZES` in
+  `Conversation.tsx`). It was one request at 1040px whatever the screen, 82 KB at the edge; a 1x
+  desktop now takes the 520 (29 KB) and a 2x phone the 720 (47 KB).
 - **`![…]()` is parsed by `markdownImageFiles`** in `contentTypes.ts`, the one parser case studies use too.
 - **The three reads (markdown, `cv.json`, `media.json`) and the tile reads run in parallel**, and
   `<!-- thread -->` text is folded into `details` so the page is sent the thread once.
@@ -808,7 +812,14 @@ finished URLs — `RichText`'s split, for the same reason. Five things:
   whole, hanging past the edge. Only for the flight, since the open row's phone bleed and the
   resting fan reach past it. The pile is exactly as tall as the row it opens into
   (`THREAD_ROW_HEIGHT`, 110), so nothing under it moves; its numbers reach the stylesheet inline
-  (`--pile-height`, `--pile-card-height`, `--pile-card-rim`). **The prints are drawn from the row's
+  (`--pile-height`, `--pile-card-height`, `--pile-card-rim`). **Every pile but the opening's asks
+  for its prints at `fetchPriority="low"`** (`BELOW_THE_FOLD`), as do the recommendations' avatars
+  and an app's icon in a message. It is there to stop a preload, not to slow a request: React
+  preloads every `<img>` in the server's HTML that is neither lazy nor low, which was 27
+  `<link rel="preload">` for pictures screens down the page, and Cloudflare lifts those into the
+  response's `Link` header as Early Hints, ahead of the stylesheet and the font. They stay eager.
+  The home page's HTML went from 31 image preloads to 7: the photo, three slides and the opening's
+  pile, which sits at the foot of the first window. **The prints are drawn from the row's
   own thumbnail URLs** (`thumbnailSrc`, exported from `Attachments`), not from images cut to 88px, and
   the rest of the row is fetched on intent (`warmRow`: the pointer reaching the message, a press,
   focus). The row mounts only when the reply opens, so before this every thumbnail was a new request
@@ -817,12 +828,21 @@ finished URLs — `RichText`'s split, for the same reason. Five things:
   110 in a thread), `rim` (4px), `scrollbar={false}` and `smooth`. They are handed copies with
   `framed: false`, except floating artwork, which keeps its mat. The row's own 12px top offset is
   zeroed through `--row-offset` rather than cancelled with a negative margin.
-- **The opening plays once per page load, in CSS.** `schedule()` times the first four groups —
-  the reader's message, my dots, my reply — and hands them to the stylesheet as `--enter`,
-  `--seen-at` and `--stagger`; with `animation-fill-mode: both` a page with JavaScript off still
-  ends on every message showing. A later mount (back from `/gallery`) skips it (`introPlayed`), as
-  does reduced motion. Note it is choreographed by position: editing the first four groups of the
-  file changes it.
+- **The opening plays once per page load, in CSS.** `schedule()` times the first two groups
+  (`OPENING_GROUPS`) — the reader's message, my dots, my reply — and hands them to the stylesheet
+  as `--enter`, `--seen-at` and `--stagger`; with `animation-fill-mode: both` a page with
+  JavaScript off still ends on every message showing. A later mount (back from `/gallery`) skips it
+  (`introPlayed`), as does reduced motion. Note it is choreographed by position: editing the first
+  two groups of the file changes it.
+- **Only those two groups are ever hidden, and that is a fix.** A message waiting its turn is held
+  at `opacity: 0` by the fill. The schedule used to cover four groups and give every later one the
+  fourth's time, "below the fold" — so for the first 3.7 to 5 seconds of every load the rest of the
+  conversation was blank. Measured on the live site: scrolled to the middle within a second of
+  loading, all 5 messages in view were invisible until 3.7s, and a reload half-way down the page
+  did the same. The groups the opening times carry `data-opening` and the stylesheet's rules are
+  scoped to it, so a group without a timing cannot be hidden. Two groups rather than four because
+  the second question sits about 1,400px down a 900px window: the four dated from a file that
+  opened on a greeting. Check it by scrolling down right after the load, not from the top.
 - **`nothread` drops a message's thread** (the awards and the talks): the entry's dates stay, its
   bullets and the button go, and a press on its pile spreads the pile into the row (`onPress` on
   `WorksPile`), once, instead of opening the lightbox; the row's thumbnails open it from there.
@@ -1134,11 +1154,22 @@ What outlived the CV page's tab bar and header (`Tabs.tsx`, `ProfileHeader.tsx`,
   bar or section title (15) < header (20). Two callers: `ChatHeader` asks for `rise`, and the fade comes
   up with the scroll after the header docks (see **The header**); a case study leaves it out, and the
   component observes its own sentinel.
+- **Each layout wraps what the route renders in `<main>`**: in `(site)` the signature, `HeroMorph`
+  and the page, between the header and the footer; in `(study)` the whole document. A plain block
+  with no box of its own. Measured against the same pages with it set to `display: contents`, on
+  all three routes, phone and desktop: every rect and the document's height are identical, and the
+  sticky things inside (the chat input, the gallery's filter bar, a study's titles and demo button)
+  park where they did. Before it, axe reported no main landmark and content outside any landmark
+  on all three.
 - **`--sticky-top` is where every sticky thing below the header parks.** It is `0px` in `globals.css` and
   set by the layouts: `--chat-header-height` in `(site)`, `0px` in `(study)`, which has nothing pinned.
 - **The byline renders only without `profile.availability`**, in the header's status slot. The *field*
-  stays in `cv.json` either way: it is the site's `description`, `og:description` and
-  `twitter:description`.
+  stays in `cv.json` either way: it is the second half of the home page's title ("Haythem Gataa —
+  Product Designer & Engineer", in `<title>` and both card titles), the Person block's `jobTitle`,
+  and the description's fallback. **The description itself is `profile.description`**, with the
+  availability added after it as its own sentence by `(site)/layout.tsx`, so removing
+  `availability` from `cv.json` removes it from the search result too. Until December 2026 the
+  title was the name alone and the description the byline, 27 characters.
 - **`.description strong` is a real rule, not the browser's `bolder`.** The opening claim is
   `**Product Designer & Engineer**` in the markdown, and left to the UA a variable face
   resolves `bolder` to 700 — a step past `--weight-emphasis` and, beside 350 body copy, a
@@ -1902,6 +1933,11 @@ is exactly the seam that module exists to stay on the other side of:
   `gallery`, `robots.txt`, `sitemap.xml`, `llms.txt` and `__placeholder__` can never resolve to the
   case study — the more specific route simply wins and the link goes somewhere else, with nothing
   erroring anywhere. `RESERVED_SLUGS` catches it at build time instead.
+
+`description` is the study page's sentence in a search result and a link preview, and in its
+Article block (`caseStudyDescription` in `lib/agentReadable.ts`, so the two cannot disagree). It
+falls back to the subtitle, which is what the page announced itself with until December 2026: a
+list of roles rather than a description.
 
 `color` is validated as hex and falls back to the page's ink with a warning. A malformed
 value does not throw where it lands, it silently paints the badge black, which is the quiet failure worth
@@ -2911,8 +2947,13 @@ the only new elements are a `<link>` in `<head>` and a `display: none` script.
 
 - **A schema.org Person block on `/`**, rendered by `(site)/page.tsx` — a server component, so it
   is in the HTML, and the page rather than the layout, so `/gallery` does not get it. `description`
-  is the About's first sentence and `sameAs` is the contact row's profiles; see
-  `lib/agentReadable.ts`, which also explains why everything there is derived from `cv.json`.
+  is the About's first sentence, `jobTitle` the byline, `image` the header's photo, `homeLocation`
+  the footer's place and `sameAs` the contact row's profiles; see `lib/agentReadable.ts`, which
+  also explains why everything there is derived from `cv.json`, and why `worksFor` and
+  `knowsAbout` are left out (the content has no current employer and no list of disciplines).
+- **A schema.org Article block on each case study**, rendered by `(study)/[slug]/page.tsx`: the
+  title, the description, the author and the social card. No dates, since the content records
+  none for a study.
 - **`/llms.txt`**, everything the site says, in its own words: the old CV page's whole record and
   the home page's conversation together. It is a route handler because neither alternative ships:
   a file in `public/` is a second copy of the CV, and anything `npm run build` writes afterwards
@@ -2951,6 +2992,10 @@ Three things found while doing it:
 Static export (`out/`) deployed to Cloudflare Pages. Cache headers and baseline security headers are
 configured in `public/_headers`. Images are unoptimized by Next.js (Cloudflare handles optimization
 via CDN).
+
+**`_headers` has no rule for HTML.** It had `/*.html` at an hour, which never matched a response:
+Pages serves every page at its clean URL and redirects the `.html` form to it. A page arrives with
+Pages' own `max-age=0, must-revalidate`, measured at the host.
 
 `_headers` matches the pool at `/media/*`. The rule it replaced matched `/content/*`, a path that
 stopped existing when `content/` moved out of `public/` to keep the JSON off the CDN — so the whole

@@ -252,25 +252,50 @@ function startsEntry(bubble: Bubble, index: number): boolean {
   return index > 0 && bubble.kind === 'text' && Boolean(bubble.message.cv) && !bubble.message.continues;
 }
 
+/**
+ * The fetch priority of a picture that is screens down the page when it loads: the piles after the
+ * opening's, the recommendations' avatars, an app's icon in a message.
+ *
+ * **It is there to stop a preload, not to slow a request.** React preloads every `<img>` in the
+ * server's HTML that is neither lazy nor low priority, on the reasoning that a picture in the
+ * markup is one the first paint is waiting for. Here that was 27 `<link rel="preload">` at the top
+ * of `<head>` for pictures nobody has scrolled to, which Cloudflare then lifts into the response's
+ * `Link` header and sends as Early Hints, so the browser was told to fetch them before it had the
+ * document, ahead of the stylesheet and the font. Marked low they are still eager — `loading` is
+ * untouched, for the reason `Attachments` gives against lazy thumbnails — and the browser finds
+ * them where they are in the markup.
+ */
+const BELOW_THE_FOLD = 'low' as const;
+
 /** The gap between one message and the next inside a group during the opening, in seconds. */
 const STAGGER = 0.28;
 
 type Timing = { enter: number; typingAt: number | null; seenAt: number | null };
 
 /**
- * When each group arrives, in seconds from mount: the reader's message, then my dots for a beat,
- * then my messages one after another — and the reader's "Seen" appearing as my dots start, since
- * that is the moment it was read. The first four groups are choreographed, which is the opening
- * exchange and the first answer; everything after lands with the fourth, below the fold.
+ * How many groups the opening plays: the reader's first message and my reply to it, which is what a
+ * reader at the top of the page can see arriving. Counted by position, so editing the first two
+ * groups of `conversation.md` changes the opening.
+ */
+const OPENING_GROUPS = 2;
+
+/**
+ * When each group of the opening arrives, in seconds from mount: the reader's message, then my dots
+ * for a beat, then my messages one after another — and the reader's "Seen" appearing as my dots
+ * start, since that is the moment it was read.
+ *
+ * **Only the opening has a timing, and everything after it is there from the first frame.** Every
+ * later group used to take the last choreographed group's time, on the reasoning that it was below
+ * the fold and would not be seen landing. But a message waiting its turn is held at `opacity: 0`
+ * by the animation's fill, so for the first four to five seconds of every page load the rest of the
+ * conversation was blank: a reader who scrolled straight down, or reloaded half-way through the
+ * page, was shown the header, the input and nothing between them. It was also four groups, from
+ * when the file opened on a greeting; on today's file that reached two answers down the page.
  */
 function schedule(groups: Group[], start: number): Timing[] {
   const times: Timing[] = [];
   let t = start;
-  groups.forEach((group, index) => {
-    if (index > 3) {
-      times.push({ enter: times[3]?.enter ?? t, typingAt: null, seenAt: null });
-      return;
-    }
+  groups.slice(0, OPENING_GROUPS).forEach((group) => {
     if (group.from === 'me') {
       const typingAt = t;
       const enter = typingAt + 0.8;
@@ -500,7 +525,8 @@ const Conversation: React.FC<ConversationProps> = ({ conversation, contactEmail,
             );
           }
           const { from } = group;
-          const time = g < authoredCount ? times[g] : null;
+          // Only the opening's groups have one; see `schedule`.
+          const time = g < authoredCount ? times[g] : undefined;
           const positions = runPositions(group);
           return (
             <div
@@ -509,6 +535,8 @@ const Conversation: React.FC<ConversationProps> = ({ conversation, contactEmail,
               data-from={group.from}
               // A live reply animates in on arrival; the authored conversation runs on the schedule.
               data-live={group.live || undefined}
+              // What the stylesheet's opening is scoped to: a group without it is never hidden.
+              data-opening={time ? '' : undefined}
               style={time ? {
                 '--enter': `${time.enter}s`,
                 ...(time.seenAt != null ? { '--seen-at': `${time.seenAt}s` } : {}),
@@ -535,6 +563,7 @@ const Conversation: React.FC<ConversationProps> = ({ conversation, contactEmail,
                   index={b}
                   position={positions[b]}
                   pause={startsEntry(bubble, b)}
+                  opening={Boolean(time)}
                   photoUrl={photoUrl}
                 />
               ))}
@@ -579,8 +608,10 @@ const BubbleView: React.FC<{
   position: RunPosition | null;
   /** Starts a new CV entry: a longer gap above it. */
   pause: boolean;
+  /** In one of the groups the opening plays, which is what sits at the first window's foot. */
+  opening: boolean;
   photoUrl: string;
-}> = ({ bubble, from, index, position, pause, photoUrl }) => {
+}> = ({ bubble, from, index, position, pause, opening, photoUrl }) => {
   const style = { '--i': index } as React.CSSProperties;
   const tail = position === 'last' || position === 'single';
 
@@ -605,6 +636,7 @@ const BubbleView: React.FC<{
       message={bubble.message}
       position={position ?? 'single'}
       pause={pause}
+      opening={opening}
       photoUrl={photoUrl}
       style={style}
     />
@@ -713,9 +745,10 @@ const ReceivedMessage: React.FC<{
   message: TextMessage;
   position: RunPosition;
   pause: boolean;
+  opening: boolean;
   photoUrl: string;
   style: React.CSSProperties;
-}> = ({ message, position, pause, photoUrl, style }) => {
+}> = ({ message, position, pause, opening, photoUrl, style }) => {
   const {
     text, time, details, detailParts, stackLabel, threadLabel, forwarded,
     stackWorks: stackFiles, threadWorks: threadFiles, threadWorksByEntry: threadFilesByEntry,
@@ -795,6 +828,7 @@ const ReceivedMessage: React.FC<{
               files={stackFiles}
               label={stackLabel}
               open={open}
+              eager={opening}
               onPress={noThread ? spread : undefined}
             />
           ) : null}
@@ -1009,7 +1043,7 @@ const ForwardedCard: React.FC<{ forwarded: Forwarded; text: string }> = ({ forwa
           <span className={styles.forwardedAvatar} aria-hidden="true">
             {avatar
               // eslint-disable-next-line @next/next/no-img-element -- a 30px pool image, resized by Cloudflare
-              ? <img src={cloudflareImageUrl(avatar.url, { width: 30, height: 30, fit: 'cover' })} alt="" width={30} height={30} />
+              ? <img src={cloudflareImageUrl(avatar.url, { width: 30, height: 30, fit: 'cover' })} alt="" width={30} height={30} fetchPriority={BELOW_THE_FOLD} />
               : initials}
           </span>
           <span className={styles.forwardedWho}>
@@ -1161,9 +1195,11 @@ const WorksPile: React.FC<{
   files: string[];
   label?: string;
   open: boolean;
+  /** The opening's pile, at the foot of the first window: its prints keep the browser's own priority. */
+  eager?: boolean;
   /** What a press does instead of opening the lightbox: a reply with no thread spreads its pile. */
   onPress?: () => void;
-}> = ({ ref, files, label, open, onPress }) => {
+}> = ({ ref, files, label, open, eager = false, onPress }) => {
   const { media, open: openLightbox } = useContext(ChatContext);
   const reduceMotion = usePrefersReducedMotion();
   const slotRef = useRef<HTMLDivElement>(null);
@@ -1303,6 +1339,8 @@ const WorksPile: React.FC<{
                     // they land drawn rather than blank. See `warmRow`.
                     src={thumbnailSrc(still, { ...item, framed: matted }, THREAD_ROW_HEIGHT, ROW_RIM)}
                     alt=""
+                    // See `BELOW_THE_FOLD`: every pile but the opening's is screens down the page.
+                    fetchPriority={eager ? undefined : BELOW_THE_FOLD}
                     width={face.width}
                     height={face.height}
                     draggable={false}
@@ -1374,6 +1412,27 @@ const Paragraph: React.FC<React.JSX.IntrinsicElements['p']> = ({ children }) => 
  * fetched and it is there on the first frame. That follows the OS setting, not the theme switch on
  * a preview deploy, which a media query cannot see.
  */
+/**
+ * The widths a link card's screen is offered at, in device pixels, and how wide the card draws it.
+ *
+ * It was one request at twice the card's widest, whatever the window: 82 KB for the DeepPCB demo's
+ * screen, measured at the edge, where a 1x desktop needs the 520 (29 KB) and a 2x phone the 720
+ * (47 KB). `sizes` restates the card's width as measured: 490px from a 600px window up, where the
+ * bubble's cap takes over, and the window less about 90px below that (296px at 390, 233px at 320).
+ * It errs a few pixels wide on a phone, which is the safe side — the lightbox's rule.
+ */
+const CARD_COVER_WIDTHS = [360, 520, 720, 1040];
+const CARD_COVER_SIZES = '(max-width: 600px) calc(100vw - 88px), 490px';
+
+/** A `srcset` of a card's screen, never wider than the file itself. */
+function cardCoverSet(url: string, intrinsicWidth: number): string {
+  const widest = Math.min(intrinsicWidth, CARD_COVER_WIDTHS[CARD_COVER_WIDTHS.length - 1]);
+  const widths = Array.from(new Set([...CARD_COVER_WIDTHS.filter((width) => width < widest), widest]));
+  return widths
+    .map((width) => `${cloudflareImageUrl(url, { width, quality: DETAIL_QUALITY, dpr: 1 })} ${width}w`)
+    .join(', ');
+}
+
 const LinkCard: React.FC<React.JSX.IntrinsicElements['a']> = ({ href = '', title, children }) => {
   const { media, darkMedia } = useContext(ChatContext);
   const { icon, rest } = splitLeadingIcon(children);
@@ -1382,6 +1441,9 @@ const LinkCard: React.FC<React.JSX.IntrinsicElements['a']> = ({ href = '', title
   const coverFile = isValidElement(coverPart) ? String((coverPart.props as { src?: unknown }).src ?? '') : '';
   const cover = coverFile ? media[coverFile] : undefined;
   const coverDark = coverFile ? darkMedia[coverFile] : undefined;
+  // A video's screen is its poster: Cloudflare resizes pictures only.
+  const coverStill = cover ? (cover.type === 'video' ? cover.posterUrl ?? cover.url : cover.url) : '';
+  // The fallback for a browser without `srcset`: the card's widest, at 2x, as it always was.
   const coverOptions = { width: 520, quality: DETAIL_QUALITY };
   let host = href;
   try {
@@ -1404,13 +1466,19 @@ const LinkCard: React.FC<React.JSX.IntrinsicElements['a']> = ({ href = '', title
       {cover && (
         <picture className={styles.cardScreen}>
           {coverDark && (
-            <source media="(prefers-color-scheme: dark)" srcSet={cloudflareImageUrl(coverDark, coverOptions)} />
+            <source
+              media="(prefers-color-scheme: dark)"
+              srcSet={cardCoverSet(coverDark, cover.width)}
+              sizes={CARD_COVER_SIZES}
+            />
           )}
           {/* A resized URL from Cloudflare rather than next/image's pipeline; inside a `<picture>`,
               which next/image cannot emit, `no-img-element` lets a plain `<img>` through. */}
           <img
             className={styles.cardCover}
-            src={cloudflareImageUrl(cover.type === 'video' ? cover.posterUrl ?? cover.url : cover.url, coverOptions)}
+            src={cloudflareImageUrl(coverStill, coverOptions)}
+            srcSet={cardCoverSet(coverStill, cover.width)}
+            sizes={CARD_COVER_SIZES}
             alt=""
           />
         </picture>
@@ -1499,6 +1567,7 @@ const LogoTile: React.FC<{ file: string; loose?: boolean; lead?: boolean }> = ({
         alt=""
         width={24}
         height={24}
+        fetchPriority={BELOW_THE_FOLD}
       />
     );
   }

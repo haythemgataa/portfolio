@@ -23,9 +23,11 @@
 /*.svg
   Cache-Control: public, max-age=31536000, immutable
 
-# Cache HTML with shorter duration
-/*.html
-  Cache-Control: public, max-age=3600, must-revalidate
+# No rule for HTML, on purpose. There was one, `/*.html` at an hour, and it never matched a
+# response: Pages serves every page at its clean URL (`/gallery`, not `/gallery.html`) and
+# redirects the `.html` form to it. Measured at the host, a page arrives with Pages' own
+# `public, max-age=0, must-revalidate`, which is the right policy for a document: revalidated on
+# every visit, so a deploy is seen at once.
 
 # Keep every host that is not the site itself out of search results.
 #

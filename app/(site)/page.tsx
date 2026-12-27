@@ -7,7 +7,7 @@ import { loadConversation } from "../lib/conversationLoader";
 import { loadGalleryItems } from "../lib/galleryLoader";
 import { isAddressContact } from "../lib/contentTypes";
 
-// Title and description are inherited from the root layout, which already names the CV. The
+// Title and description are inherited from the root layout, which names the person and the role. The
 // canonical has to be declared per route rather than there — see the note in `layout.tsx`.
 export const metadata: Metadata = {
   alternates: { canonical: '/' },

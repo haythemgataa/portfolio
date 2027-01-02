@@ -2375,7 +2375,7 @@ an `fs` import would follow it into the browser bundle.
   `HeroParts.tsx`, `HeroMorph.tsx` (renders nothing), `smoothCorners.tsx`, `Attachments.tsx`, `Lightbox.tsx`
   (behind `LazyLightbox.tsx` and `LightboxHost.tsx`), `ColophonDialog.tsx`, `Gallery.tsx`,
   `ProseImage.tsx`, `StickyFade.tsx`, `ThemeSwitch.tsx`,
-  `LastUpdated.tsx`, `LocalTime.tsx`, `Colophon.tsx`, `EdgeGlow.tsx` (renders nothing — see **Lit
+  `LastUpdated.tsx`, `LocalTime.tsx`, `Colophon.tsx`, `LeaveEvent.tsx` (renders nothing), `EdgeGlow.tsx` (renders nothing — see **Lit
   edges**), and the hooks `useCopied.ts`, `useAdvanceHold.ts` and `useFitWidth.ts`. `Hero.tsx`, `RichText.tsx`, `ConversationText.tsx` and
   `About.tsx` are server components.
 - **`SiteFooter.tsx` is in the root layout**, below the bar, so it closes both routes — the gallery
@@ -3170,7 +3170,7 @@ three things read it. Five things about the arrangement:
 **Analytics is a self-hosted Umami at `stats.haythem.cv`, gated on the same constant**
 (`app/Analytics.tsx`). It replaced Simple Analytics. It is a component rather than the tag written
 inline for `ThemeScript`'s reason: `global-not-found.tsx` bypasses the layout and has to emit the
-same thing, and a 404 is arguably the page most worth counting. Seven things worth knowing:
+same thing, and a 404 is arguably the page most worth counting. Eight things worth knowing:
 
 - **The host must be public and HTTPS, and nothing fails loudly when it is not.** The tracker posts
   to `/api/send` on whatever origin its own `src` names. On this HTTPS site an `http://` src is
@@ -3197,6 +3197,13 @@ same thing, and a 404 is arguably the page most worth counting. Seven things wor
   wherever the site is run from. It is also 57 KB gzipped against the counter's 2.3 KB, downloaded
   by every visitor before sampling decides whether to record them. Adding it means adding a consent
   step first.
+- **A visit's length is its last event minus its first, so the site has to send a last one.** Umami
+  has no clock, and a reader of one page who pressed nothing tracked was recorded at 0s. `LeaveEvent.tsx`,
+  rendered by `Analytics`, sends `Page left` as the page is hidden, after ten seconds on screen since
+  the last one. The ten seconds are there for the bounce rate: recent Umami (read in 3.6's source) does
+  not count a visit with any custom event as a bounce, so an event on every exit would take it to zero.
+  A visit under ten seconds therefore still reads 0s. The length is wall time, so it includes time
+  spent in another tab between two events.
 - **Events say that something happened, never what was written.** Clicks that need no state are
   counted with Umami's own `data-umami-event` attributes and no script — the CV download, a
   profile, a link card, a tag link, a case study from the chat, the copied address, the hero's

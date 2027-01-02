@@ -1,3 +1,4 @@
+import LeaveEvent from "./LeaveEvent";
 import { IS_PRODUCTION_DEPLOY } from "./lib/site";
 
 /**
@@ -33,17 +34,23 @@ import { IS_PRODUCTION_DEPLOY } from "./lib/site";
  * **Umami's `recorder.js` is deliberately not loaded.** It is rrweb session replay plus heatmaps,
  * and that is the line between needing no banner and needing one: the CNIL's audience-measurement
  * exemption requires session-replay features to be off. See CLAUDE.md before adding it.
+ *
+ * `LeaveEvent` rides along because every page that is counted needs it: without a last event Umami
+ * records a one-page visit as 0s long.
  */
 const Analytics: React.FC = () => {
   if (!IS_PRODUCTION_DEPLOY) return null;
 
   return (
-    <script
-      defer
-      src="https://stats.haythem.cv/script.js"
-      data-website-id="28ca7101-65e1-4ba6-b791-460ecc52a8c3"
-      data-domains="haythem.cv,www.haythem.cv"
-    />
+    <>
+      <script
+        defer
+        src="https://stats.haythem.cv/script.js"
+        data-website-id="28ca7101-65e1-4ba6-b791-460ecc52a8c3"
+        data-domains="haythem.cv,www.haythem.cv"
+      />
+      <LeaveEvent />
+    </>
   );
 };
 
